@@ -478,7 +478,7 @@ DL[,totv:=sum(value),by=iso3]
 DL[,value:=value / (totv+1e-7)] #pattern
 DL[iso3=='ZAF']
 DL[iso3=='ZAF',sum(value)]
-DL[,c('variable','totv'):=NULL]
+DL[,c('variable'):=NULL]
 
 ## country level version
 DLC <- unique(DL[,.(iso3,g_whoregion,
@@ -486,7 +486,7 @@ DLC <- unique(DL[,.(iso3,g_whoregion,
 DLC
 
 ## NB this is value hh stuff ( acat adult, but we can aggregate these)
-DLK <- DL[,.(iso3,acat,sex,value,HHu5mu,HHu5logsd)]
+DLK <- DL[,.(iso3,acat,sex,value,totv,HHu5mu,HHu5logsd)]
 
 ## extend for calculating numbers mean numbers of HH contacts
 nrep <- 1e3
@@ -495,12 +495,12 @@ DLKL[,repn:=rep(1:nrep,each=nrow(DLK))]
 
 ## u5 contacts found
 DLKL[,phh := rlnorm(n = nrow(DLKL), meanlog=HHu5mu, sdlog=HHu5logsd)]
-DLKL[,u5hhc := value * phh]             #under 5 HH mean contacts
+DLKL[,u5hhc := totv * value * phh]             #under 5 HH mean contacts
 ## DLKL[,summary(phh)]                     #check
 ## DLKL[,qplot(phh)]           #check
 
 ## aggregates
-chhc <- DLKL[,.(u5hhc=sum(u5hhc),notes=sum(value),phh=mean(phh)),
+chhc <- DLKL[,.(u5hhc=sum(u5hhc),notes=sum(totv*value),phh=mean(phh)),
              by=.(repn,iso3)] #country aggregates
 print(chhc)
 
@@ -512,7 +512,7 @@ print(chhc)
 ## qplot(data=CHK,y=u5hhc,x=ny) + geom_abline(intercept=0,slope=1,col=2)
 
 
-ghhc <- DLKL[,.(u5hhc=sum(u5hhc),notes=sum(value),phh=mean(phh)),
+ghhc <- DLKL[,.(u5hhc=sum(u5hhc),notes=sum(totv*value),phh=mean(phh)),
              by=.(repn)] #global aggregates
 
 
