@@ -31,7 +31,7 @@ costs <- c('c_hh_visit', 'c_hiv_test', 'c_tst_test', 'c_opd_visit', 'c_cxr_exam'
            'c.xpert', 'c.lft', 'c.cbc','c_xpert_test.04','c_xpert_test.514','c_tpt_INH.04','c_tpt_INH.514', 
            'c_tpt_LVX.04', 'c_tpt_LVX.514','c_tpt_MXF.04','c_tpt_MXF.514','c_tpt_BDQ.04', 'c_tpt_BDQ.514',
            'c_tpt_DLM.04', 'c_tpt_DLM.514','c_tpt_fu', 'c_monit_INH', 'c_monit_FQ', 'c_monit_BDQ','c_aes_INH',
-           'c_aes_FQ','c_aes_BDQ','c_saes_INH','c_saes_FQ','c_saes_BDQ','c_dstb_tx','c_mdrtb_tx1.04','c_mdrtb_tx2.04',
+           'c_aes_FQ','c_aes_BDQ','c_saes_INH','c_saes_FQ','c_saes_BDQ','c_dstb_tx014','c_mdrtb_tx1.04','c_mdrtb_tx2.04',
            'c_mdrtb_tx1.514','c_mdrtb_tx2.514','c_dstb_txO15','c_mdrtb_txO15','c_xdrtb_txO15','c_tpt','c_monit','c_aes')
 
 # model cost parameter definitions
@@ -399,25 +399,25 @@ hhcm_costs$cost.sd[hhcm_costs$unit_cost=='c.cbc'] <-
 
 # NTP programme expenditures per person treated for TB
 ntp.m <- ifelse(is.na(hhcm_costs$exp_dstb[unique(hhcm_costs$country)]),
-                exp(predict(llr.ntpcst, data.frame(log.gdp=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx'])))),
+                exp(predict(llr.ntpcst, data.frame(log.gdp=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx014'])))),
                 hhcm_costs$exp_dstb[unique(hhcm_costs$country)])
 ntp.lo <- ifelse(is.na(hhcm_costs$exp_dstb[unique(hhcm_costs$country)]),
-                 exp(predict(llr.ntpcst, data.frame(log.gdp=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx'])), interval = 'confidence'))[,2],
+                 exp(predict(llr.ntpcst, data.frame(log.gdp=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx014'])), interval = 'confidence'))[,2],
                  hhcm_costs$exp_dstb[unique(hhcm_costs$country)]*0.5)
 ntp.hi <- ifelse(is.na(hhcm_costs$exp_dstb[unique(hhcm_costs$country)]),
-                 exp(predict(llr.ntpcst, data.frame(log.gdp=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx'])), interval = 'confidence'))[,3],
+                 exp(predict(llr.ntpcst, data.frame(log.gdp=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx014'])), interval = 'confidence'))[,3],
                  hhcm_costs$exp_dstb[unique(hhcm_costs$country)]*1.5)
 ntp.sd <- (ntp.hi-ntp.lo)/4
 
 # visits
 c.opd_dstb.m <- ifelse(is.na(hhcm_costs$c.opd_dstb.m[unique(hhcm_costs$country)]) | hhcm_costs$c.opd_dstb.m[unique(hhcm_costs$country)]==0,
-                       exp(predict(llr.carecst.dstb.opd, data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx'])))),
+                       exp(predict(llr.carecst.dstb.opd, data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx014'])))),
                        hhcm_costs$c.opd_dstb.m[unique(hhcm_costs$country)])
 c.opd_dstb.lo <- ifelse(is.na(hhcm_costs$c.opd_dstb.hi[unique(hhcm_costs$country)]) | hhcm_costs$c.opd_dstb.lo[unique(hhcm_costs$country)]==0,
-                        exp(predict(llr.carecst.dstb.opd, data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx'])), interval = 'confidence'))[,2],
+                        exp(predict(llr.carecst.dstb.opd, data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx014'])), interval = 'confidence'))[,2],
                         hhcm_costs$c.opd_dstb.lo)
 c.opd_dstb.hi <- ifelse(is.na(hhcm_costs$c.opd_dstb.hi[unique(hhcm_costs$country)]) | hhcm_costs$c.opd_dstb.hi[unique(hhcm_costs$country)]==0,
-                        exp(predict(llr.carecst.dstb.opd, data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx'])), interval = 'confidence'))[,3],
+                        exp(predict(llr.carecst.dstb.opd, data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx014'])), interval = 'confidence'))[,3],
                         hhcm_costs$c.opd_dstb.hi)
 c.opd_dstb.sd <- (c.opd_dstb.hi-c.opd_dstb.lo)/4
 
@@ -425,13 +425,13 @@ c.opd_dstb.sd <- (c.opd_dstb.hi-c.opd_dstb.lo)/4
 options(scipen=999)
 
 c.ipd_dstb.m <- ifelse(is.na(hhcm_costs$c.ipd_dstb.m[unique(hhcm_costs$country)]) | hhcm_costs$c.ipd_dstb.m[unique(hhcm_costs$country)]==0,
-                       exp(predict(llr.carecst.dstb.ipd, data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx'])))),
+                       exp(predict(llr.carecst.dstb.ipd, data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx014'])))),
                        hhcm_costs$c.ipd_dstb.m)
 c.ipd_dstb.lo <- ifelse(is.na(hhcm_costs$c.ipd_dstb.lo[unique(hhcm_costs$country)]) | hhcm_costs$c.ipd_dstb.lo[unique(hhcm_costs$country)]==0,
-                        exp(predict(llr.carecst.dstb.ipd, data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx'])), interval = 'confidence'))[,2],
+                        exp(predict(llr.carecst.dstb.ipd, data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx014'])), interval = 'confidence'))[,2],
                         hhcm_costs$c.ipd_dstb.lo[unique(hhcm_costs$country)])
 c.ipd_dstb.hi <- ifelse(is.na(hhcm_costs$c.ipd_dstb.hi[unique(hhcm_costs$country)]) | hhcm_costs$c.ipd_dstb.hi[unique(hhcm_costs$country)]==0,
-                        exp(predict(llr.carecst.dstb.ipd, data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx'])), interval = 'confidence'))[,3],
+                        exp(predict(llr.carecst.dstb.ipd, data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx014'])), interval = 'confidence'))[,3],
                         hhcm_costs$c.ipd_dstb.hi[unique(hhcm_costs$country)])
 c.ipd_dstb.sd <- (c.ipd_dstb.hi-c.ipd_dstb.lo)/4
 
@@ -446,8 +446,8 @@ prog_vh_dstb.sd <- sqrt(ntp.sd^2+vh_dstb.sd^2)
 # Finally adding drug costs
 c.dstb.drugs.sd <- (unit_costs$parm2[unit_costs$`cost parameter`=='c.dstb.drugs' & unit_costs$setting=='World']-unit_costs$parm1[unit_costs$`cost parameter`=='c.dstb.drugs' & unit_costs$setting=='World'])/4
 
-hhcm_costs$cost.m[hhcm_costs$unit_cost=='c_dstb_tx'] <-(prog_vh_dstb + unit_costs$`unit cost`[unit_costs$`cost parameter`=='c.dstb.drugs' & unit_costs$setting=='World'])
-hhcm_costs$cost.sd[hhcm_costs$unit_cost=='c_dstb_tx'] <- sqrt(prog_vh_dstb.sd^2+c.dstb.drugs.sd^2)
+hhcm_costs$cost.m[hhcm_costs$unit_cost=='c_dstb_tx014'] <-(prog_vh_dstb + unit_costs$`unit cost`[unit_costs$`cost parameter`=='c.dstb.drugs' & unit_costs$setting=='World'])
+hhcm_costs$cost.sd[hhcm_costs$unit_cost=='c_dstb_tx014'] <- sqrt(prog_vh_dstb.sd^2+c.dstb.drugs.sd^2)
 
 # MDR TB treatment
 
@@ -457,25 +457,25 @@ hhcm_costs$cost.sd[hhcm_costs$unit_cost=='c_dstb_tx'] <- sqrt(prog_vh_dstb.sd^2+
 
 # NTP programme expenditures per person treated for MDRTB
 ntp_mdrtb.m <- ifelse(is.na(hhcm_costs$exp_mdrtb[unique(hhcm_costs$country)]),
-                      exp(predict(llr.ntpcst.mdrtb, data.frame(log.gdp=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx'])))),
+                      exp(predict(llr.ntpcst.mdrtb, data.frame(log.gdp=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx014'])))),
                       (hhcm_costs$exp_mdrtb[unique(hhcm_costs$country)]))
 ntp_mdrtb.lo <- ifelse(is.na(hhcm_costs$exp_mdrtb[unique(hhcm_costs$country)]),
-                       exp(predict(llr.ntpcst.mdrtb, data.frame(log.gdp=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx'])), interval = 'confidence'))[,2],
+                       exp(predict(llr.ntpcst.mdrtb, data.frame(log.gdp=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx014'])), interval = 'confidence'))[,2],
                        (hhcm_costs$exp_mdrtb[unique(hhcm_costs$country)])*0.5)
 ntp_mdrtb.hi <- ifelse(is.na((hhcm_costs$exp_mdrtb[unique(hhcm_costs$country)])),
-                       exp(predict(llr.ntpcst.mdrtb, data.frame(log.gdp=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx'])), interval = 'confidence'))[,3],
+                       exp(predict(llr.ntpcst.mdrtb, data.frame(log.gdp=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx014'])), interval = 'confidence'))[,3],
                        (hhcm_costs$exp_mdrtb[unique(hhcm_costs$country)])*1.5)
 ntp_mdrtb.sd <- (ntp_mdrtb.hi-ntp_mdrtb.lo)/4
 
 # visits
 c.opd_mdrtb.m <- ifelse(is.na(hhcm_costs$c.opd_mdrtb.m[unique(hhcm_costs$country)]) | hhcm_costs$c.opd_mdrtb.m[unique(hhcm_costs$country)]==0,
-                        exp(predict(llr.carecst.mdrtb.opd, data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx'])))),
+                        exp(predict(llr.carecst.mdrtb.opd, data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx014'])))),
                         hhcm_costs$c.opd_mdrtb.m[unique(hhcm_costs$country)])
 c.opd_mdrtb.lo <- ifelse(is.na(hhcm_costs$c.opd_mdrtb.lo[unique(hhcm_costs$country)]) | hhcm_costs$c.opd_mdrtb.lo[unique(hhcm_costs$country)]==0,
-                         exp(predict(llr.carecst.mdrtb.opd, data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx'])), interval = 'confidence'))[,2],
+                         exp(predict(llr.carecst.mdrtb.opd, data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx014'])), interval = 'confidence'))[,2],
                          hhcm_costs$c.opd_mdrtb.lo[unique(hhcm_costs$country)])
 c.opd_mdrtb.hi <- ifelse(is.na(hhcm_costs$c.opd_mdrtb.hi[unique(hhcm_costs$country)]) | hhcm_costs$c.opd_mdrtb.hi[unique(hhcm_costs$country)]==0,
-                         exp(predict(llr.carecst.mdrtb.opd, data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx'])), interval = 'confidence'))[,3],
+                         exp(predict(llr.carecst.mdrtb.opd, data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx014'])), interval = 'confidence'))[,3],
                          hhcm_costs$c.opd_mdrtb.hi[unique(hhcm_costs$country)])
 c.opd_mdrtb.sd <- (c.opd_mdrtb.hi-c.opd_mdrtb.lo)/4
 
@@ -483,27 +483,27 @@ c.opd_mdrtb.sd <- (c.opd_mdrtb.hi-c.opd_mdrtb.lo)/4
 options(scipen=999)
 
 c.ipd_mdrtb.m <- ifelse(is.na(hhcm_costs$c.ipd_mdrtb.m[unique(hhcm_costs$country)]) | hhcm_costs$c.ipd_mdrtb.m[unique(hhcm_costs$country)]==0,
-                        exp(predict(llr.carecst.dstb.ipd, data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx'])))),
+                        exp(predict(llr.carecst.dstb.ipd, data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx014'])))),
                         hhcm_costs$c.ipd_mdrtb.m[unique(hhcm_costs$country)])
 c.ipd_mdrtb.lo <- ifelse(is.na(hhcm_costs$c.ipd_mdrtb.lo[unique(hhcm_costs$country)]) | hhcm_costs$c.ipd_mdrtb.lo[unique(hhcm_costs$country)]==0,
-                         exp(predict(llr.carecst.dstb.ipd, data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx'])), interval = 'confidence'))[,2],
+                         exp(predict(llr.carecst.dstb.ipd, data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx014'])), interval = 'confidence'))[,2],
                          hhcm_costs$c.ipd_mdrtb.lo[unique(hhcm_costs$country)])
 c.ipd_mdrtb.hi <- ifelse(is.na(hhcm_costs$c.ipd_mdrtb.hi[unique(hhcm_costs$country)]) | hhcm_costs$c.ipd_mdrtb.hi[unique(hhcm_costs$country)]==0,
-                         exp(predict(llr.carecst.dstb.ipd, data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx'])), interval = 'confidence'))[,3],
+                         exp(predict(llr.carecst.dstb.ipd, data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx014'])), interval = 'confidence'))[,3],
                          hhcm_costs$c.ipd_mdrtb.hi[unique(hhcm_costs$country)])
 c.ipd_mdrtb.sd <- (c.ipd_mdrtb.hi-c.ipd_mdrtb.lo)/4
 
 cpp.dstb <- ifelse(is.na(hhcm_costs$cpp.dstb[unique(hhcm_costs$country)]) | hhcm_costs$cpp.dstb[unique(hhcm_costs$country)]==0,
-                   exp(predict(llr.carecst.dstb.drugs , data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx'])))),
+                   exp(predict(llr.carecst.dstb.drugs , data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx014'])))),
                    hhcm_costs$cpp.dstb[unique(hhcm_costs$country)])
 cpp.mdrtb <- ifelse(is.na(hhcm_costs$cpp.mdrtb[unique(hhcm_costs$country)]) | hhcm_costs$cpp.mdrtb[unique(hhcm_costs$country)]==0,
-                    exp(predict(llr.carecst.mdrtb.drugs , data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx'])))),
+                    exp(predict(llr.carecst.mdrtb.drugs , data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx014'])))),
                     hhcm_costs$cpp.mdrtb[unique(hhcm_costs$country)])
 cpp.xdrtb <- ifelse(is.na(hhcm_costs$cpp.xdrtb[unique(hhcm_costs$country)]) | hhcm_costs$cpp.xdrtb[unique(hhcm_costs$country)]==0,
-                    exp(predict(llr.carecst.xdr.drugs , data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx'])))),
+                    exp(predict(llr.carecst.xdr.drugs , data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx014'])))),
                     hhcm_costs$cpp.xdrtb[unique(hhcm_costs$country)])
 cpp.tpt <- ifelse(is.na(hhcm_costs$cpp.tpt [unique(hhcm_costs$country)]) | hhcm_costs$cpp.tpt[unique(hhcm_costs$country)]==0,
-                  exp(predict(llr.carecst.tpt.drugs , data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx'])))),
+                  exp(predict(llr.carecst.tpt.drugs , data.frame(gdp_log=log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost=='c_dstb_tx014'])))),
                   hhcm_costs$cpp.tpt[unique(hhcm_costs$country)])
 # Add visits & hospitalizations
 vh_mdrtb <- c.opd_mdrtb.m + c.ipd_mdrtb.m
@@ -645,5 +645,5 @@ country_costs <- hhcm_costs %>%
   mutate(cost.m=round(as.numeric(cost.m),2), cost.sd=round(as.numeric(cost.sd),2))
 
 ## NOTE uncomment below to save data
-## fwrite(country_costs,file=here('output/country_unit_costs.csv')) 
+fwrite(country_costs,file=here('outdata/country_unit_costs.csv')) 
 

@@ -215,8 +215,8 @@ DR <- merge(DR,Eage,by=c('country','iso3','iso_numeric','year'))
 RRest <- merge(DR,D,by=c('country','iso2','iso3','iso_numeric','g_whoregion','year'))
 
 ## for map
-RRmap <- RRest[,.(RRu5=(e_rr_pct_new/100)*(e_inc_num_f04+e_inc_num_m04),
-                  RRo5=(e_rr_pct_new/100)*(e_inc_num_f514+e_inc_num_m514),
+RRmap <- RRest[,.(RR05=(e_rr_pct_new/100)*(e_inc_num_f04+e_inc_num_m04),
+                  RR514=(e_rr_pct_new/100)*(e_inc_num_f514+e_inc_num_m514),
                   RR1524=(e_rr_pct_new/100)*(e_inc_num_f1524+e_inc_num_m1524),
                   RR2534=(e_rr_pct_new/100)*(e_inc_num_f2534+e_inc_num_m2534),
                   RR3544=(e_rr_pct_new/100)*(e_inc_num_f3544+e_inc_num_m3544),
@@ -268,7 +268,8 @@ Step2<-RRest[is.na(RRest$rrmdr_014_tx), ]
 Step2<-Step2[!is.na(Step2$rr_014),]
 # Where possible calculate for 0-4 and 5-14 years
 Step2a<-Step2[!is.na(Step2$newrel_f04),]
-Step2a[,cdr04:=(((newrel_f04+newrel_m04)/(newrel_f04+newrel_m04+newrel_f514+newrel_m514))*rr_014/(e_rr_pct_new/100*(e_inc_num_f04+e_inc_num_m04)))]
+Step2a[,cdr04:=(((newrel_f04+newrel_m04)/(newrel_f04+newrel_m04+newrel_f514+newrel_m514))*
+                  rr_014/(e_rr_pct_new/100*(e_inc_num_f04+e_inc_num_m04)))]
 Step2a[!is.finite(cdr04),cdr04:=0]
 Step2a[cdr04>1,cdr04:=1]
 Step2a[,cdr514:=(((newrel_f514+newrel_m514)/(newrel_f04+newrel_m04+newrel_f514+newrel_m514))*rr_014/(e_rr_pct_new/100*(e_inc_num_f514+e_inc_num_m514)))]
@@ -301,13 +302,193 @@ Step3[iso3=="BIH",rrmdr_15plus_tx:=conf_rrmdr]
 
 RRest<-rbind(Step1,Step2,Step3)
 
+RRest[,sum(rrmdr_15plus_tx)] #170K
+
+# doing the smae for 15-24, 25-34, 35-44, 45-54, 55-64, 65+
+names(RRest)[grepl('_15',names(RRest))]
+Step4<-RRest[!is.na(RRest$rrmdr_15plus_tx),]
+# Where possible calculate for 15-24 up to 65+ years
+names(RRest)[grepl('newrel_',names(RRest))]
+names(RRest)[grepl('_15',names(RRest))]
+Step4a<-Step4[!is.na(Step4$newrel_f15plus),]
+
+# 15-24 years
+Step4a[,cdr1524:=(((newrel_m1524+newrel_f1524)/(newrel_f15plus))*
+                    rrmdr_15plus_tx/(e_rr_pct_new/100*(e_inc_num_15plus)))]
+Step4a[!is.finite(cdr1524),cdr1524:=0]
+Step4a[cdr1524>1,cdr1524:=1]
+
+options(scipen=999)
+Step4a$cdr1524
+
+# 25-34 years
+Step4a[,cdr2534:=(((newrel_m2534+newrel_f2534)/(newrel_f15plus))*
+                    rrmdr_15plus_tx/(e_rr_pct_new/100*(e_inc_num_15plus)))]
+Step4a$cdr2534
+Step4a[!is.finite(cdr2534),cdr2534:=0]
+Step4a[cdr2534>1,cdr2534:=1]
+
+# 35-44 years
+Step4a[,cdr3544:=(((newrel_m3544+newrel_f3544)/(newrel_f15plus))*
+                    rrmdr_15plus_tx/(e_rr_pct_new/100*(e_inc_num_15plus)))]
+Step4a$cdr3544
+Step4a[!is.finite(cdr3544),cdr3544:=0]
+Step4a[cdr3544>1,cdr3544:=1]
+
+# 45-54 years
+Step4a[,cdr4554:=(((newrel_m4554+newrel_f4554)/(newrel_f15plus))*
+                    rrmdr_15plus_tx/(e_rr_pct_new/100*(e_inc_num_15plus)))]
+Step4a$cdr4554
+Step4a[!is.finite(cdr4554),cdr4554:=0]
+Step4a[cdr4554>1,cdr4554:=1]
+
+# 55-64 years
+Step4a[,cdr5564:=(((newrel_m5564+newrel_f5564)/(newrel_f15plus))*
+                    rrmdr_15plus_tx/(e_rr_pct_new/100*(e_inc_num_15plus)))]
+Step4a$cdr5564
+Step4a[!is.finite(cdr5564),cdr5564:=0]
+Step4a[cdr5564>1,cdr5564:=1]
+
+# 65+ years
+Step4a[,cdr65plus:=(((newrel_m65+newrel_f65)/(newrel_f15plus))*
+                      rrmdr_15plus_tx/(e_rr_pct_new/100*(e_inc_num_15plus)))]
+Step4a$cdr65plus
+Step4a[!is.finite(cdr65plus),cdr65plus:=0]
+Step4a[cdr65plus>1,cdr65plus:=1]
+
+
+# Where not possible to do age splits, presume they are the same
+Step4b<-Step4[is.na(Step4$newrel_f15plus),]
+Step4b[,cdr1524:=(rrmdr_15plus_tx/(e_rr_pct_new/100*(e_inc_num_15plus)))]
+Step4b$cdr1524
+Step4b[!is.finite(cdr1524),cdr1524:=0]
+Step4b[cdr1524>1,cdr1524:=1]
+cols <- c("cdr2534", "cdr3544", "cdr4554", "cdr5564", "cdr65plus")
+Step4b[, (cols) := cdr1524]
+
+setdiff(names(Step4a),names(Step4b))
+setdiff(names(Step4b),names(Step4a))
+
+Step4<-rbind(Step4a,Step4b)
+# Also calculating the CDR15plus
+names(Step4)[grepl('_15plus',names(Step4))]
+Step4[,cdr15plus:=(rrmdr_15plus_tx/(e_rr_pct_new/100*(e_inc_num_15plus)))]
+Step4$cdr15plus
+Step4[!is.finite(cdr15plus),cdr15plus:=0]
+Step4[cdr15plus>1,cdr15plus:=1]
+
+# Where not possible, assume all diagnosed children with RR started on treatment
+Step5<-RRest[is.na(RRest$rrmdr_15plus_tx), ]
+# Where possible calculate for 0-4 and 5-14 years
+names(Step4)[grepl('newrel_',names(Step4))]
+Step5a<-Step5[!is.na(Step5$newrel_f15plus),]
+
+# 15-24 years
+Step5a[,cdr1524:=(((newrel_m1524+newrel_f1524)/(newrel_f15plus))*
+                    (rrmdr_15plus_tx/(e_rr_pct_new/100*(e_inc_num_15plus))))]
+Step5a$cdr1524
+Step5a[!is.finite(cdr1524),cdr1524:=0]
+Step5a[cdr1524>1,cdr1524:=1]
+
+# 25-34 years
+Step5a[,cdr2534:=(((newrel_m2534+newrel_f2534)/(newrel_f15plus))*
+                    (rrmdr_15plus_tx/(e_rr_pct_new/100*(e_inc_num_15plus))))]
+Step5a$cdr2534
+Step5a[!is.finite(cdr2534),cdr2534:=0]
+Step5a[cdr2534>1,cdr2534:=1]
+
+# 35-44 years
+Step5a[,cdr3544:=(((newrel_m3544+newrel_f3544)/(newrel_f15plus))*
+                    (rrmdr_15plus_tx/(e_rr_pct_new/100*(e_inc_num_15plus))))]
+Step5a$cdr3544
+Step5a[!is.finite(cdr3544),cdr3544:=0]
+Step5a[cdr3544>1,cdr3544:=1]
+
+# 45-54 years
+Step5a[,cdr4554:=(((newrel_m4554+newrel_f4554)/(newrel_f15plus))*
+                    (rrmdr_15plus_tx/(e_rr_pct_new/100*(e_inc_num_15plus))))]
+Step5a$cdr4554
+Step5a[!is.finite(cdr4554),cdr4554:=0]
+Step5a[cdr4554>1,cdr4554:=1]
+
+# 55-64 years
+Step5a[,cdr5564:=(((newrel_m5564+newrel_f5564)/(newrel_f15plus))*
+                    (rrmdr_15plus_tx/(e_rr_pct_new/100*(e_inc_num_15plus))))]
+Step5a$cdr5564
+Step5a[!is.finite(cdr5564),cdr5564:=0]
+Step5a[cdr5564>1,cdr5564:=1]
+
+# 65+ years
+Step5a[,cdr65plus:=(((newrel_m65+newrel_f65)/(newrel_f15plus))*
+                      (rrmdr_15plus_tx/(e_rr_pct_new/100*(e_inc_num_15plus))))]
+Step5a$cdr65plus
+Step5a[!is.finite(cdr65plus),cdr65plus:=0]
+Step5a[cdr65plus>1,cdr65plus:=1]
+
+# Where not possible to do 0-4 vs 5-14, presume they are the same
+names(RRest)[grepl('newrel_f',names(RRest))]
+Step5b<-Step5[is.na(Step5$newrel_f15plus),]
+Step5b[,cdr1524:=(rrmdr_15plus_tx/(e_rr_pct_new/100*(e_inc_num_15plus)))]
+Step5b[!is.finite(cdr1524),cdr1524:=0]
+Step5b[cdr1524>1,cdr1524:=1]
+cols <- c("cdr2534", "cdr3544", "cdr4554", "cdr5564", "cdr65plus")
+Step5b[, (cols) := cdr1524]
+
+Step5<-rbind(Step5a,Step5b)
+# Also calculating the CDR15plus
+Step5[,cdr15plus:=(rrmdr_15plus_tx/(e_rr_pct_new/100*(e_inc_num_15plus)))]
+Step5$cdr15plus
+Step5[!is.finite(cdr15plus),cdr15plus:=0]
+Step5[cdr15plus>1,cdr15plus:=1]
+
+# Where not possible, for this year of data that implies confirmed & unconfirmed 
+# cases diagnosed or started on treatment are also not available, so assume cdr=0
+# Step6<-RRest[is.na(RRest$rr_15plus), ]
+# names(RRest)[grepl('rrmdr',names(RRest))]
+# Step6<-Step6[is.na(Step6$rr_014), ]
+# Step6[,cdr04:=0]
+# Step6[,cdr514:=0]
+# # Also calculating the CDR014
+# Step6[,cdr014:=0]
+
+setdiff(names(Step5),names(Step4))
+setdiff(names(Step4),names(Step5))
+RRest15plus<-rbind(Step4,Step5)
+RRest15plus<-RRest15plus[,c('iso3',
+                            'cdr1524','cdr2534','cdr3544','cdr4554',
+                            'cdr5564','cdr65plus','cdr15plus')]
+
+RRest <- merge(RRest, RRest15plus, by=c('iso3'), all.x=TRUE)
+
+names(RRest)[grepl('cdr',names(RRest))]
+
+a <- RRest[, .(iso3, year, cdr04, cdr514, cdr1524, cdr2534, cdr3544, cdr4554, cdr5564, cdr65plus, cdr014, cdr15plus, rrmdr_15plus_tx)]
+
 # distribution for CDRs
+names(RRest)[grepl('e_inc_num_1',names(RRest))]
 RRest[,cdr04ab:=((1-cdr04)/cdr04)/((e_inc_num_m04_hi-e_inc_num_m04_lo)/(3.92*e_inc_num_m04))^2-1]
 RRest[,cdr514ab:=((1-cdr514)/cdr514)/((e_inc_num_m514_hi-e_inc_num_m514_lo)/(3.92*e_inc_num_m514))^2-1]
 RRest[,cdr014ab:=((1-cdr014)/cdr014)/((e_inc_num_014_hi-e_inc_num_014_lo)/(3.92*e_inc_num_014))^2-1]
+RRest[,cdr15plusab:=((1-cdr15plus)/cdr15plus)/((e_inc_num_15plus_hi-e_inc_num_15plus_lo)/(3.92*e_inc_num_15plus))^2-1]
+RRest[,cdr1524ab:=((1-cdr1524)/cdr1524)/((e_inc_num_m1524_hi-e_inc_num_m1524_lo)/(3.92*e_inc_num_m1524))^2-1]
+RRest[,cdr2534ab:=((1-cdr2534)/cdr2534)/((e_inc_num_m2534_hi-e_inc_num_m2534_lo)/(3.92*e_inc_num_m2534))^2-1]
+RRest[,cdr3544ab:=((1-cdr3544)/cdr3544)/((e_inc_num_m3544_hi-e_inc_num_m3544_lo)/(3.92*e_inc_num_m3544))^2-1]
+RRest[,cdr4554ab:=((1-cdr4554)/cdr4554)/((e_inc_num_m4554_hi-e_inc_num_m4554_lo)/(3.92*e_inc_num_m4554))^2-1]
+RRest[,cdr5564ab:=((1-cdr5564)/cdr5564)/((e_inc_num_m5564_hi-e_inc_num_m5564_lo)/(3.92*e_inc_num_m5564))^2-1]
+RRest[,cdr65plusab:=((1-cdr65plus)/cdr65plus)/((e_inc_num_m65plus_hi-e_inc_num_m65plus_lo)/(3.92*e_inc_num_m65plus))^2-1]
 RRest[!is.finite(cdr04ab) | cdr04ab<0, cdr04ab:=0] #NB CDR sampling needs to handle 0s
 RRest[!is.finite(cdr514ab) | cdr514ab<0, cdr514ab:=0] #NB CDR sampling needs to handle 0s
 RRest[!is.finite(cdr014ab) | cdr014ab<0, cdr014ab:=0] #NB CDR sampling needs to handle 0s
+RRest[!is.finite(cdr15plusab) | cdr15plusab<0, cdr15plusab:=0] #NB CDR sampling needs to handle 0s
+RRest[!is.finite(cdr1524ab) | cdr1524ab<0, cdr1524ab:=0] #NB CDR sampling needs to handle 0s
+RRest[!is.finite(cdr2534ab) | cdr2534ab<0, cdr2534ab:=0] #NB CDR sampling needs to handle 0s
+RRest[!is.finite(cdr3544ab) | cdr3544ab<0, cdr3544ab:=0] #NB CDR sampling needs to handle 0s
+RRest[!is.finite(cdr4554ab) | cdr4554ab<0, cdr4554ab:=0] #NB CDR sampling needs to handle 0s
+RRest[!is.finite(cdr5564ab) | cdr5564ab<0, cdr5564ab:=0] #NB CDR sampling needs to handle 0s
+RRest[!is.finite(cdr65plusab) | cdr65plusab<0, cdr65plusab:=0] #NB CDR sampling needs to handle 0s
 
-RRestselect<-select(RRest,iso3,cdr014,cdr014ab,cdr04,cdr04ab,cdr514,cdr514ab,rrmdr_15plus_tx)
+
+RRestselect<-select(RRest,iso3,cdr014,cdr014ab,cdr15plus,cdr15plusab,cdr04,cdr04ab,cdr514,cdr514ab,
+                    cdr514,cdr514ab,cdr1524,cdr1524ab,cdr2534,cdr2534ab,cdr3544,cdr3544ab,cdr4554,cdr4554ab,
+                    cdr5564,cdr5564ab,cdr65plus,cdr65plusab,rrmdr_15plus_tx)
 write.csv(RRestselect,here("data/RRest.csv"), row.names = FALSE)

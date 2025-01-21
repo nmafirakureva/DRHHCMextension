@@ -153,7 +153,7 @@ D[!is.finite(cdr514),.(iso3,n_m_5_14,n_f_5_14)] #check
 D[!is.finite(cdr514),cdr514:=0]
 D[cdr514>1,cdr514:=1] #next, var=
 D[,V:=(cdr514/3.92)^2 * ((`hi_f_5-14`-`lo_f_5-14`)^2+(`hi_m_5-14`-`lo_m_5-14`)^2)/
-     (`best_f_5-14` + `best_m_5-14`)^2]
+    (`best_f_5-14` + `best_m_5-14`)^2]
 D[,cdr514ab:=(cdr514*(1-cdr514))/V-1] #a+b
 D[!is.finite(cdr514ab) | cdr514ab<0, cdr514ab:=0] #NB CDR sampling needs to handle 0s
 
@@ -163,7 +163,7 @@ D[!is.finite(cdr1524),.(iso3,n_m_15_24,n_f_15_24)] #check
 D[!is.finite(cdr1524),cdr1524:=0]
 D[cdr1524>1,cdr1524:=1] #next, var=
 D[,V:=(cdr1524/3.92)^2 * ((`hi_f_15-24`-`lo_f_15-24`)^2+(`hi_m_15-24`-`lo_m_15-24`)^2)/
-     (`best_f_15-24` + `best_m_15-24`)^2]
+    (`best_f_15-24` + `best_m_15-24`)^2]
 D[,cdr1524ab:=(cdr1524*(1-cdr1524))/V-1] #a+b
 D[!is.finite(cdr1524ab) | cdr1524ab<0, cdr1524ab:=0] #NB CDR sampling needs to handle 0s
 
@@ -173,7 +173,7 @@ D[!is.finite(cdr2534),.(iso3,n_m_25_34,n_f_25_34)] #check
 D[!is.finite(cdr2534),cdr2534:=0]
 D[cdr2534>1,cdr2534:=1] #next, var=
 D[,V:=(cdr2534/3.92)^2 * ((`hi_f_25-34`-`lo_f_25-34`)^2+(`hi_m_25-34`-`lo_m_25-34`)^2)/
-     (`best_f_25-34` + `best_m_25-34`)^2]
+    (`best_f_25-34` + `best_m_25-34`)^2]
 D[,cdr2534ab:=(cdr2534*(1-cdr2534))/V-1] #a+b
 D[!is.finite(cdr2534ab) | cdr2534ab<0, cdr2534ab:=0] #NB CDR sampling needs to handle 0s
 
@@ -183,7 +183,7 @@ D[!is.finite(cdr3544),.(iso3,n_m_35_44,n_f_35_44)] #check
 D[!is.finite(cdr3544),cdr3544:=0]
 D[cdr3544>1,cdr3544:=1] #next, var=
 D[,V:=(cdr3544/3.92)^2 * ((`hi_f_35-44`-`lo_f_35-44`)^2+(`hi_m_35-44`-`lo_m_35-44`)^2)/
-     (`best_f_35-44` + `best_m_35-44`)^2]
+    (`best_f_35-44` + `best_m_35-44`)^2]
 D[,cdr3544ab:=(cdr3544*(1-cdr3544))/V-1] #a+b
 D[!is.finite(cdr3544ab) | cdr3544ab<0, cdr3544ab:=0] #NB CDR sampling needs to handle 0s
 
@@ -193,7 +193,7 @@ D[!is.finite(cdr4554),.(iso3,n_m_45_54,n_f_45_54)] #check
 D[!is.finite(cdr4554),cdr4554:=0]
 D[cdr4554>1,cdr4554:=1] #next, var=
 D[,V:=(cdr4554/3.92)^2 * ((`hi_f_45-54`-`lo_f_45-54`)^2+(`hi_m_45-54`-`lo_m_45-54`)^2)/
-     (`best_f_45-54` + `best_m_45-54`)^2]
+    (`best_f_45-54` + `best_m_45-54`)^2]
 D[,cdr4554ab:=(cdr4554*(1-cdr4554))/V-1] #a+b
 D[!is.finite(cdr4554ab) | cdr4554ab<0, cdr4554ab:=0] #NB CDR sampling needs to handle 0s
 
@@ -203,7 +203,7 @@ D[!is.finite(cdr5564),.(iso3,n_m_55_64,n_f_55_64)] #check
 D[!is.finite(cdr5564),cdr5564:=0]
 D[cdr5564>1,cdr5564:=1] #next, var=
 D[,V:=(cdr5564/3.92)^2 * ((`hi_f_55-64`-`lo_f_55-64`)^2+(`hi_m_55-64`-`lo_m_55-64`)^2)/
-     (`best_f_55-64` + `best_m_55-64`)^2]
+    (`best_f_55-64` + `best_m_55-64`)^2]
 D[,cdr5564ab:=(cdr5564*(1-cdr5564))/V-1] #a+b
 D[!is.finite(cdr5564ab) | cdr5564ab<0, cdr5564ab:=0] #NB CDR sampling needs to handle 0s
 
@@ -213,7 +213,7 @@ D[!is.finite(cdr65_Inf),.(iso3,n_m_65_Inf,n_f_65_Inf)] #check
 D[!is.finite(cdr65_Inf),cdr65_Inf:=0]
 D[cdr65_Inf>1,cdr65_Inf:=1] #next, var=
 D[,V:=(cdr65_Inf/3.92)^2 * ((`hi_f_65plus`-`lo_f_65plus`)^2+(`hi_m_65plus`-`lo_m_65plus`)^2)/
-     (`best_f_65plus` + `best_m_65plus`)^2]
+    (`best_f_65plus` + `best_m_65plus`)^2]
 D[,cdr65_Infab:=(cdr65_Inf*(1-cdr65_Inf))/V-1] #a+b
 D[!is.finite(cdr65_Infab) | cdr65_Infab<0, cdr65_Infab:=0] #NB CDR sampling needs to handle 0s
 
@@ -275,7 +275,7 @@ save(NPR,file=here('data/NPR.Rdata'))
 
 ## reshape
 NPRW <- dcast(NPR[tbtype=="Pulm"],
-             iso3 ~ age + sex, value.var = 'proportion')
+              iso3 ~ age + sex, value.var = 'proportion')
 
 ## harmonize names
 nmzp <- names(NPRW)[-1]
@@ -478,7 +478,7 @@ DL[,totv:=sum(value),by=iso3]
 DL[,value:=value / (totv+1e-7)] #pattern
 DL[iso3=='ZAF']
 DL[iso3=='ZAF',sum(value)]
-DL[,c('variable','totv'):=NULL]
+DL[,c('variable'):=NULL]
 
 ## country level version
 DLC <- unique(DL[,.(iso3,g_whoregion,
@@ -486,7 +486,7 @@ DLC <- unique(DL[,.(iso3,g_whoregion,
 DLC
 
 ## NB this is value hh stuff ( acat adult, but we can aggregate these)
-DLK <- DL[,.(iso3,acat,sex,value,HHu5mu,HHu5logsd)]
+DLK <- DL[,.(iso3,acat,sex,value,totv,HHu5mu,HHu5logsd)]
 
 ## extend for calculating numbers mean numbers of HH contacts
 nrep <- 1e3
@@ -495,12 +495,12 @@ DLKL[,repn:=rep(1:nrep,each=nrow(DLK))]
 
 ## u5 contacts found
 DLKL[,phh := rlnorm(n = nrow(DLKL), meanlog=HHu5mu, sdlog=HHu5logsd)]
-DLKL[,u5hhc := value * phh]             #under 5 HH mean contacts
+DLKL[,u5hhc := totv * value * phh]             #under 5 HH mean contacts
 ## DLKL[,summary(phh)]                     #check
 ## DLKL[,qplot(phh)]           #check
 
 ## aggregates
-chhc <- DLKL[,.(u5hhc=sum(u5hhc),notes=sum(value),phh=mean(phh)),
+chhc <- DLKL[,.(u5hhc=sum(u5hhc),notes=sum(totv*value),phh=mean(phh)),
              by=.(repn,iso3)] #country aggregates
 print(chhc)
 
@@ -512,7 +512,7 @@ print(chhc)
 ## qplot(data=CHK,y=u5hhc,x=ny) + geom_abline(intercept=0,slope=1,col=2)
 
 
-ghhc <- DLKL[,.(u5hhc=sum(u5hhc),notes=sum(value),phh=mean(phh)),
+ghhc <- DLKL[,.(u5hhc=sum(u5hhc),notes=sum(totv*value),phh=mean(phh)),
              by=.(repn)] #global aggregates
 
 
@@ -643,27 +643,27 @@ DLKL[,repn:=rep(1:nrep,each=nrow(DLK))]
 
 ## u5 contacts found
 DLKL[,phh := rlnorm(n = nrow(DLKL), meanlog=HHo25mu, sdlog=HHo25logsd)]
-DLKL[,O25hhc := value * phh]             #under 5 HH mean contacts
+DLKL[,o25hhc := value * phh]             #under 5 HH mean contacts
 ## DLKL[,summary(phh)]                     #check
 ## DLKL[,qplot(phh)]           #check
 
 ## aggregates 
-O25hhc <- DLKL[,.(O25hhc=sum(O25hhc),notes=sum(value),phh=mean(phh)),
+O25hhc <- DLKL[,.(o25hhc=sum(o25hhc),notes=sum(value),phh=mean(phh)),
                by=.(repn,iso3)] #country aggregates
 
-ghhc <- DLKL[,.(O25hhc=sum(O25hhc),notes=sum(value),phh=mean(phh)),
+ghhc <- DLKL[,.(o25hhc=sum(o25hhc),notes=sum(value),phh=mean(phh)),
              by=.(repn)] #global aggregates
 
 summary(ghhc)
-ghhc[,mean(O25hhc)*1e-6]                 #around 4.5 million O25 contacts
+ghhc[,mean(o25hhc)*1e-6]                 #around 4.5 million O25 contacts
 ## sanity checks
-O25hhc[iso3=='ZAF',summary(O25hhc)]/DLK[iso3=='ZAF',sum(value)] #check
+O25hhc[iso3=='ZAF',summary(o25hhc)]/DLK[iso3=='ZAF',sum(value)] #check
 ## O25hhc[iso3=='ZAF',qplot(O25hhc)]
 ## O25hhc[iso3=='AFG',qplot(O25hhc)]
 
 
-O25hhc <- O25hhc[,.(O25hhc=mean(phh),O25hhc.sd=sd(phh),
-                    O25hhc.l=mean(log(phh)),O25hhc.sdl=sd(log(phh))),by=iso3]
+O25hhc <- O25hhc[,.(o25hhc=mean(phh),o25hhc.sd=sd(phh),
+                    o25hhc.l=mean(log(phh)),o25hhc.sdl=sd(log(phh))),by=iso3]
 
 
 DLO25 <- merge(DLO25,O25hhc,by='iso3')
@@ -689,27 +689,27 @@ DLKL[,repn:=rep(1:nrep,each=nrow(DLK))]
 
 ## u5 contacts found
 DLKL[,phh := rlnorm(n = nrow(DLKL), meanlog=HHo35mu, sdlog=HHo35logsd)]
-DLKL[,O35hhc := value * phh]             #under 5 HH mean contacts
+DLKL[,o35hhc := value * phh]             #under 5 HH mean contacts
 ## DLKL[,summary(phh)]                     #check
 ## DLKL[,qplot(phh)]           #check
 
 ## aggregates 
-O35hhc <- DLKL[,.(O35hhc=sum(O35hhc),notes=sum(value),phh=mean(phh)),
+O35hhc <- DLKL[,.(o35hhc=sum(o35hhc),notes=sum(value),phh=mean(phh)),
                by=.(repn,iso3)] #country aggregates
 
-ghhc <- DLKL[,.(O35hhc=sum(O35hhc),notes=sum(value),phh=mean(phh)),
+ghhc <- DLKL[,.(o35hhc=sum(o35hhc),notes=sum(value),phh=mean(phh)),
              by=.(repn)] #global aggregates
 
 summary(ghhc)
-ghhc[,mean(O35hhc)*1e-6]                 #around 3.6 million O35 contacts
+ghhc[,mean(o35hhc)*1e-6]                 #around 3.6 million O35 contacts
 ## sanity checks
-O35hhc[iso3=='ZAF',summary(O35hhc)]/DLK[iso3=='ZAF',sum(value)] #check
+O35hhc[iso3=='ZAF',summary(o35hhc)]/DLK[iso3=='ZAF',sum(value)] #check
 ## O35hhc[iso3=='ZAF',qplot(O35hhc)]
 ## O35hhc[iso3=='AFG',qplot(O35hhc)]
 
 
-O35hhc <- O35hhc[,.(O35hhc=mean(phh),O35hhc.sd=sd(phh),
-                    O35hhc.l=mean(log(phh)),O35hhc.sdl=sd(log(phh))),by=iso3]
+O35hhc <- O35hhc[,.(o35hhc=mean(phh),o35hhc.sd=sd(phh),
+                    o35hhc.l=mean(log(phh)),o35hhc.sdl=sd(log(phh))),by=iso3]
 
 
 DLO35 <- merge(DLO35,O35hhc,by='iso3')
@@ -735,27 +735,27 @@ DLKL[,repn:=rep(1:nrep,each=nrow(DLK))]
 
 ## u5 contacts found
 DLKL[,phh := rlnorm(n = nrow(DLKL), meanlog=HHo45mu, sdlog=HHo45logsd)]
-DLKL[,O45hhc := value * phh]             #under 5 HH mean contacts
+DLKL[,o45hhc := value * phh]             #under 5 HH mean contacts
 ## DLKL[,summary(phh)]                     #check
 ## DLKL[,qplot(phh)]           #check
 
 ## aggregates 
-O45hhc <- DLKL[,.(O45hhc=sum(O45hhc),notes=sum(value),phh=mean(phh)),
+O45hhc <- DLKL[,.(o45hhc=sum(o45hhc),notes=sum(value),phh=mean(phh)),
                by=.(repn,iso3)] #country aggregates
 
-ghhc <- DLKL[,.(O45hhc=sum(O45hhc),notes=sum(value),phh=mean(phh)),
+ghhc <- DLKL[,.(o45hhc=sum(o45hhc),notes=sum(value),phh=mean(phh)),
              by=.(repn)] #global aggregates
 
 summary(ghhc)
-ghhc[,mean(O45hhc)*1e-6]                 #around 3.5 million O45 contacts
+ghhc[,mean(o45hhc)*1e-6]                 #around 3.5 million O45 contacts
 ## sanity checks
-O45hhc[iso3=='ZAF',summary(O45hhc)]/DLK[iso3=='ZAF',sum(value)] #check
+O45hhc[iso3=='ZAF',summary(o45hhc)]/DLK[iso3=='ZAF',sum(value)] #check
 ## O45hhc[iso3=='ZAF',qplot(O45hhc)]
 ## O45hhc[iso3=='AFG',qplot(O45hhc)]
 
 
-O45hhc <- O45hhc[,.(O45hhc=mean(phh),O45hhc.sd=sd(phh),
-                    O45hhc.l=mean(log(phh)),O45hhc.sdl=sd(log(phh))),by=iso3]
+O45hhc <- O45hhc[,.(o45hhc=mean(phh),o45hhc.sd=sd(phh),
+                    o45hhc.l=mean(log(phh)),o45hhc.sdl=sd(log(phh))),by=iso3]
 
 
 DLO45 <- merge(DLO45,O45hhc,by='iso3')
@@ -781,27 +781,26 @@ DLKL[,repn:=rep(1:nrep,each=nrow(DLK))]
 
 ## u5 contacts found
 DLKL[,phh := rlnorm(n = nrow(DLKL), meanlog=HHo55mu, sdlog=HHo55logsd)]
-DLKL[,O55hhc := value * phh]             #under 5 HH mean contacts
+DLKL[,o55hhc := value * phh]             #under 5 HH mean contacts
 ## DLKL[,summary(phh)]                     #check
 ## DLKL[,qplot(phh)]           #check
 
 ## aggregates 
-O55hhc <- DLKL[,.(O55hhc=sum(O55hhc),notes=sum(value),phh=mean(phh)),
+O55hhc <- DLKL[,.(o55hhc=sum(o55hhc),notes=sum(value),phh=mean(phh)),
                by=.(repn,iso3)] #country aggregates
 
-ghhc <- DLKL[,.(O55hhc=sum(O55hhc),notes=sum(value),phh=mean(phh)),
+ghhc <- DLKL[,.(o55hhc=sum(o55hhc),notes=sum(value),phh=mean(phh)),
              by=.(repn)] #global aggregates
 
 summary(ghhc)
-ghhc[,mean(O55hhc)*1e-6]                 #around 2.6 million O55 contacts
+ghhc[,mean(o55hhc)*1e-6]                 #around 2.6 million O55 contacts
 ## sanity checks
-O55hhc[iso3=='ZAF',summary(O55hhc)]/DLK[iso3=='ZAF',sum(value)] #check
+O55hhc[iso3=='ZAF',summary(o55hhc)]/DLK[iso3=='ZAF',sum(value)] #check
 ## O55hhc[iso3=='ZAF',qplot(O55hhc)]
 ## O55hhc[iso3=='AFG',qplot(O55hhc)]
 
-
-O55hhc <- O55hhc[,.(O55hhc=mean(phh),O55hhc.sd=sd(phh),
-                    O55hhc.l=mean(log(phh)),O55hhc.sdl=sd(log(phh))),by=iso3]
+O55hhc <- O55hhc[,.(o55hhc=mean(phh),o55hhc.sd=sd(phh),
+                    o55hhc.l=mean(log(phh)),o55hhc.sdl=sd(log(phh))),by=iso3]
 
 
 DLO55 <- merge(DLO55,O55hhc,by='iso3')
@@ -827,27 +826,27 @@ DLKL[,repn:=rep(1:nrep,each=nrow(DLK))]
 
 ## u5 contacts found
 DLKL[,phh := rlnorm(n = nrow(DLKL), meanlog=HHo65mu, sdlog=HHo65logsd)]
-DLKL[,O65hhc := value * phh]             #under 5 HH mean contacts
+DLKL[,o65hhc := value * phh]             #under 5 HH mean contacts
 ## DLKL[,summary(phh)]                     #check
 ## DLKL[,qplot(phh)]           #check
 
 ## aggregates 
-O65hhc <- DLKL[,.(O65hhc=sum(O65hhc),notes=sum(value),phh=mean(phh)),
+O65hhc <- DLKL[,.(o65hhc=sum(o65hhc),notes=sum(value),phh=mean(phh)),
                by=.(repn,iso3)] #country aggregates
 
-ghhc <- DLKL[,.(O65hhc=sum(O65hhc),notes=sum(value),phh=mean(phh)),
+ghhc <- DLKL[,.(o65hhc=sum(o65hhc),notes=sum(value),phh=mean(phh)),
              by=.(repn)] #global aggregates
 
 summary(ghhc)
-ghhc[,mean(O65hhc)*1e-6]                 #around 2.4 million O65 contacts
+ghhc[,mean(o65hhc)*1e-6]                 #around 2.4 million O65 contacts
 ## sanity checks
-O65hhc[iso3=='ZAF',summary(O65hhc)]/DLK[iso3=='ZAF',sum(value)] #check
+O65hhc[iso3=='ZAF',summary(o65hhc)]/DLK[iso3=='ZAF',sum(value)] #check
 ## O65hhc[iso3=='ZAF',qplot(O65hhc)]
 ## O65hhc[iso3=='AFG',qplot(O65hhc)]
 
 
-O65hhc <- O65hhc[,.(O65hhc=mean(phh),O65hhc.sd=sd(phh),
-                    O65hhc.l=mean(log(phh)),O65hhc.sdl=sd(log(phh))),by=iso3]
+O65hhc <- O65hhc[,.(o65hhc=mean(phh),o65hhc.sd=sd(phh),
+                    o65hhc.l=mean(log(phh)),o65hhc.sdl=sd(log(phh))),by=iso3]
 
 
 DLO65 <- merge(DLO65,O65hhc,by='iso3')

@@ -24,7 +24,7 @@ cat("Life-years not yet made. Be patient - doing this on first run!\n")
                              o5=mean(tmp[6:15]),
                              o1524=mean(tmp[16:25]),
                              o2534=mean(tmp[26:35]),
-                             o3524=mean(tmp[36:45]),
+                             o3544=mean(tmp[36:45]),
                              o4554=mean(tmp[46:55]),
                              o5564=mean(tmp[56:65]),
                              o65=mean(tmp[56:100]))
