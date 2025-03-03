@@ -73,23 +73,89 @@ summary(CFRtxN(1:1e3,hiv=1,art=1))
 
 ## == LTBI infection probability
 #NB this is LTBI given not active: it is taken to be max(0,LTBI-coprev)
-ltbi.prev <- function(a,coprev,hinco=FALSE){
-  if(length(a)>1 & length(hinco)==1) hinco <- rep(hinco,length(a))
-  tmp <- PZ$LTBI04$r(length(a))
-  tmp[hinco] <- PZ$LTBI04hi$r(sum(hinco))
-  tmp[a>=5] <- PZ$LTBI514$r(sum(a>=5))
-  tmp[a>=5 & hinco] <- PZ$LTBI514hi$r(sum(a>=5 & hinco))
+ltbi.prev <- function(a,coprev,hinco=TRUE, iso = "ZAF"){
+  if (length(a) > 1 & length(hinco) == 1) hinco <- rep(hinco, length(a))
+  if (length(a) > 1 & length(iso) == 1) iso <- rep(iso, length(a))
+  tmp <- rep(0,length(a)) #length of age determines length of output
+  ## TODO look up age and country-specific TBI prevalence?
+  ## 0-4
+  sel <- (a < 5 & !hinco) #u5 LINC
+  if (any(sel)) {
+    tmp[sel] <- PZ$LTBI04$r(sum(sel))
+  }
+  sel <- (a < 5 & hinco) # u5 HINV
+  if (any(sel)) {
+    tmp[sel] <- PZ$LTBI04hi$r(sum(sel))
+  }
+  ## 5-14
+  sel <- (a >= 5 & a < 15 & !hinco) # 5-14 LINC
+  if (any(sel)) {
+    tmp[sel] <- PZ$LTBI514$r(sum(sel))
+  }
+  sel <- (a >= 5 & a < 15 & hinco) # 5-14 HINC
+  if (any(sel)) {
+    tmp[sel] <- PZ$LTBI514hi$r(sum(sel))
+  }
+  ## TODO versions for older ages
   tmp
-  ## pmax(0,tmp - coprev) # already taken into account with decision tree
 }
-ltbi.prev(1:10,0.1,hinco=TRUE)
+ltbi.prev(1:10, 0.1, hinco = TRUE)
+
+## ----- LTBI interpretation ------
+## the fraction of total LTBI that is recent due to community exposure
+RoverT <- function(age,     #age
+                   lambda,  #FOI
+                   v = 0.2, #protection as HR
+                   r = 0.5  #1/timescale for recent
+                   ) {
+  rd <- r + v * lambda
+  A <- (1 - exp(-rd * age)) / rd
+  B <- (exp(-lambda * age) - exp(-rd * age)) / (rd - lambda)
+  pp <- r * (A - B) / (1 - exp(-lambda * age))
+  1 - pp
+}
+
+## proportion of LTBI in household that is "recent", including community exposure
+PR2 <- function(age,       #age
+                lambda,    #FOI
+                pH,        #probability of HH infection (w/o prior protection)
+                v = 0.2,   #protection as HR
+                r = 0.5    #1/timescale for recent
+                ) {
+  H <- -log(1 - pH)
+  T <- 1 - exp(-lambda * age)
+  ## avoided infection then HH + did not avoid infection then HH + did not avoid infection, no HH but recent
+  ## NOTE middle term assumes reinfection while recent
+  PR.num <- (1 - T) * (1 - exp(-H)) + T * (1 - exp(-v * H)) + T * exp(-v * H) * RoverT(age, lambda, v, r)
+  ## avoided infection then HH + did not avoid infection
+  PR.denom <- (1 - T) * (1 - exp(-H)) + T
+  PR.num / PR.denom
+}
+
 
 ## progression probability
 progprob <- function(a,hiv=0,art=0){
   if(length(a)>1 & length(hiv)==1) hiv <- rep(hiv,length(a))
   if(length(a)>1 & length(art)==1) art <- rep(art,length(a))
-  ans <- PZ$prog04$r(length(a))
-  ans[a>=5] <- PZ$prog514$r(sum(a>=5))
+  ans <- rep(0, length(a)) # length of age determines length of output
+  ## 0-4
+  sel <- (a<5)
+  if (any(sel)) {
+    ans[sel] <- PZ$prog04$r(sum(sel))
+  }
+  ## 5-14
+  sel <- (a >= 5 & a < 15)
+  if (any(sel)) {
+    ans[sel] <- PZ$prog514$r(sum(sel))
+  }
+  ## older
+  sel <- (a >= 15)
+  foi <- 1e-2 #TODO
+  pH <- PZ$prog04$r(sum(sel)) #TODO CHECK use u5 as proxy for exposure risk
+  prop.recent <- PR2(a[sel],foi,pH)
+  prog.fast <- 5e-2 #TODO random + think horizon
+  ans[sel] <- prog.fast * prop.recent
+  ## HIV influence: TODO may need adaptation for older ages
   if(any(hiv>0)){ #treat as IRR for escape
     hr <- PZ$hivpi$r(sum(hiv>0))
     ans[hiv>0] <- 1-(1-ans[hiv>0])^hr
