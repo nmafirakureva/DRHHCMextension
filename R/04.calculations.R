@@ -1,17 +1,35 @@
 ## do the calculations
 rm(list = ls())
 
+## flags for sensitivity analyses
+shell <- FALSE # whether running from shell script or not NOTE needs changing before using shell script!
+if (shell) {
+  ## running from shell:
+  ## R --slave --vanilla --args < 04.calculations.R "[0,5)"
+  args <- commandArgs(trailingOnly = TRUE) #get argsm
+  print(args)
+  ACAT <- args[1] #which acat are we using?
+} else { # set by hand
+  ACAT <- "[0,5)"
+}
+cat("*** (using acat =", ACAT, ") ***\n")
+
 ## libraries etc
 library(here)
-source(here('R/utils/maketree.R'))      #tree structure & functions
-source(here('R/utils/ModelFuns.R'))     #parametrization & tree labeller
+source(here("R/utils/packages_and_commonfuns.R")) # tree structure & functions
+source(here("R/utils/maketree.R")) # tree structure & functions
+source(here("R/utils/ModelFuns.R")) # parametrization & tree labeller
 
 ## data from previous analyses
-load(here('data/PSA.Rdata'))
+load(here("data/PSA.Rdata"))
 ## PSA[,value:=rrmdr_15plus_tx] #index cases
 PSA[,value:=rrmdr_15plus_tx*hhc] #index cases
-PSA[repn==1,sum(value)]/1e3      #number of hhcs
+PSA[repn == 1, sum(value)] / 1e3 # number of hhcs
 
+## restrict to relevant age group
+PSA <- PSA[acat==ACAT]
+
+## continue with calculations
 restrictno <- 1000  #NOTE make smaller eg 100 for laptop testing
 print(object.size(PSA),units='auto')
 PSA <- PSA[repn<=restrictno]
@@ -56,418 +74,162 @@ test <- PSA[,.(value=sum(value)),by=.(repn,DST)]
 test[,prop:=value/sum(value),by=repn]
 test[,mean(prop),by=DST]                #close on 50:50 split for non-FS
 
-## label tree
-## PSA[,c('hiv','art'):=0]
-PSA[acat=='[0,5)',age:=1.0]; PSA[acat=='[5,15)',age:=10.0] #for funs
-PSA[,age:=paste0(az,'.0')]
+## NOTE age cat mid-points: used in range testing and LTBI estimation
+PSA[, age := fcase(
+  acat == "[0,5)", 2.5,
+  acat == "[5,15)", 10.0,
+  acat == "[15,25)", 20.0,
+  acat == "[25,35)", 30.0,
+  acat == "[35,45)", 40.0,
+  acat == "[45,55)", 50.0,
+  acat == "[55,65)", 60.0,
+  acat == "[65,Inf)", 70.0
+)]
 
 
 ## add variables to tree
 addVariables(PSA)                #NOTE return by side-effect
 
-## function for setting PT efficacies wrt intervention
-## also includes settings costs, which depend on:
-## strategy x regimen
-setPTeff <- function(D, #data
-                     regimen=c('INH','FQ'), #representative regimen for PT eff
-                     tst="all"                    #TST strategy
-                     ){
-    ## --- efficacies
-    ## RR1 is the sampled efficacy in TST+, RR0 in all TST
-    D[,RR:=1.0]                               #null effect
-    D[DST=='RS',RR:=RR0]  #base PT efficacy, no efficacy for in RR-Mtb NOTE lumping HR and in here
-    if(regimen != 'INH') D[DST=='FS',RR:=RR0] #efficacy
-    if(tst!='all'){    #switching to efficacy in TST+ve
-        ## NOTE set coverage to equal LTBI prevalence in intervention defn below
-        D[DST=='RS' & hiv==0 & acat=='[5,15)',RR:=RR1]
-        if(regimen != 'INH') D[DST=='FS' & hiv==0 & acat=='[5,15)',RR:=RR1]
-    }
-}
-
-## set costs (by side-effect)
-## NOTE some costs don't depend on args, so inefficient. But no harm done
-# setCosts <- function(D, #data
-#                      intervention=c('No HHCM',
-#                                     'HHCM, no PT',
-#                                     'PT to <5/HIV+/TST+',
-#                                     'PT to <5/HIV+',
-#                                     'PT to <15',
-#                                     'PT to all'),
-#                      regimen=c('INH','FQ'), #efficacy only
-#                      rgc="LVX"){
-# 
-#   ## cost of TB screen - per child HH contact (both CXR + GXP)
-#   D[,c_tbscreen := c_hh_visit +
-#        fracSymptomatic * (c_cxr_exam +
-#                           c_opd_visit)+
-#        fracSymptomatic *
-#        ifelse(acat=='[0,5)',
-#               c_xpert_test.04,
-#               c_xpert_test.514)]
-# 
-#   if(intervention=='No HHCM') D[,c_tbscreen:=0.0] #no screening here
-# 
-#   ## costs of treatment of prevalent TB: note OPD visit not included
-#   D[,c_rsatt:= ifelse(acat %in% c('[0,5)','[5,15)'),
-#                       c_hiv_test + c_dstb_tx014,
-#                       c_hiv_test + c_dstb_txO15)] #HIV test + ATT
-#   D[,c_rratt:= c_hiv_test +
-#       ifelse(acat=='[0,5)',
-#              c_mdrtb_tx1.04*FQR + c_mdrtb_tx2.04*(1-FQR),
-#              ifelse(acat=='[5,15)',
-#                     c_mdrtb_tx1.514*FQR + c_mdrtb_tx2.514*(1-FQR),
-#                     c_mdrtb_txO15))]  # adult costs not FQR dependent
-#   ##HIV test + MDR ATT
-# 
-#   ## costs of treatment for incident TB (+/- PT): treatment, but also dx
-#   ## assumes future presumptive TB proportional to how much TB there is
-#   ## NOTE: incremental vs total costs & careful reporting
-#   D[,c_dxrsatt:=c_rsatt +
-#        (c_cxr_exam+c_opd_visit) +
-#        ifelse(acat=='[0,5)',
-#               c_xpert_test.04,
-#               c_xpert_test.514)]
-# 
-#   D[,c_dxrratt:= ifelse(acat=='[0,5)',
-#                         c_mdrtb_tx1.04*FQR + c_mdrtb_tx2.04*(1-FQR),
-#                         ifelse(acat=='[5,15)',
-#                                c_mdrtb_tx1.514*FQR + c_mdrtb_tx2.514*(1-FQR),
-#                                c_mdrtb_txO15))+
-#        (c_cxr_exam+c_opd_visit) +
-#        ifelse(acat=='[0,5)',
-#               c_xpert_test.04,
-#               c_xpert_test.514)]
-# 
-#   ## PT screen costs (depends strategy)
-#   D[,c_ptscreen:=0]
-#   ## applies to 2 No PT options & 'PT to <15' where no screening needed
-#   if(intervention=='PT to <5/HIV+/TST+'){
-#     D[acat=='[5,15)',c_ptscreen:=(c_hiv_test+c_tst_test)]
-#     ##NOTE assumes all get both, could change
-#   }
-#   if(intervention=='PT to <5/HIV+'){
-#     D[acat=='[5,15)',c_ptscreen:=c_hiv_test] #
-#   }
-#   # if(intervention=='PT to all'){
-#   #   D[!acat%in%c('[0,5)','[5,15)'),c_ptscreen:=c_hiv_test] #
-#   # }
-# 
-#   ## PT costs: NB PTcov is applied by onward computation
-#   D[,c_pt:=0.0] #for safety & no PT
-#   if(regimen=='INH'){
-#     D[,c_pt:=c_tpt_fu  + c_monit_INH +
-#          c_aes_INH * fracAE + c_saes_INH * fracSAE +
-#          ifelse(acat=='[0,5)',
-#                 c_tpt_INH.04,
-#                 ifelse(acat=='[5,15)',
-#                        c_tpt_INH.514,
-#                        c_tpt_fu))
-#       ]
-#   }
-# 
-#   if(regimen=='FQ' & rgc=='LVX'){
-#     D[,c_pt:=c_tpt_fu + c_monit_FQ +
-#          c_aes_FQ * fracAE + c_saes_FQ * fracSAE +
-#          ifelse(acat=='[0,5)',
-#                 c_tpt_LVX.04,
-#                 ifelse(acat=='[5,15)',
-#                        c_tpt_LVX.514,
-#                        c_tpt_fu))
-#       ]
-#   }
-# }
-
-setCosts <- function(D, #data
-                     intervention=c('No HHCM',
-                                    'HHCM, no PT',
-                                    'PT to <5/HIV+/TST+',
-                                    'PT to <5/HIV+',
-                                    'PT to <15',
-                                    'PT to all'),
-                     regimen=c('INH','FQ'), #efficacy only
-                     rgc="LVX"){
-  
-  ## cost of TB screen - per child HH contact (both CXR + GXP)
-  D[,c_tbscreen := c_hh_visit +
-      fracSymptomatic * (c_cxr_exam +
-                           c_opd_visit)+
-      fracSymptomatic *
-      ifelse(acat=='[0,5)',
-             c_xpert_test.04,
-             c_xpert_test.514)]
-  
-  if(intervention=='No HHCM') D[,c_tbscreen:=0.0] #no screening here
-  
-  ## costs of treatment of prevalent TB: note OPD visit not included
-  if(intervention %in% c('PT to <5/HIV+/TST+',
-                         'PT to <5/HIV+',
-                         'PT to <15')) {
-    D[,c_rsatt:= c_hiv_test + c_dstb_tx014] #HIV test + ATT, not age dept
-    D[,c_rratt:= c_hiv_test +
-        ifelse(acat=='[0,5)',
-               c_mdrtb_tx1.04*FQR + c_mdrtb_tx2.04*(1-FQR),
-               c_mdrtb_tx1.514*FQR + c_mdrtb_tx2.514*(1-FQR))]
-    
-    ##HIV test + MDR ATT
-    
-    ## costs of treatment for incident TB (+/- PT): treatment, but also dx
-    ## assumes future presumptive TB proportional to how much TB there is
-    ## NOTE: incremental vs total costs & careful reporting
-    D[,c_dxrsatt:=c_rsatt +
-        (c_cxr_exam+c_opd_visit) +
-        ifelse(acat=='[0,5)',
-               c_xpert_test.04,
-               c_xpert_test.514)]
-    
-    D[,c_dxrratt:= ifelse(acat=='[0,5)',
-                          c_mdrtb_tx1.04*FQR + c_mdrtb_tx2.04*(1-FQR),
-                          c_mdrtb_tx1.514*FQR + c_mdrtb_tx2.514*(1-FQR))+
-        (c_cxr_exam+c_opd_visit) +
-        ifelse(acat=='[0,5)',
-               c_xpert_test.04,
-               c_xpert_test.514)]
-    
-    ## PT screen costs (depends strategy)
-    D[,c_ptscreen:=0]
-    ## applies to 2 No PT options & 'PT to <15' where no screening needed
-    if(intervention=='PT to <5/HIV+/TST+'){
-      D[acat=='[5,15)',c_ptscreen:=(c_hiv_test+c_tst_test)]
-      ##NOTE assumes all get both, could change
-    }
-    if(intervention=='PT to <5/HIV+'){
-      D[acat=='[5,15)',c_ptscreen:=c_hiv_test] #
-    }
-    
-    ## PT costs: NB PTcov is applied by onward computation
-    D[,c_pt:=0.0] #for safety & no PT
-    if(regimen=='INH'){
-      D[acat %in% c('[0,5)','[5,15)'),c_pt:=c_tpt_fu  + c_monit_INH +
-          c_aes_INH * fracAE + c_saes_INH * fracSAE +
-          ifelse(acat=='[0,5)',
-                 c_tpt_INH.04,
-                 c_tpt_INH.514)
-      ]
-    }
-    
-    if(regimen=='FQ' & rgc=='LVX'){
-      D[acat %in% c('[0,5)','[5,15)'),c_pt:=c_tpt_fu + c_monit_FQ +
-          c_aes_FQ * fracAE + c_saes_FQ * fracSAE +
-          ifelse(acat=='[0,5)',
-                 c_tpt_LVX.04,
-                 c_tpt_LVX.514)
-      ]
-    }
-    
-  } else {
-    D[,c_rsatt:= ifelse(acat %in% c('[0,5)','[5,15)'),
-                        c_hiv_test + c_dstb_tx014,
-                        c_hiv_test + c_dstb_txO15)] #HIV test + ATT
-    D[,c_rratt:= c_hiv_test +
-        ifelse(acat=='[0,5)',
-               c_mdrtb_tx1.04*FQR + c_mdrtb_tx2.04*(1-FQR),
-               ifelse(acat=='[5,15)',
-                      c_mdrtb_tx1.514*FQR + c_mdrtb_tx2.514*(1-FQR),
-                      c_mdrtb_txO15))]  # adult costs not FQR dependent
-    
-    ##HIV test + MDR ATT
-    
-    ## costs of treatment for incident TB (+/- PT): treatment, but also dx
-    ## assumes future presumptive TB proportional to how much TB there is
-    ## NOTE: incremental vs total costs & careful reporting
-    D[,c_dxrsatt:=c_rsatt +
-        (c_cxr_exam+c_opd_visit) +
-        ifelse(acat=='[0,5)',
-               c_xpert_test.04,
-               c_xpert_test.514)]
-    
-    D[,c_dxrratt:= ifelse(acat=='[0,5)',
-                          c_mdrtb_tx1.04*FQR + c_mdrtb_tx2.04*(1-FQR),
-                          ifelse(acat=='[5,15)',
-                                 c_mdrtb_tx1.514*FQR + c_mdrtb_tx2.514*(1-FQR),
-                                 c_mdrtb_txO15))+
-        (c_cxr_exam+c_opd_visit) +
-        ifelse(acat=='[0,5)',
-               c_xpert_test.04,
-               c_xpert_test.514)]
-    
-    ## PT screen costs (depends strategy)
-    D[,c_ptscreen:=0]
-    ## applies to 2 No PT options & 'PT to <15' where no screening needed
-    if(intervention=='PT to <5/HIV+/TST+'){
-      D[acat=='[5,15)',c_ptscreen:=(c_hiv_test+c_tst_test)]
-      ##NOTE assumes all get both, could change
-    }
-    if(intervention=='PT to <5/HIV+'){
-      D[acat=='[5,15)',c_ptscreen:=c_hiv_test] #
-    }
-    # if(intervention=='PT to all'){
-    #   D[!acat%in%c('[0,5)','[5,15)'),c_ptscreen:=c_hiv_test] #
-    # }
-    
-    ## PT costs: NB PTcov is applied by onward computation
-    D[,c_pt:=0.0] #for safety & no PT
-    if(regimen=='INH'){
-      D[,c_pt:=c_tpt_fu  + c_monit_INH +
-          c_aes_INH * fracAE + c_saes_INH * fracSAE +
-          ifelse(acat=='[0,5)',
-                 c_tpt_INH.04,
-                 ifelse(acat=='[5,15)',
-                        c_tpt_INH.514,
-                        c_tpt_fu))
-      ]
-    }
-    
-    if(regimen=='FQ' & rgc=='LVX'){
-      D[,c_pt:=c_tpt_fu + c_monit_FQ +
-          c_aes_FQ * fracAE + c_saes_FQ * fracSAE +
-          ifelse(acat=='[0,5)',
-                 c_tpt_LVX.04,
-                 ifelse(acat=='[5,15)',
-                        c_tpt_LVX.514,
-                        c_tpt_fu))
-      ]
-    }
-  }
-  
-}
-
+## NOTE:
+## setPTeff
+## setCosts
+## are not in utils/ModelFuns.R
+## same for resultnoHIV below
 
 ## ====== BASECASE
-tosave <-  c('iso3','repn','acat','DST',
-             'deaths','incdeaths','inctb','rsatt','rratt',
-             'ptc','rsatti','rratti',
-             'cost','costacf','costtpt','costatt',
-             'value')
+tosave <- c(
+  "iso3", "repn", "acat", "DST",
+  "deaths", "incdeaths", "inctb", "rsatt", "rratt",
+  "ptc", "rsatti", "rratti",
+  "cost", "costacf", "costtpt", "costatt",
+  "value"
+)
 tosavev <- tosave[-c(1:4)]
-tosavev2 <- c(tosavev,'hhc')
-## tosavev <- tosavev[tosavev!='value']
-tosaveh <- c(tosave,c('hiv','art'))
-sumxy <- function(x,y) sum(x*y)
+tosavev2 <- c(tosavev, "hhc")
+tosaveh <- c(tosave, c("hiv", "art"))
 
-## function to get results & sum over HIV strata
-resultnoHIV <- function(D){
-    IT <- copy(D[,..tosaveh]) #save answer
-    IT[,hhc:=1.0]             #gets multiplied by value=hhc
-    IT <- IT[,lapply(.SD,function(x)sumxy(x,value)),
-             by=.(iso3,repn,acat,DST),
-             .SDcols=tosavev2] #collapse over HIV
-    IT[,value:=NULL]
-    return(IT)
-}
 
 ## === No HHCM
-cat('=== (baseline: no HHCM)\n')
+cat("=== (baseline: no HHCM)\n")
 ## apply functions to tree (from maketree.R)
-PSA[,PTcov:=0.0]
-setCosts(PSA,intervention='No HHCM',regimen="None")
+PSA[, PTcov := 0.0]
+setCosts(PSA, intervention = "No HHCM", regimen = "None")
 PSA <- runallfuns(PSA)
 I0 <- resultnoHIV(PSA)
 ## PT coverage & regimen
-I0[,intervention:='No HHCM']; I0[,`PT regimen`:='none']; I0[,hhc:=0.0]
+I0[, intervention := "No HHCM"]
+I0[, `PT regimen` := "none"]
+I0[, hhc := 0.0]
 ## checks
-PSA[,summary(progn)]
-PSA[,summary(coprev)]
-I0[,sum(hhc)/1e3]
-I0[iso3=='ZWE' & repn==1,]
-
+PSA[, summary(progn)]
+PSA[, summary(coprev)]
+I0[, sum(hhc) / 1e3]
+I0[iso3 == "ZWE" & repn == 1, ]
 ## ====== INTERVENTIONS
 ## NOTE all intervention scenarios include finding all coprev & appropriate ATT:
-PSA[,CDR:=1.0]                  #all coprev detected
-PSA[,rrCDR:=1.0]                #all coprev detected
-PSA[DST!='RS',pRSATT:=0.0]      #no RR coprev treated as RS, ie rrCDR=1
+PSA[, CDR := 1.0] # all coprev detected
+PSA[, rrCDR := 1.0] # all coprev detected
+PSA[DST != "RS", pRSATT := 0.0] # no RR coprev treated as RS, ie rrCDR=1
 
 ## --- (no PT)
-cat('--- (no PT)\n')
-PSA[,RR:=1.0] # set PT efficacy
-setCosts(PSA,intervention='HHCM, no PT',regimen="None")
-PSA <- runallfuns(PSA)      #calculate
+cat("--- (no PT)\n")
+PSA[, RR := 1.0] # set PT efficacy
+setCosts(PSA, intervention = "HHCM, no PT", regimen = "None")
+PSA <- runallfuns(PSA) # calculate
 I1H <- resultnoHIV(PSA)
-I1H[,intervention:='HHCM, no PT']; I1H[,`PT regimen`:='none'];
-I1H[iso3=='ZWE' & repn==1,]
+I1H[, intervention := "HHCM, no PT"]
+I1H[, `PT regimen` := "none"]
+I1H[iso3 == "ZWE" & repn == 1, ]
 
 ## === PT to <5/HIV
-cat('=== PT to <5/HIV\n')
-PSA[acat=='[0,5)' | hiv==1, PTcov:=1] #set coverages
+cat("=== PT to <5/HIV\n")
+PSA[acat == "[0,5)" | hiv == 1, PTcov := 1] # set coverages
 
 ## --- (FQ)
-cat('--- (FQ)\n')
-setPTeff(PSA,regimen='FQ')
-setCosts(PSA,intervention='PT to <5/HIV+',regimen="FQ",rgc="LVX")
+cat("--- (FQ)\n")
+setPTeff(PSA, regimen = "FQ")
+setCosts(PSA, intervention = "PT to <5/HIV+", regimen = "FQ", rgc = "LVX")
 PSA <- runallfuns(PSA)
 I1F <- resultnoHIV(PSA)
-I1F[,intervention:='PT to <5/HIV+']; I1F[,`PT regimen`:='FQ'];
+I1F[, intervention := "PT to <5/HIV+"]
+I1F[, `PT regimen` := "FQ"]
 
 I1F[iso3=='ZWE' & repn==1,]
 
 ## === PT to <15
-cat('=== PT to <15\n')
-PSA[acat %in% c('[0,5)','[5,15)'),PTcov:=1]                         #set coverages
+cat("=== PT to <15\n")
+PSA[acat %in% c("[0,5)", "[5,15)"), PTcov := 1] # set coverages
 
 ## --- (FQ)
-cat('--- (FQ)\n')
-setPTeff(PSA,regimen='FQ') # set PT efficacy
-setCosts(PSA,intervention='PT to <15',regimen="FQ",rgc="LVX")
+cat("--- (FQ)\n")
+setPTeff(PSA, regimen = "FQ") # set PT efficacy
+setCosts(PSA, intervention = "PT to <15", regimen = "FQ", rgc = "LVX")
 PSA <- runallfuns(PSA)
 I2F <- resultnoHIV(PSA)
-I2F[,intervention:='PT to <15'];I2F[,`PT regimen`:='FQ'];
-I2F[iso3=='ZWE' & repn==1,]
+I2F[, intervention := "PT to <15"]
+I2F[, `PT regimen` := "FQ"]
+I2F[iso3 == "ZWE" & repn == 1, ]
 
 ## === PT to <5/HIV/TST
-cat('=== PT to <5/HIV/TST\n')
-PSA[,PTcov:=0.0]
-PSA[acat=='[0,5)' | hiv==1, PTcov:=1] #set coverages
-PSA[acat=='[5,15)' & hiv==0, PTcov:=ltbi.prev] # all & only those with LTBI among >5/H+
+cat("=== PT to <5/HIV/TST\n")
+PSA[, PTcov := 0.0]
+PSA[acat == "[0,5)" | hiv == 1, PTcov := 1] # set coverages
+PSA[acat == "[5,15)" & hiv == 0, PTcov := ltbi.prev] # all & only those with LTBI among >5/H+
 
 ## --- (FQ)
-cat('--- (FQ)\n')
-setPTeff(PSA,regimen='FQ',tst='+ve') # set PT efficacy
-setCosts(PSA,intervention='PT to <5/HIV+/TST+',regimen="FQ",rgc="LVX")
+cat("--- (FQ)\n")
+setPTeff(PSA, regimen = "FQ", tst = "+ve") # set PT efficacy
+setCosts(PSA, intervention = "PT to <5/HIV+/TST+", regimen = "FQ", rgc = "LVX")
 PSA <- runallfuns(PSA)
 I3F <- resultnoHIV(PSA)
-I3F[,intervention:='PT to <5/HIV+/TST+'];I3F[,`PT regimen`:='FQ'];
-I3F[iso3=='ZWE' & repn==1,]
+I3F[, intervention := "PT to <5/HIV+/TST+"]
+I3F[, `PT regimen` := "FQ"]
+I3F[iso3 == "ZWE" & repn == 1, ]
 
 ## === PT to All
-cat('=== PT to All\n')
-PSA[,PTcov:=1]                         #set coverages
+cat("=== PT to All\n")
+PSA[, PTcov := 1] # set coverages
 
 ## --- (FQ)
-cat('--- (FQ)\n')
-setPTeff(PSA,regimen='FQ') # set PT efficacy
-setCosts(PSA,intervention='PT to all',regimen="FQ",rgc="LVX")
+cat("--- (FQ)\n")
+setPTeff(PSA, regimen = "FQ") # set PT efficacy
+setCosts(PSA, intervention = "PT to all", regimen = "FQ", rgc = "LVX")
 PSA <- runallfuns(PSA)
 I4F <- resultnoHIV(PSA)
-I4F[,intervention:='PT to all'];I4F[,`PT regimen`:='FQ'];
-I4F[iso3=='ZWE' & repn==1,]
+I4F[, intervention := "PT to all"]
+I4F[, `PT regimen` := "FQ"]
+I4F[iso3 == "ZWE" & repn == 1, ]
 ## ## TIDY AND SAVE
 ## rm(PSA)
 
 ## join
-IV <- rbindlist(list(I1H,I1F,I2F,I3F,I4F))
+IV <- rbindlist(list(I1H, I1F, I2F, I3F, I4F))
 
-I0[,`PT regimen`:=NULL]
-I0[,intervention:=NULL]
+I0[, `PT regimen` := NULL]
+I0[, intervention := NULL]
 
 ## distinguish baseline names
-ne <- (length(tosave)-1)
-tojoin <- paste0(tosave[5:ne],0)
+ne <- (length(tosave) - 1)
+tojoin <- paste0(tosave[5:ne], 0)
 names(I0)[5:ne] <- tojoin
 tojoin <- names(I0)[1:ne]
+IV <- merge(IV, I0[, ..tojoin],
+  by = c("iso3", "repn", "acat", "DST"),
+  all.x = TRUE, allow.cartesian = TRUE
+)
 
-IV <- merge(IV,I0[,..tojoin],
-            by=c('iso3','repn','acat','DST'),
-            all.x=TRUE,allow.cartesian = TRUE)
-
-IV                                      #memory hungry
-print(object.size(IV),units='auto')
-nrow(IV)/1e6
+IV # memory hungry
+print(object.size(IV), units = "auto")
+nrow(IV) / 1e6
 names(IV)
-
 ## check
-IV[iso3=='ZAF' & repn==1 & acat=='[0,5)' & intervention=='PT to <15']
-IV[iso3=='ZAF' & repn==1 & acat=='[0,5)' & intervention=='PT to all']
-IV[repn==1 & intervention=='PT to <15',sum(hhc)/2e3]
+IV[iso3 == "ZAF" & repn == 1 & acat == "[0,5)" & intervention == "PT to <15"]
+IV[iso3 == "ZAF" & repn == 1 & acat == "[0,5)" & intervention == "PT to all"]
+IV[repn == 1 & intervention == "PT to <15", sum(hhc) / 2e3]
 
-save(IV,file=here('data/IV.Rdata')) # NOTE this is biggish
+## create dir if not there and then save out
+ddr <- gh("tmpdata")
+if (!file.exists(ddr)) dir.create(ddr)
+save(IV, file = gh("tmpdata/IV_{ACAT}.Rdata")) # NOTE this is biggish
 
 

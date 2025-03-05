@@ -1,7 +1,6 @@
 ## This file reads in the parameters for the model, constructs all the
 ## necessary distributions and defines the functions that are needed in the
-library(HEdtree)
-library(here)
+
 
 ## PTcov  - defines intervention
 
@@ -22,6 +21,8 @@ oddit <- function(x) x/(1-x)
 ioddit <- function(x) x/(1+x)
 logit <- function(x) log(oddit(x))
 ilogit <- function(x) ioddit(exp(x))
+sumxy <- function(x, y) sum(x * y)
+
 
 
 ## == co-prevalence (empirical)
@@ -283,3 +284,188 @@ splitbyHIV <- function(D){
   return(D)
 }
 
+## function for setting PT efficacies wrt intervention
+## also includes settings costs, which depend on:
+## strategy x regimen
+setPTeff <- function(D, #data
+                     regimen=c('INH','FQ'), #representative regimen for PT eff
+                     tst="all"                    #TST strategy
+                     ){
+    ## --- efficacies
+    ## RR1 is the sampled efficacy in TST+, RR0 in all TST
+    D[,RR:=1.0]                               #null effect
+    D[DST=='RS',RR:=RR0]  #base PT efficacy, no efficacy for in RR-Mtb NOTE lumping HR and in here
+    if(regimen != 'INH') D[DST=='FS',RR:=RR0] #efficacy
+    if(tst!='all'){    #switching to efficacy in TST+ve
+        ## NOTE set coverage to equal LTBI prevalence in intervention defn below
+        D[DST=='RS' & hiv==0 & acat=='[5,15)',RR:=RR1]
+        if(regimen != 'INH') D[DST=='FS' & hiv==0 & acat=='[5,15)',RR:=RR1]
+    }
+}
+
+
+setCosts <- function(D, #data
+                     intervention=c('No HHCM',
+                                    'HHCM, no PT',
+                                    'PT to <5/HIV+/TST+',
+                                    'PT to <5/HIV+',
+                                    'PT to <15',
+                                    'PT to all'),
+                     regimen=c('INH','FQ'), #efficacy only
+                     rgc="LVX"){
+
+  ## cost of TB screen - per child HH contact (both CXR + GXP)
+  D[,c_tbscreen := c_hh_visit +
+      fracSymptomatic * (c_cxr_exam +
+                           c_opd_visit)+
+      fracSymptomatic *
+      ifelse(acat=='[0,5)',
+             c_xpert_test.04,
+             c_xpert_test.514)]
+
+  if(intervention=='No HHCM') D[,c_tbscreen:=0.0] #no screening here
+
+  ## costs of treatment of prevalent TB: note OPD visit not included
+  if(intervention %in% c('PT to <5/HIV+/TST+',
+                         'PT to <5/HIV+',
+                         'PT to <15')) {
+    D[,c_rsatt:= c_hiv_test + c_dstb_tx014] #HIV test + ATT, not age dept
+    D[,c_rratt:= c_hiv_test +
+        ifelse(acat=='[0,5)',
+               c_mdrtb_tx1.04*FQR + c_mdrtb_tx2.04*(1-FQR),
+               c_mdrtb_tx1.514*FQR + c_mdrtb_tx2.514*(1-FQR))]
+
+    ##HIV test + MDR ATT
+
+    ## costs of treatment for incident TB (+/- PT): treatment, but also dx
+    ## assumes future presumptive TB proportional to how much TB there is
+    ## NOTE: incremental vs total costs & careful reporting
+    D[,c_dxrsatt:=c_rsatt +
+        (c_cxr_exam+c_opd_visit) +
+        ifelse(acat=='[0,5)',
+               c_xpert_test.04,
+               c_xpert_test.514)]
+
+    D[,c_dxrratt:= ifelse(acat=='[0,5)',
+                          c_mdrtb_tx1.04*FQR + c_mdrtb_tx2.04*(1-FQR),
+                          c_mdrtb_tx1.514*FQR + c_mdrtb_tx2.514*(1-FQR))+
+        (c_cxr_exam+c_opd_visit) +
+        ifelse(acat=='[0,5)',
+               c_xpert_test.04,
+               c_xpert_test.514)]
+
+    ## PT screen costs (depends strategy)
+    D[,c_ptscreen:=0]
+    ## applies to 2 No PT options & 'PT to <15' where no screening needed
+    if(intervention=='PT to <5/HIV+/TST+'){
+      D[acat=='[5,15)',c_ptscreen:=(c_hiv_test+c_tst_test)]
+      ##NOTE assumes all get both, could change
+    }
+    if(intervention=='PT to <5/HIV+'){
+      D[acat=='[5,15)',c_ptscreen:=c_hiv_test] #
+    }
+
+    ## PT costs: NB PTcov is applied by onward computation
+    D[,c_pt:=0.0] #for safety & no PT
+    if(regimen=='INH'){
+      D[acat %in% c('[0,5)','[5,15)'),c_pt:=c_tpt_fu  + c_monit_INH +
+          c_aes_INH * fracAE + c_saes_INH * fracSAE +
+          ifelse(acat=='[0,5)',
+                 c_tpt_INH.04,
+                 c_tpt_INH.514)
+      ]
+    }
+
+    if(regimen=='FQ' & rgc=='LVX'){
+      D[acat %in% c('[0,5)','[5,15)'),c_pt:=c_tpt_fu + c_monit_FQ +
+          c_aes_FQ * fracAE + c_saes_FQ * fracSAE +
+          ifelse(acat=='[0,5)',
+                 c_tpt_LVX.04,
+                 c_tpt_LVX.514)
+      ]
+    }
+
+  } else {
+    D[,c_rsatt:= ifelse(acat %in% c('[0,5)','[5,15)'),
+                        c_hiv_test + c_dstb_tx014,
+                        c_hiv_test + c_dstb_txO15)] #HIV test + ATT
+    D[,c_rratt:= c_hiv_test +
+        ifelse(acat=='[0,5)',
+               c_mdrtb_tx1.04*FQR + c_mdrtb_tx2.04*(1-FQR),
+               ifelse(acat=='[5,15)',
+                      c_mdrtb_tx1.514*FQR + c_mdrtb_tx2.514*(1-FQR),
+                      c_mdrtb_txO15))]  # adult costs not FQR dependent
+
+    ##HIV test + MDR ATT
+
+    ## costs of treatment for incident TB (+/- PT): treatment, but also dx
+    ## assumes future presumptive TB proportional to how much TB there is
+    ## NOTE: incremental vs total costs & careful reporting
+    D[,c_dxrsatt:=c_rsatt +
+        (c_cxr_exam+c_opd_visit) +
+        ifelse(acat=='[0,5)',
+               c_xpert_test.04,
+               c_xpert_test.514)]
+
+    D[,c_dxrratt:= ifelse(acat=='[0,5)',
+                          c_mdrtb_tx1.04*FQR + c_mdrtb_tx2.04*(1-FQR),
+                          ifelse(acat=='[5,15)',
+                                 c_mdrtb_tx1.514*FQR + c_mdrtb_tx2.514*(1-FQR),
+                                 c_mdrtb_txO15))+
+        (c_cxr_exam+c_opd_visit) +
+        ifelse(acat=='[0,5)',
+               c_xpert_test.04,
+               c_xpert_test.514)]
+
+    ## PT screen costs (depends strategy)
+    D[,c_ptscreen:=0]
+    ## applies to 2 No PT options & 'PT to <15' where no screening needed
+    if(intervention=='PT to <5/HIV+/TST+'){
+      D[acat=='[5,15)',c_ptscreen:=(c_hiv_test+c_tst_test)]
+      ##NOTE assumes all get both, could change
+    }
+    if(intervention=='PT to <5/HIV+'){
+      D[acat=='[5,15)',c_ptscreen:=c_hiv_test] #
+    }
+    # if(intervention=='PT to all'){
+    #   D[!acat%in%c('[0,5)','[5,15)'),c_ptscreen:=c_hiv_test] #
+    # }
+
+    ## PT costs: NB PTcov is applied by onward computation
+    D[,c_pt:=0.0] #for safety & no PT
+    if(regimen=='INH'){
+      D[,c_pt:=c_tpt_fu  + c_monit_INH +
+          c_aes_INH * fracAE + c_saes_INH * fracSAE +
+          ifelse(acat=='[0,5)',
+                 c_tpt_INH.04,
+                 ifelse(acat=='[5,15)',
+                        c_tpt_INH.514,
+                        c_tpt_fu))
+      ]
+    }
+
+    if(regimen=='FQ' & rgc=='LVX'){
+      D[,c_pt:=c_tpt_fu + c_monit_FQ +
+          c_aes_FQ * fracAE + c_saes_FQ * fracSAE +
+          ifelse(acat=='[0,5)',
+                 c_tpt_LVX.04,
+                 ifelse(acat=='[5,15)',
+                        c_tpt_LVX.514,
+                        c_tpt_fu))
+      ]
+    }
+  }
+
+}
+
+## function to get results & sum over HIV strata
+resultnoHIV <- function(D) {
+  IT <- copy(D[, ..tosaveh]) # save answer
+  IT[, hhc := 1.0] # gets multiplied by value=hhc
+  IT <- IT[, lapply(.SD, function(x) sumxy(x, value)),
+    by = .(iso3, repn, acat, DST),
+    .SDcols = tosavev2
+  ] # collapse over HIV
+  IT[, value := NULL]
+  return(IT)
+}
