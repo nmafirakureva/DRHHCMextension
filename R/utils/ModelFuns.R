@@ -291,28 +291,28 @@ setPTeff <- function(D, #data
                      regimen=c('INH','FQ'), #representative regimen for PT eff
                      tst="all"                    #TST strategy
                      ){
-    ## --- efficacies
-    ## RR1 is the sampled efficacy in TST+, RR0 in all TST
-    D[,RR:=1.0]                               #null effect
-    D[DST=='RS',RR:=RR0]  #base PT efficacy, no efficacy for in RR-Mtb NOTE lumping HR and in here
-    if(regimen != 'INH') D[DST=='FS',RR:=RR0] #efficacy
-    if(tst!='all'){    #switching to efficacy in TST+ve
-        ## NOTE set coverage to equal LTBI prevalence in intervention defn below
-        D[DST=='RS' & hiv==0 & acat=='[5,15)',RR:=RR1]
-        if(regimen != 'INH') D[DST=='FS' & hiv==0 & acat=='[5,15)',RR:=RR1]
-    }
+  ## TODO check works for none
+  ## --- efficacies
+  ## RR1 is the sampled efficacy in TST+, RR0 in all TST
+  D[,RR:=1.0]                               #null effect
+  D[DST=='RS',RR:=RR0]  #base PT efficacy, no efficacy for in RR-Mtb NOTE lumping HR and in here
+  if(regimen != 'INH') D[DST=='FS',RR:=RR0] #efficacy
+  if(tst!='all'){    #switching to efficacy in TST+ve
+    ## NOTE set coverage to equal LTBI prevalence in intervention defn below
+    D[DST=='RS' & hiv==0 & acat=='[5,15)',RR:=RR1]
+    if(regimen != 'INH') D[DST=='FS' & hiv==0 & acat=='[5,15)',RR:=RR1]
+  }
 }
 
 
+
 setCosts <- function(D, #data
-                     intervention=c('No HHCM',
-                                    'HHCM, no PT',
-                                    'PT to <5/HIV+/TST+',
-                                    'PT to <5/HIV+',
-                                    'PT to <15',
-                                    'PT to all'),
+                     intervention=c("No HHCM",
+                                    "HHCM, no PT",
+                                    "TPT for eligible"),
                      regimen=c('INH','FQ'), #efficacy only
                      rgc="LVX"){
+  PTuse <- "TPT for eligible" #shorthand
 
   ## cost of TB screen - per child HH contact (both CXR + GXP)
   D[,c_tbscreen := c_hh_visit +
@@ -326,9 +326,7 @@ setCosts <- function(D, #data
   if(intervention=='No HHCM') D[,c_tbscreen:=0.0] #no screening here
 
   ## costs of treatment of prevalent TB: note OPD visit not included
-  if(intervention %in% c('PT to <5/HIV+/TST+',
-                         'PT to <5/HIV+',
-                         'PT to <15')) {
+  if(intervention == PTuse) {
     D[,c_rsatt:= c_hiv_test + c_dstb_tx014] #HIV test + ATT, not age dept
     D[,c_rratt:= c_hiv_test +
         ifelse(acat=='[0,5)',
@@ -357,11 +355,11 @@ setCosts <- function(D, #data
     ## PT screen costs (depends strategy)
     D[,c_ptscreen:=0]
     ## applies to 2 No PT options & 'PT to <15' where no screening needed
-    if(intervention=='PT to <5/HIV+/TST+'){
+    if(intervention==PTuse){
       D[acat=='[5,15)',c_ptscreen:=(c_hiv_test+c_tst_test)]
       ##NOTE assumes all get both, could change
     }
-    if(intervention=='PT to <5/HIV+'){
+    if(intervention==PTuse){
       D[acat=='[5,15)',c_ptscreen:=c_hiv_test] #
     }
 
@@ -420,7 +418,7 @@ setCosts <- function(D, #data
     ## PT screen costs (depends strategy)
     D[,c_ptscreen:=0]
     ## applies to 2 No PT options & 'PT to <15' where no screening needed
-    if(intervention=='PT to <5/HIV+/TST+'){
+    if(intervention==PTuse){
       D[acat=='[5,15)',c_ptscreen:=(c_hiv_test+c_tst_test)]
       ##NOTE assumes all get both, could change
     }
