@@ -1,7 +1,3 @@
-library(here)
-library(HEdtree)
-library(data.table)
-
 ## === mode structure
 ## --- structure
 H <- MSorg2tree(here('data/mdrhhcm.txt'))     #read in tree structure
