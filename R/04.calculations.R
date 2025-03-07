@@ -2,7 +2,7 @@
 rm(list = ls())
 
 ## flags for sensitivity analyses
-shell <- FALSE # whether running from shell script or not NOTE needs changing before using shell script!
+shell <- TRUE # whether running from shell script or not NOTE needs changing before using shell script!
 if (shell) {
   ## running from shell:
   ## R --slave --vanilla --args < 04.calculations.R "[0,5)"
@@ -34,7 +34,11 @@ print(object.size(PSA), units = "auto")
 PSA <- PSA[repn <= restrictno]
 length(unique(PSA$iso3)) # number of countries
 ## join in old WB income level
-WBIL <- fread(here("data/WBIL.csv"))
+# WBIL <- fread(here("data/WBIL.csv"))
+WBIL <- fread(here("data/WBIL_N.csv")) # updated WB income level
+names(WBIL) <- c("country", "iso3", "region", "income", "category")
+WBIL <- WBIL[, .(iso3, region, income)]
+fwrite(WBIL, here("outdata/WBIL.csv"))
 WBIL[, hinc := FALSE]
 WBIL[grepl("High", income), hinc := TRUE]
 WBIL[, table(hinc, income)] # check
@@ -144,7 +148,6 @@ I10 <- resultnoHIV(PSA)
 I10[, intervention := intname]
 I10[, `PT regimen` := regname]
 I10[iso3 == "ZWE" & repn == 1, ]
-
 
 ## === PT to eligible
 cat("=== PT to eligible\n")

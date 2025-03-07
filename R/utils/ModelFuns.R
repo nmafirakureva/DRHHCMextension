@@ -305,7 +305,6 @@ setPTeff <- function(D, #data
 }
 
 
-
 setCosts <- function(D, #data
                      intervention=c("No HHCM",
                                     "HHCM, no PT",
@@ -313,28 +312,32 @@ setCosts <- function(D, #data
                      regimen=c('INH','FQ'), #efficacy only
                      rgc="LVX"){
   PTuse <- "TPT for eligible" #shorthand
-
-  ## cost of TB screen - per child HH contact (both CXR + GXP)
+  
+  ## cost of TB screen - per HH contact (both CXR + GXP)
   D[,c_tbscreen := c_hh_visit +
-      fracSymptomatic * (c_cxr_exam +
-                           c_opd_visit)+
-      fracSymptomatic *
-      ifelse(acat=='[0,5)',
-             c_xpert_test.04,
-             c_xpert_test.514)]
-
+      fracSymptomatic * (c_cxr_exam + c_opd_visit)+
+      fracSymptomatic * ifelse(acat=='[0,5)',
+                               c_xpert_test.04,
+                               c_xpert_test.514)  # applies to all O5
+  ]
+  
   if(intervention=='No HHCM') D[,c_tbscreen:=0.0] #no screening here
-
-  ## costs of treatment of prevalent TB: note OPD visit not included
+  
   if(intervention == PTuse) {
-    D[,c_rsatt:= c_hiv_test + c_dstb_tx014] #HIV test + ATT, not age dept
+    ## costs of treatment of prevalent TB: note OPD visit not included
+    D[,c_rsatt:= ifelse(acat %in% c('[0,5)','[5,15)'),
+                        c_hiv_test + c_dstb_tx014,
+                        c_hiv_test + c_dstb_txO15)] #HIV test + ATT, not age dept
+    
     D[,c_rratt:= c_hiv_test +
-        ifelse(acat=='[0,5)',
-               c_mdrtb_tx1.04*FQR + c_mdrtb_tx2.04*(1-FQR),
-               c_mdrtb_tx1.514*FQR + c_mdrtb_tx2.514*(1-FQR))]
-
+        ifelse(
+          acat=='[0,5)', c_mdrtb_tx1.04*FQR + c_mdrtb_tx2.04*(1-FQR),
+          ifelse(acat=='[5,15)', c_mdrtb_tx1.514*FQR + c_mdrtb_tx2.514*(1-FQR),
+                 c_mdrtb_txO15) # adult costs currently not FQR dependent
+        )
+    ]
+    
     ##HIV test + MDR ATT
-
     ## costs of treatment for incident TB (+/- PT): treatment, but also dx
     ## assumes future presumptive TB proportional to how much TB there is
     ## NOTE: incremental vs total costs & careful reporting
@@ -343,46 +346,54 @@ setCosts <- function(D, #data
         ifelse(acat=='[0,5)',
                c_xpert_test.04,
                c_xpert_test.514)]
-
-    D[,c_dxrratt:= ifelse(acat=='[0,5)',
+    
+    D[,c_dxrratt:= ifelse(acat=='[0,5)', 
                           c_mdrtb_tx1.04*FQR + c_mdrtb_tx2.04*(1-FQR),
-                          c_mdrtb_tx1.514*FQR + c_mdrtb_tx2.514*(1-FQR))+
+                          ifelse(acat=='[5,15)',
+                                 c_mdrtb_tx1.514*FQR + c_mdrtb_tx2.514*(1-FQR),
+                                 c_mdrtb_txO15)) +
         (c_cxr_exam+c_opd_visit) +
         ifelse(acat=='[0,5)',
                c_xpert_test.04,
                c_xpert_test.514)]
-
-    ## PT screen costs (depends strategy)
-    D[,c_ptscreen:=0]
-    ## applies to 2 No PT options & 'PT to <15' where no screening needed
-    if(intervention==PTuse){
-      D[acat=='[5,15)',c_ptscreen:=(c_hiv_test+c_tst_test)]
-      ##NOTE assumes all get both, could change
-    }
-    if(intervention==PTuse){
-      D[acat=='[5,15)',c_ptscreen:=c_hiv_test] #
-    }
-
+    
+    ## PT screen costs 
+    D[,c_ptscreen:=0] # applies to <5 years only
+    D[acat!='[0,5)',c_ptscreen:=(c_hiv_test+c_tst_test)] # > 5 years only
+    ##NOTE assumes all get both, could change
+    
     ## PT costs: NB PTcov is applied by onward computation
     D[,c_pt:=0.0] #for safety & no PT
     if(regimen=='INH'){
+      # children 0-15 years
       D[acat %in% c('[0,5)','[5,15)'),c_pt:=c_tpt_fu  + c_monit_INH +
           c_aes_INH * fracAE + c_saes_INH * fracSAE +
           ifelse(acat=='[0,5)',
                  c_tpt_INH.04,
                  c_tpt_INH.514)
       ]
+      # adults > 15 years: splitting this in case fracAE & fracSAE differ. Same for now
+      D[!acat %in% c('[0,5)','[5,15)'),c_pt:=c_tpt_fu  + c_monit_INH +
+          c_aes_INH * fracAE + c_saes_INH * fracSAE + 
+          c_tpt_O15 # placeholder for now - same with FQ
+      ] 
     }
-
+    
     if(regimen=='FQ' & rgc=='LVX'){
+      # children 0-15 years
       D[acat %in% c('[0,5)','[5,15)'),c_pt:=c_tpt_fu + c_monit_FQ +
           c_aes_FQ * fracAE + c_saes_FQ * fracSAE +
           ifelse(acat=='[0,5)',
                  c_tpt_LVX.04,
                  c_tpt_LVX.514)
       ]
+      # adults > 15 years: splitting this in case fracAE & fracSAE differ. Same for now
+      D[!acat %in% c('[0,5)','[5,15)'),c_pt:=c_tpt_fu + c_monit_FQ +
+          c_aes_FQ * fracAE + c_saes_FQ * fracSAE + 
+          c_tpt_O15 # placeholder for now - same with INH
+      ]
     }
-
+    
   } else {
     D[,c_rsatt:= ifelse(acat %in% c('[0,5)','[5,15)'),
                         c_hiv_test + c_dstb_tx014,
@@ -392,10 +403,12 @@ setCosts <- function(D, #data
                c_mdrtb_tx1.04*FQR + c_mdrtb_tx2.04*(1-FQR),
                ifelse(acat=='[5,15)',
                       c_mdrtb_tx1.514*FQR + c_mdrtb_tx2.514*(1-FQR),
-                      c_mdrtb_txO15))]  # adult costs not FQR dependent
-
+                      c_mdrtb_txO15) # adult costs currently not FQR dependent
+        )
+    ]  
+    
     ##HIV test + MDR ATT
-
+    
     ## costs of treatment for incident TB (+/- PT): treatment, but also dx
     ## assumes future presumptive TB proportional to how much TB there is
     ## NOTE: incremental vs total costs & careful reporting
@@ -404,7 +417,7 @@ setCosts <- function(D, #data
         ifelse(acat=='[0,5)',
                c_xpert_test.04,
                c_xpert_test.514)]
-
+    
     D[,c_dxrratt:= ifelse(acat=='[0,5)',
                           c_mdrtb_tx1.04*FQR + c_mdrtb_tx2.04*(1-FQR),
                           ifelse(acat=='[5,15)',
@@ -414,46 +427,14 @@ setCosts <- function(D, #data
         ifelse(acat=='[0,5)',
                c_xpert_test.04,
                c_xpert_test.514)]
-
-    ## PT screen costs (depends strategy)
+    
+    ## PT screen costs 
     D[,c_ptscreen:=0]
-    ## applies to 2 No PT options & 'PT to <15' where no screening needed
-    if(intervention==PTuse){
-      D[acat=='[5,15)',c_ptscreen:=(c_hiv_test+c_tst_test)]
-      ##NOTE assumes all get both, could change
-    }
-    if(intervention=='PT to <5/HIV+'){
-      D[acat=='[5,15)',c_ptscreen:=c_hiv_test] #
-    }
-    # if(intervention=='PT to all'){
-    #   D[!acat%in%c('[0,5)','[5,15)'),c_ptscreen:=c_hiv_test] #
-    # }
-
-    ## PT costs: NB PTcov is applied by onward computation
-    D[,c_pt:=0.0] #for safety & no PT
-    if(regimen=='INH'){
-      D[,c_pt:=c_tpt_fu  + c_monit_INH +
-          c_aes_INH * fracAE + c_saes_INH * fracSAE +
-          ifelse(acat=='[0,5)',
-                 c_tpt_INH.04,
-                 ifelse(acat=='[5,15)',
-                        c_tpt_INH.514,
-                        c_tpt_fu))
-      ]
-    }
-
-    if(regimen=='FQ' & rgc=='LVX'){
-      D[,c_pt:=c_tpt_fu + c_monit_FQ +
-          c_aes_FQ * fracAE + c_saes_FQ * fracSAE +
-          ifelse(acat=='[0,5)',
-                 c_tpt_LVX.04,
-                 ifelse(acat=='[5,15)',
-                        c_tpt_LVX.514,
-                        c_tpt_fu))
-      ]
-    }
+    
+    ## PT costs
+    D[,c_pt:=0.0]
   }
-
+  
 }
 
 ## function to get results & sum over HIV strata

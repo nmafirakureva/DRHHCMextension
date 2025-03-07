@@ -94,12 +94,14 @@ source(here('R/utils/makeLYs.R'))
 ## NOTE discount rate sensitivity analses set here!
 drv <- 3; drx <- ifelse(drv==1,'1',ifelse(drv==5,'5',''))
 LY <- LYD[dr==drv] #choosing discount rate
-LY <- melt(LY[,.(iso3,`[0,5)`=u5,`[5,15)`=o5,`[15,25)`=o1524,`[25,35)`=o2534,`[35,45)`= o3544,`[45,55)`=o4554,`[55,65)`=o5564,`[65,Inf)`=o65)],id='iso3')
+LY <- melt(LY[,.(iso3,`[0,5)`=u5,`[5,15)`=o5,`[15,25)`=o1524,
+                 `[25,35)`=o2534,`[35,45)`= o3544,`[45,55)`=o4554,
+                 `[55,65)`=o5564,`[65,Inf)`=o65)],id='iso3')
 LY <- LY[,.(iso3,acat=variable,lys=value)] #rename
 
 
 ## load all results
-load(here('data/IV.Rdata'))
+# load(here('data/IV.Rdata'))
 load(here('data/FRF.Rdata'))
 load(here('data/GDP.Rdata'))
 WK <- fread(here('data/TB_notifications_2020-10-15.csv'))
@@ -111,6 +113,21 @@ WB <- fread(here('data/WBIL.csv'))    #income
 ## parameters for AE outdata only
 PZ <- HEdtree::parse.parmtable(data = read.csv(here('data/DRHHCMparms.csv'))) #build parameter object no test
 
+## Load & merge results from calculations
+# Note: file is too large
+files <- list.files(
+  path = here("tmpdata"), 
+  pattern = "^IV_\\[.*\\)\\.Rdata$", 
+  full.names = TRUE
+)
+
+IV_list <- lapply(files, function(f) {
+  env <- new.env()  # Create a new environment to load data into
+  load(f, envir = env)  # Load data into the environment
+  get(ls(env), envir = env)  # Extract the data
+})
+
+IV <- rbindlist(IV_list, fill = TRUE)  # Combine all into one data.table
 
 ## safety
 (bad <- IV[!is.finite(cost),unique(iso3)])

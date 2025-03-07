@@ -712,3 +712,4 @@ plot <- ggplot(care.data, aes(x = gdp, y = exp(log.cost)))  +
         text = element_text(size=14))
 # plot
 # ggsave(plot=plot, filename = here('output','TB care costs1.png'), w=10,h=5, dpi = 600)
+

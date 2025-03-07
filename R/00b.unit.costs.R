@@ -32,7 +32,7 @@ costs <- c('c_hh_visit', 'c_hiv_test', 'c_tst_test', 'c_opd_visit', 'c_cxr_exam'
            'c_tpt_LVX.04', 'c_tpt_LVX.514','c_tpt_MXF.04','c_tpt_MXF.514','c_tpt_BDQ.04', 'c_tpt_BDQ.514',
            'c_tpt_DLM.04', 'c_tpt_DLM.514','c_tpt_fu', 'c_monit_INH', 'c_monit_FQ', 'c_monit_BDQ','c_aes_INH',
            'c_aes_FQ','c_aes_BDQ','c_saes_INH','c_saes_FQ','c_saes_BDQ','c_dstb_tx014','c_mdrtb_tx1.04','c_mdrtb_tx2.04',
-           'c_mdrtb_tx1.514','c_mdrtb_tx2.514','c_dstb_txO15','c_mdrtb_txO15','c_xdrtb_txO15','c_tpt','c_monit','c_aes')
+           'c_mdrtb_tx1.514','c_mdrtb_tx2.514','c_dstb_txO15','c_mdrtb_txO15','c_xdrtb_txO15','c_tpt_O15','c_monit','c_aes')
 
 # model cost parameter definitions
 description <- c('Household visit', 'HIV test', 'Tuberculin skin test', 'Outpatient visit', 'Chest X-ray', 'QuantiFERON-TB Gold test',
@@ -614,7 +614,7 @@ hhcm_costs$cost.sd[hhcm_costs$unit_cost=='c_tpt_MXF.04'] <- (tpt_days*(unit_cost
 hhcm_costs$cost.m[hhcm_costs$unit_cost=='c_tpt_MXF.514'] <- tpt_days*(unit_costs$`unit cost`[unit_costs$`cost parameter`=='c.mxf2'])
 hhcm_costs$cost.sd[hhcm_costs$unit_cost=='c_tpt_MXF.514'] <- (tpt_days*(unit_costs$parm2[unit_costs$`cost parameter`=='c.mxf2']-unit_costs$parm1[unit_costs$`cost parameter`=='c.mxf2'])/4)
 
-# TPT o1years
+# TPT over 15 years
 hhcm_costs$cost.m[hhcm_costs$unit_cost=='c_tpt_O15'] <- cpp.tpt
 
 # TPT monitoring 
