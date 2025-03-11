@@ -6,6 +6,17 @@
 
 ## read in data & build distributions (second version with automatic test output)
 PD <- read.csv(here('data/DRHHCMparms.csv'))
+CFR <- read.csv(here('data/CFRtab.csv')) # attempt to add new age specific CFRs
+
+CFR$NAME <- gsub('lgtCFR_att0_','notx',CFR$NAME)
+CFR$NAME <- gsub('lgtCFR_att1_','ontx',CFR$NAME)
+CFR$DISTRIBUTION <- gsub('N', 'LN', CFR$DISTRIBUTION)
+
+setdiff(names(PD),names(CFR))
+setdiff(names(CFR),names(PD))
+
+CFR$MEAN..IQR. <- NA
+PD <- rbind(PD,CFR)
 PZ <- parse.parmtable(data = PD) #build parameter object no test
 ## ## uncomment below to generate test plots etc:
 ## if(!file.exists(here('output/test'))) dir.create(here('output/test'))
@@ -39,7 +50,13 @@ CFRtxY <- function(a,hiv=0,art=0){#NB optimized for clarity not speed
   if(length(a)>1 & length(hiv)==1) hiv <- rep(hiv,length(a))
   if(length(a)>1 & length(art)==1) art <- rep(art,length(a))
   tmp <- PZ$ontxY$r(length(a))
-  tmp[a>=5] <- PZ$ontxO$r(sum(a>=5))  #NB this could be achieved in  the tree model
+  tmp[a>=5 & a<15] <- PZ$ontxO$r(sum(a>=5 & a<15))  #NB this could be achieved in  the tree model
+  tmp[a>=15 & a<25] <- PZ$`ontx15-24`$r(sum(a>=15 & a<25))
+  tmp[a>=25 & a<35] <- PZ$`ontx25-34`$r(sum(a>=25 & a<35))
+  tmp[a>=35 & a<45] <- PZ$`ontx35-44`$r(sum(a>=35 & a<45))
+  tmp[a>=45 & a<55] <- PZ$`ontx45-54`$r(sum(a>=45 & a<55))
+  tmp[a>=55 & a<65] <- PZ$`ontx55-64`$r(sum(a>=55 & a<65))
+  tmp[a>=65] <- PZ$`ontx65+`$r(sum(a>=65))
   ## hivartOR
   Z <- PZ$hivartOR$r(length(a))
   hor <- rep(1,length(a))
@@ -62,9 +79,15 @@ CFRtxN <- function(a,hiv=0,art=0){
   tmp <- PZ$notxY$r(length(a))          #default a<5 and hiv=art=0
   tmp[a<5 & hiv>0 & art==0] <- PZ$notxHY$r(sum(a<5 & hiv>0 & art==0)) #u5,HIV+,ART-
   tmp[a<5 & hiv>0 & art>0] <- PZ$notxHAY$r(sum(a<5 & hiv>0 & art>0)) #u5,HIV+,ART+
-  tmp[a>=5] <- PZ$notxO$r(sum(a>=5))    #o5, HIV-ve
-  tmp[a>=5 & hiv>0 & art==0] <- PZ$notxHO$r(sum(a>=5 & hiv>0 & art==0)) #o5,HIV+,ART-
-  tmp[a>=5 & hiv>0 & art>0] <- PZ$notxHAO$r(sum(a>=5 & hiv>0 & art>0)) #o5,HIV+,ART+
+  tmp[a>=5 & a<15] <- PZ$notxO$r(sum(a>=5 & a<15))    #o5, HIV-ve
+  tmp[a>=5 & a<15 & hiv>0 & art==0] <- PZ$notxHO$r(sum(a>=5 & a<15 & hiv>0 & art==0)) #o5,HIV+,ART-
+  tmp[a>=5 & a<15 & hiv>0 & art>0] <- PZ$notxHAO$r(sum(a>=5 & a<15 & hiv>0 & art>0)) #o5,HIV+,ART+
+  tmp[a>=15 & a<25] <- PZ$`notx15-24`$r(sum(a>=15 & a<25))
+  tmp[a>=25 & a<35] <- PZ$`notx25-34`$r(sum(a>=25 & a<35))
+  tmp[a>=35 & a<45] <- PZ$`notx35-44`$r(sum(a>=35 & a<45))
+  tmp[a>=45 & a<55] <- PZ$`notx45-54`$r(sum(a>=45 & a<55))
+  tmp[a>=55 & a<65] <- PZ$`notx55-64`$r(sum(a>=55 & a<65))
+  tmp[a>=65] <- PZ$`notx65+`$r(sum(a>=65))
   tmp
 }
 CFRtxN(1:10)                            #test
@@ -98,9 +121,17 @@ ltbi.prev <- function(a,coprev,hinco=TRUE, iso = "ZAF"){
     tmp[sel] <- PZ$LTBI514hi$r(sum(sel))
   }
   ## TODO versions for older ages
+  sel <- (a >= 15 & !hinco) # placeholder for 15+ LINC
+  if (any(sel)) {
+    tmp[sel] <- PZ$LTBI514$r(sum(sel))
+  }
+  sel <- (a >= 15 & hinco) # placeholder for 15+ HINC
+  if (any(sel)) {
+    tmp[sel] <- PZ$LTBI514hi$r(sum(sel))
+  }
   tmp
 }
-ltbi.prev(1:10, 0.1, hinco = TRUE)
+ltbi.prev(15:25, 0.1, hinco = TRUE)
 
 ## ----- LTBI interpretation ------
 ## the fraction of total LTBI that is recent due to community exposure
@@ -299,8 +330,8 @@ setPTeff <- function(D, #data
   if(regimen != 'INH') D[DST=='FS',RR:=RR0] #efficacy
   if(tst!='all'){    #switching to efficacy in TST+ve
     ## NOTE set coverage to equal LTBI prevalence in intervention defn below
-    D[DST=='RS' & hiv==0 & acat=='[5,15)',RR:=RR1]
-    if(regimen != 'INH') D[DST=='FS' & hiv==0 & acat=='[5,15)',RR:=RR1]
+    D[DST=='RS' & hiv==0 & acat!='[0,5)',RR:=RR1]
+    if(regimen != 'INH') D[DST=='FS' & hiv==0 & acat!='[0,5)',RR:=RR1]
   }
 }
 

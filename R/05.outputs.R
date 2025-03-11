@@ -178,12 +178,11 @@ setnames(KK,old=c('cost','costacf','costtpt','costatt'),
 KKR <- KK[iso3 %in% HBC[g.hbmdr==1,iso3]]
 KKR[,total:=NULL]
 KKR <- melt(KKR,id=c('iso3','intervention','PT regimen'))
+unique(KKR$intervention)
+# [1] "HHCM, no PT"      "TPT for eligible"
 KKR$intervention <- factor(KKR$intervention,
                            levels=c("HHCM, no PT",
-                                    "PT to <5/HIV+",
-                                    "PT to <5/HIV+/TST+",
-                                    "PT to <15",
-                                    "PT to all"),
+                                    "TPT for eligible"),
                            ordered = TRUE)
 
 ## === rename FQR
@@ -222,28 +221,26 @@ BM <- melt(B,id=c('intervention','PT regimen','quantity'))
 
 BMR <- BM[variable %in% c('ptc','hhc') &
           quantity %in% c('per TB case averted','per TB death averted')]
-BMR[grep('BDQ',`PT regimen`),`PT regimen`:='Bdq/Dlm']
+# BMR[grep('BDQ',`PT regimen`),`PT regimen`:='Bdq/Dlm']
 BMR[grep('FQ',`PT regimen`),`PT regimen`:='Fq']
 BMR[grepl('death',quantity),quantity:='Death']
 BMR[grepl('case',quantity),quantity:='Incident TB']
 BMR[grepl('ptc',variable),variable:='Preventive therapy courses']
 BMR[grepl('hhc',variable),variable:='Household contacts screened']
+unique(BMR$intervention)
 BMR$intervention <- factor(BMR$intervention,
-                           levels=c("PT to <5/HIV+",
-                                    "PT to <5/HIV+/TST+",
-                                    "PT to <15",
-                                    "PT to all"),
+                           levels=c("HHCM, no PT",
+                                    "TPT for eligible"),
                            ordered = TRUE)
-BMR <- BMR[!is.na(intervention)]    #NOTE this is to drop the no PT
-BMR[,intervention2:=gsub('PT','TPT',intervention)]
+# BMR <- BMR[!is.na(intervention)]    #NOTE this is to drop the no PT
+BMR <- BMR[!grepl("HHCM", intervention)]    #NOTE this is to drop the no PT
+# BMR[,intervention2:=gsub('PT','TPT',intervention)]
+BMR[,intervention2:=intervention]
 BMR[quantity=='Incident TB',quantity:='Incident tuberculosis']
 BMR$intervention2 <- factor(BMR$intervention2,
-                           levels=c("TPT to <5/HIV+",
-                                    "TPT to <5/HIV+/TST+",
-                                    "TPT to <15",
-                                    "TPT to all"),
+                           levels=c("TPT for eligible"),
                            ordered = TRUE)
-BMR$`PT regimen` <- factor(BMR$`PT regimen`,levels=c('Fq','Bdq/Dlm'),ordered = TRUE)
+BMR$`PT regimen` <- factor(BMR$`PT regimen`,levels=c('Fq'),ordered = TRUE)
 
 ## === data for FQR figures
 ## NNT vs prop RR that are FQR (by country)
@@ -356,7 +353,9 @@ if(drx==""){ #begin SA exclusion
   
   ## === figure_FQR
   ## checking countries etc
-  tmp <- ICM1[`PT regimen`!='INH' & intervention=='PT to <15']
+  unique(ICM1$intervention)
+  unique(ICM1$`PT regimen`)
+  tmp <- ICM1[`PT regimen`!='INH' & intervention=='TPT for eligible']
   tmp[,lbl:=as.character(iso3)]
   tmp[`PT regimen`!='FQ',lbl:=NA]
   tmp[,region:=g_whoregion]
