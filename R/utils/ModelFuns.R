@@ -178,34 +178,63 @@ CFRtxN(c("[0,5)",
 
 
 ## == LTBI infection probability
-#NB this is LTBI given not active: it is taken to be max(0,LTBI-coprev)
-ltbi.prev <- function(a,coprev,hinco=TRUE, iso = "ZAF"){
-  if (length(a) > 1 & length(hinco) == 1) hinco <- rep(hinco, length(a))
-  if (length(a) > 1 & length(iso) == 1) iso <- rep(iso, length(a))
-  tmp <- rep(0,length(a)) #length of age determines length of output
-  ## TODO look up age and country-specific TBI prevalence?
+## set up LTBI data for keyed use
+load(here("data/LTBIbyage_region.Rdata"))
+LTBIbyage_country[,ano:=acat]
+LTBIbyage_country[,acat:=fcase(
+                     ano==0,"[0,5)",
+                     ano %in% 1:2, "[5,15)",
+                     ano %in% 3:4,"[15,25)",
+                     ano %in% 5:6,"[25,35)",
+                     ano %in% 7:8,"[35,45)",
+                     ano %in% 9:10,"[45,55)",
+                     ano %in% 11:12,"[55,65)",
+                     default = "[65,Inf)"
+                   )]
+LTBIbyage_country <- LTBIbyage_country[,.(P=mean(P),P.sd=ssum(P.sd)),by=.(iso3,acat)]
+setkey(LTBIbyage_country,acat,iso3)
+LTBIbyage_country[list(rep("[5,15)",3),rep("ZAF",3))]
+setdiff(PSA[,unique(iso3)],LTBIbyage_country[,unique(iso3)]) #OK
+
+## NB this is LTBI given not active: it is taken to be max(0,LTBI-coprev)
+ltbi.prev <- function(acat,coprev,hinco=TRUE, iso = "ZAF"){
+  if (length(acat) > 1 & length(hinco) == 1) hinco <- rep(hinco, length(acat))
+  if (length(acat) > 1 & length(iso) == 1) iso <- rep(iso, length(acat))
+  tmp0 <- tmp <- rep(0,length(acat)) #length of age determines length of output
+  aa <- acat                         #can't be called same as key
+  LTBI <- LTBIbyage_country[.(aa ,iso)] #look up country base LTBI estimate
+  tmp0 <- PZ$LTBI04$r(length(acat))          #LINC
+  if(any(hinco)) tmp0[hinco] <- PZ$LTBI04hi$r(sum(hinco))          #HINC
+  ## children:
   ## 0-4
-  sel <- (a < 5 & !hinco) #u5 LINC
+  sel <- acat=="[0,5)" #u5
   if (any(sel)) {
-    tmp[sel] <- PZ$LTBI04$r(sum(sel))
-  }
-  sel <- (a < 5 & hinco) # u5 HINV
-  if (any(sel)) {
-    tmp[sel] <- PZ$LTBI04hi$r(sum(sel))
+    tmp[sel] <- tmp0[sel]
   }
   ## 5-14
-  sel <- (a >= 5 & a < 15 & !hinco) # 5-14 LINC
+  sel <- (acat=="[5,15)" & !hinco) # 5-14 LINC
   if (any(sel)) {
     tmp[sel] <- PZ$LTBI514$r(sum(sel))
   }
-  sel <- (a >= 5 & a < 15 & hinco) # 5-14 HINC
+  sel <- (acat=="[5,15)" & hinco) # 5-14 HINC
   if (any(sel)) {
     tmp[sel] <- PZ$LTBI514hi$r(sum(sel))
   }
-  ## TODO versions for older ages
+  ## adults:
+  sel <- !(acat %in% c("[0,5)","[5,15)"))
+  if(any(sel)){
+    ## baseline
+    tmp[sel] <- rnorm(sum(sel),mean=LTBI$P[sel],sd=LTBI$P.sd[sel])
+    tmp[sel] <- pmax(0,pmin(tmp[sel],1)) #safety
+    ## additional exposure in HH
+    tmp[sel] <- tmp[sel] + (1-tmp[sel]) * (1-tmp0[sel])
+  }
   tmp
 }
-ltbi.prev(1:10, 0.1, hinco = TRUE)
+
+## test
+ltbi.prev(acat=rep("[0,5)",10), 0.1, hinco = FALSE,iso="AGO")
+ltbi.prev(acat=rep("[55,65)",10), 0.1, hinco = FALSE,iso="ZAF")
 
 ## ----- LTBI interpretation ------
 ## the fraction of total LTBI that is recent due to community exposure

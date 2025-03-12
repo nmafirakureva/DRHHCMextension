@@ -2,7 +2,7 @@
 rm(list = ls())
 
 ## flags for sensitivity analyses
-shell <- 0*TRUE # whether running from shell script or not NOTE needs changing before using shell script!
+shell <- TRUE # whether running from shell script or not NOTE needs changing before using shell script!
 if (shell) {
   ## running from shell:
   ## R --slave --vanilla --args < 04.calculations.R "[0,5)"
