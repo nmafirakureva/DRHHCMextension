@@ -101,7 +101,7 @@ save(gdp,income_group,file=here::here('data/gdp.Rdata'))
 }
 
 names(gdp)
-gdp <- gdp %>% select(indicators)
+gdp <- gdp %>% select(all_of(indicators))
 
 
 # World Bank Exchange rates 
@@ -204,6 +204,7 @@ gdp$`Country Name` <- (plyr::mapvalues((gdp$`Country Name`), from = c("Bahamas, 
   , to = c("Bahamas","Bolivia (Plurinational State of)","China, Hong Kong SAR","China, Macao SAR","Congo","CÃ´te d'Ivoire","CuraÃ§ao", "Czechia","Democratic People's Republic of Korea","Democratic Republic of the Congo" ,"Egypt","Gambia","Iran (Islamic Republic of)","Kyrgyzstan","Lao People's Democratic Republic" ,"Micronesia (Federated States of)","occupied Palestinian territory, including east Jerusalem", "Republic of Korea","Republic of Moldova","Saint Kitts and Nevis","Saint Lucia","Saint Vincent and the Grenadines","Slovakia","United Kingdom of Great Britain and Northern Ireland","United Republic of Tanzania","United States of America","Venezuela (Bolivarian Republic of)","Viet Nam","Yemen")
 ))
 
+# GDP <- gdp |>  filter(year==max(year))
 names <- unique(df_exp$country[!df_exp$iso3 %in% gdp$`Country Code`])
 codes <- unique(df_exp$iso3[!df_exp$iso3 %in% gdp$`Country Code`])
 years <- 2020
