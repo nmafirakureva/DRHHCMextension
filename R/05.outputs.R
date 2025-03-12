@@ -192,9 +192,9 @@ DX <- FRF[,.(prop=mean(fqr)),by=iso3]
 
 unique(IV$acat)
 IV[,acat:= factor(acat, 
-                   levels = c("[0,5)", "[5,15)", "[15,25)", "[25,35)", 
-                              "[35,45)", "[45,55)", "[55,65)", "[65,Inf)"),
-                   ordered = TRUE)]
+                  levels = c("[0,5)", "[5,15)", "[15,25)", "[25,35)", 
+                             "[35,45)", "[45,55)", "[55,65)", "[65,Inf)"),
+                  ordered = TRUE)]
 
 IVD <- IV[,.(deaths=sum((deaths-deaths0)),
              incdeaths=sum((incdeaths-incdeaths0)),
@@ -206,16 +206,16 @@ IVD <- IV[,.(deaths=sum((deaths-deaths0)),
 
 
 midi <- IVD[,.(rsatt=mean(rsatt/abs(inctb)),
-              rratt=mean(rratt/abs(inctb)),
-              ptc=mean(ptc/abs(inctb)),
-              hhc=mean(hhc/abs(inctb))),
-           by=.(acat,intervention,`PT regimen`)]
+               rratt=mean(rratt/abs(inctb)),
+               ptc=mean(ptc/abs(inctb)),
+               hhc=mean(hhc/abs(inctb))),
+            by=.(acat,intervention,`PT regimen`)]
 
 midd <- IVD[,.(rsatt=mean(rsatt/abs(deaths)),
-              rratt=mean(rratt/abs(deaths)),
-              ptc=mean(ptc/abs(deaths)),
-              hhc=mean(hhc/abs(deaths))),
-           by=.(acat,intervention,`PT regimen`)]
+               rratt=mean(rratt/abs(deaths)),
+               ptc=mean(ptc/abs(deaths)),
+               hhc=mean(hhc/abs(deaths))),
+            by=.(acat,intervention,`PT regimen`)]
 
 midi[,quantity:='per TB case averted']
 midd[,quantity:='per TB death averted']
@@ -227,7 +227,7 @@ BM <- melt(B,id=c('acat', 'intervention','PT regimen','quantity'))
 
 
 BMR <- BM[variable %in% c('ptc','hhc') &
-          quantity %in% c('per TB case averted','per TB death averted')]
+            quantity %in% c('per TB case averted','per TB death averted')]
 # BMR[grep('BDQ',`PT regimen`),`PT regimen`:='Bdq/Dlm']
 BMR[grep('FQ',`PT regimen`),`PT regimen`:='Fq']
 BMR[grepl('death',quantity),quantity:='Death']
@@ -245,8 +245,8 @@ BMR <- BMR[!grepl("HHCM", intervention)]    #NOTE this is to drop the no PT
 BMR[,intervention2:=intervention]
 BMR[quantity=='Incident TB',quantity:='Incident tuberculosis']
 BMR$intervention2 <- factor(BMR$intervention2,
-                           levels=c("TPT for eligible"),
-                           ordered = TRUE)
+                            levels=c("TPT for eligible"),
+                            ordered = TRUE)
 BMR$`PT regimen` <- factor(BMR$`PT regimen`,levels=c('Fq'),ordered = TRUE)
 
 ## === data for FQR figures
@@ -307,11 +307,11 @@ CEAC <- rbindlist(CEAC)
 
 ## by country
 IVc <- IVE[,.(deaths=sum(deaths),cost=sum(cost),lys=sum(lys1)),
-          by = .(repn,iso3,intervention,`PT regimen`)]
+           by = .(repn,iso3,intervention,`PT regimen`)]
 IVc <- IVc[,.(deaths=mean(deaths),cost=mean(cost),lys=mean(lys)),
            by = .(iso3,intervention,`PT regimen`)]
 IVc0 <- IVE[,.(deaths=sum(deaths0),cost=sum(cost0),lys=sum(lys0)),
-           by = .(repn,iso3,intervention,`PT regimen`)]
+            by = .(repn,iso3,intervention,`PT regimen`)]
 IVc0 <- IVc0[,.(deaths0=mean(deaths),cost0=mean(cost),lys0=mean(lys)),
              by = .(iso3,intervention,`PT regimen`)]
 
@@ -338,11 +338,11 @@ cat("==== doing FIGURES =======\n")
 colz1 <- c('Fq'="#000000")
 
 if(drx==""){ #begin SA exclusion
-
+  
   ## also save data
   fwrite(BMR[,.(intervention,`PT regimen`,quantity,variable,value)],
          file=here('outdata/etable_NN.csv'))
-
+  
   ## === figure_NN
   GP <- ggplot(BMR,aes(intervention2,value,fill=`PT regimen`)) +
     geom_bar(stat='identity',position='dodge') +
@@ -352,11 +352,11 @@ if(drx==""){ #begin SA exclusion
     ylab('Additional resource (row) per quantity averted (column)') +
     pnlth
   ## GP
-
+  
   ggsave(GP,file=here('outdata/figure_NN.eps'),w=6,h=7)
   ggsave(GP,file=here('outdata/figure_NN.png'),w=6,h=7)
-
-
+  
+  
   
   ## === figure_FQR
   ## checking countries etc
@@ -370,7 +370,7 @@ if(drx==""){ #begin SA exclusion
   tmp <- tmp[hic!=TRUE] #strip out high income countries
   tmp <- tmp[ptc>0]     #the zeros are pacific islands with 0 across the board
   tmp[`PT regimen`!='FQ',`PT regimen`:='Bdq/Dlm']
-
+  
   ## face validity checks
   GPd <- ggplot(tmp,
                 aes(prop,ptc,col=region,shape=`PT regimen`)) +
@@ -387,9 +387,9 @@ if(drx==""){ #begin SA exclusion
     theme(legend.position = c(0.82,0.1))+
     guides(colour = guide_legend(nrow = 1))
   ## GPd
-
+  
   ggsave(GPd,file=here('outdata/figure.labelled.FQRscatter.pdf'),w=18,h=15)
-
+  
   ## -- panel a
   ## plot
   GPa <- ggplot(tmp,
@@ -406,10 +406,10 @@ if(drx==""){ #begin SA exclusion
     ggpubr::stat_cor(show.legend = FALSE)+
     theme_classic() + ggpubr::grids()
   ## GPa
-
+  
   ggsave(GPa,file=here('outdata/figure_FQR.eps'),w=6,h=5)
   ggsave(GPa,file=here('outdata/figure_FQR.png'),w=6,h=5)
-
+  
 } #end SA exclusion
 
 ## === figure_CE
@@ -482,7 +482,7 @@ inmz <- c("Household contact management, no tuberculosis preventive therapy",
           "Tuberculosis preventive therapy for children with HIV,\n a positive tuberculin skin test,\n or under 5",
           "Tuberculosis preventive therapy for all children under 15",
           "Tuberculosis preventive therapy for all contacts"
-          )
+)
 CECR[intervention2=="HHCM, no TPT",intervention3:=inmz[1]]
 CECR[intervention2=="TPT to <5/HIV+",intervention3:=inmz[2]]
 CECR[intervention2=="TPT to <5/HIV+/TST+",intervention3:=inmz[3]]
@@ -549,10 +549,10 @@ tmp$iso3 <- factor(tmp$iso3,levels=lvls,ordered = TRUE)
 
 tp <- 7e3
 GP <- ggplot(CEC[cpda>0 & iso3 %in% unique(tmp$iso3)],
-       aes(iso3,cpda,
-           shape=intervention,
-           group=iso3,
-           col=`PT regimen`))+
+             aes(iso3,cpda,
+                 shape=intervention,
+                 group=iso3,
+                 col=`PT regimen`))+
   geom_line(data=tmp,aes(iso3,gdp/1,group=1))+
   geom_line(data=tmp,aes(iso3,gdp/2,group=1),lty=2)+
   geom_line(data=tmp,aes(iso3,gdp/5,group=1),lty=3)+
@@ -584,7 +584,7 @@ if(drx=="")
 
 if(drx==""){ #begin SA exclusion
   ## --- supplementary figure on cost breakdown
-
+  
   GP <- ggplot(KKR[`PT regimen` %in% c('Lfx','none')],
                aes(intervention,value,fill=`variable`))+
     geom_bar(stat='identity')+
@@ -594,24 +594,24 @@ if(drx==""){ #begin SA exclusion
     theme(legend.position = 'top',
           legend.title = element_blank(),
           axis.text.x =element_text(angle = 45, hjust=1)
-          )
+    )
   ## GP
-
+  
   ggsave(GP,file=here('outdata/Sfigure_costs.png'),w=25,h=15)
-
-
+  
+  
   ## --- understanding odd cost countries
   oddcs <- c('RUS','KAZ','PER','BLR')
   KK[`PT regimen` %in% 'Lfx' &
-     intervention=='PT to <15',
+       intervention=='PT to <15',
      attfrac:=`ATT-related`/total]
   tmp <- KK[is.finite(attfrac) &
-            iso3 %in% HBC[g.hbmdr==1,iso3],
+              iso3 %in% HBC[g.hbmdr==1,iso3],
             .(iso3,attfrac)]
   tmp[,odd:=ifelse(iso3 %in% oddcs,TRUE,FALSE)]
   tmp <- merge(tmp,DX,by='iso3',all.x=TRUE,all.y=FALSE)
   tmp[,cl:=ifelse(odd,'red','black')]
-
+  
   GP <- ggplot(tmp,
                aes(prop,attfrac,
                    col=I(cl),label=iso3))+
@@ -623,9 +623,9 @@ if(drx==""){ #begin SA exclusion
     ylab('Proportion of costs that are ATT-related')+
     theme_classic() + ggpubr::grids()
   ## GP
-
+  
   ggsave(GP,file=here('outdata/Sfigure_cost_explore.png'),w=10,h=10)
-
+  
   ## look at unit costs
   C0 <- fread(here('outdata/country_unit_costs.csv'))
   CM <- C0[,.(cost.m=mean(cost.m),cost.me=median(cost.m)),by=unit_cost]
@@ -634,7 +634,7 @@ if(drx==""){ #begin SA exclusion
   CM <- merge(CM,Codd,by='unit_cost')
   names(CM)[2:3] <- c('mean','median')
   fwrite(CM,file=here('outdata/tmp_uc.csv'))
-
+  
 } #end SA exclusion
 
 cat("==== FIGURES done =======\n")
@@ -655,8 +655,8 @@ IVS <- IV[,.(
   inctb=sum(inctb),
   rsatt=sum(rsatt),rratt=sum(rratt),
   ptc=sum(ptc),hhc=sum(hhc),cost=sum(cost)
-  ),
-  by = .(repn,intervention,`PT regimen`)]
+),
+by = .(repn,intervention,`PT regimen`)]
 
 DIVS <- IV[,.(
   ## increments
@@ -680,7 +680,7 @@ IVS0 <- IV[`PT regimen`=='none', #NOTE otherwise duplicated
              ptc=sum(ptc0),
              hhc=0, #hhc not recorded in 04, but =0
              cost=sum(cost0)),
-          by = .(repn,intervention,`PT regimen`)]
+           by = .(repn,intervention,`PT regimen`)]
 ## IVS0 <- IVS0[intervention=='PT to <15']
 IVS0[,intervention:='No HHCM']
 IVS0[,`PT regimen`:='none']
@@ -707,13 +707,13 @@ rsDIVS <- IV[DST=='RS',.(Ddeaths=sum(deaths-deaths0),
                          Dincdeaths=sum(incdeaths-incdeaths0),
                          Dprevdeaths=sum(prevdeaths-prevdeaths0),
                          Dinctb=sum(inctb-inctb0)),
-            by = .(repn,intervention,`PT regimen`)]
+             by = .(repn,intervention,`PT regimen`)]
 rrDIVS <- IV[DST!='RS',.(Ddeaths=sum(deaths-deaths0),
                          Dlys=sum(lys1-lys0),
                          Dincdeaths=sum(incdeaths-incdeaths0),
                          Dprevdeaths=sum(prevdeaths-prevdeaths0),
                          Dinctb=sum(inctb-inctb0)),
-            by = .(repn,intervention,`PT regimen`)]
+             by = .(repn,intervention,`PT regimen`)]
 
 rsIVS0 <- IV[DST=='RS' & `PT regimen`=='none',
              .(deaths=sum(deaths0),
@@ -721,7 +721,7 @@ rsIVS0 <- IV[DST=='RS' & `PT regimen`=='none',
                incdeaths=sum(incdeaths0),
                prevdeaths=sum(prevdeaths0),
                inctb=sum(inctb0)),
-            by = .(repn,intervention,`PT regimen`)]
+             by = .(repn,intervention,`PT regimen`)]
 rsIVS0[,table(intervention,`PT regimen`)]
 rrIVS0 <- IV[DST!='RS'  & `PT regimen`=='none',
              .(deaths=sum(deaths0),
@@ -729,7 +729,7 @@ rrIVS0 <- IV[DST!='RS'  & `PT regimen`=='none',
                incdeaths=sum(incdeaths0),
                prevdeaths=sum(prevdeaths0),
                inctb=sum(inctb0)),
-            by = .(repn,intervention,`PT regimen`)]
+             by = .(repn,intervention,`PT regimen`)]
 
 ## rrIVS0 <- rrIVS0[intervention=='PT to <15']
 rrIVS0[,intervention:='No HHCM']
@@ -786,7 +786,7 @@ out$`PT regimen` <- factor(out$`PT regimen`,
 
 ## reshape
 outcomes <- dcast(out,rtype  + variable ~
-                        intervention + `PT regimen`)
+                    intervention + `PT regimen`)
 
 ## reorder cols
 resnames <- c("rtype","variable","No HHCM_none","HHCM, no PT_none",
@@ -794,7 +794,7 @@ resnames <- c("rtype","variable","No HHCM_none","HHCM, no PT_none",
               "PT to <5/HIV+/TST+_Lfx",
               "PT to <15_Lfx",
               "PT to all_Lfx"
-              )
+)
 setcolorder(outcomes,resnames)
 
 if(drx=="") #SA exclusion
@@ -834,7 +834,7 @@ rez$`PT regimen` <- factor(rez$`PT regimen`,
 
 ## reshape
 resources <- dcast(rez,rtype + variable ~
-                        intervention + `PT regimen`)
+                     intervention + `PT regimen`)
 
 ## reorder cols
 setcolorder(resources,resnames)
@@ -845,9 +845,9 @@ if(drx=="")
 ## === health economics table
 
 WRa <- IV[,.(deaths0=sum(deaths0),cost0=sum(cost0),lys0=sum(lys0)),
-         by = .(repn,intervention,`PT regimen`,g_whoregion)]
+          by = .(repn,intervention,`PT regimen`,g_whoregion)]
 WRc <- IV[,.(deaths=sum(deaths),cost=sum(cost),lys=sum(lys1)),
-         by = .(repn,intervention,`PT regimen`,g_whoregion)]
+          by = .(repn,intervention,`PT regimen`,g_whoregion)]
 
 WRa[,table(`PT regimen`,intervention)]
 
@@ -895,10 +895,10 @@ Wo <- makehilo(W,qtys)
 
 ## add ICERS
 Wo <- merge(Wo,
-           W[,.(ICER=paste0(round(1e6*mean(Dcost)/mean(Dlys)))), #NOTE including 1 mln due to scaling above
-             by=.(`PT regimen`,intervention)],
-           by=c('PT regimen','intervention')
-           )
+            W[,.(ICER=paste0(round(1e6*mean(Dcost)/mean(Dlys)))), #NOTE including 1 mln due to scaling above
+              by=.(`PT regimen`,intervention)],
+            by=c('PT regimen','intervention')
+)
 
 ## reformat
 qtys <- c('PT regimen','intervention','ICER',qtys)
@@ -1018,7 +1018,7 @@ inmz <- c("Household contact management,\n no tuberculosis preventive therapy",
           "Tuberculosis preventive therapy for\n children with a positive tuberculin skin test,\n  HIV,  or under 5",
           "Tuberculosis preventive therapy for\n all children under 15",
           "Tuberculosis preventive therapy for\n all contacts"
-          )
+)
 
 tmp[,unique(variable)]
 tmp[variable=="HHCM, no PT_none",intervention:=inmz[1]]
@@ -1124,7 +1124,7 @@ tmp2 <- ALL2[rtype=='incremental' & quantity %in% keep]
 tmp2 <- tmp2[variable!='No HHCM_none']
 tmp2 <- tmp2[variable !='none']
 tmp2$variable <- factor(tmp2$variable,levels=c(c('HHCM, no PT_none','PT to <5/HIV+_Lfx',
-                                               'PT to <5/HIV+/TST+_Lfx','PT to <15_Lfx')))
+                                                 'PT to <5/HIV+/TST+_Lfx','PT to <15_Lfx')))
 tmp2[value<0,value:=-value]
 tmp2[quantity=='ptc',quantity:='Additional PT courses']
 tmp2[quantity=='Dcost',quantity:='Cost (million USD)']
@@ -1147,7 +1147,7 @@ tmpb <- rbind(tmp,tmp2,fill=TRUE)
 
 
 GP <- ggplot(tmpb,
-       aes(x=analysis,y=value,fill=variable))+
+             aes(x=analysis,y=value,fill=variable))+
   scale_y_continuous(label=absspace)+
   geom_bar(stat='identity')+
   scale_fill_colorblind()+
