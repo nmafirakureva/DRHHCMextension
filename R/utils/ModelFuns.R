@@ -178,8 +178,18 @@ CFRtxN(c("[0,5)",
 
 
 ## == LTBI infection probability
-## set up LTBI data for keyed use
-load(here("data/LTBIbyage_region.Rdata"))
+## load LTBI data
+load(here("data/LTBIbyage_country.Rdata"))
+
+## create effective FOI by country
+LTBIbyage_country[,amid:=2.5+acat*5]
+FOI <- LTBIbyage_country[,.(foi= unlist(
+                              lapply(.SD,function(x){-coef(lm(formula = log(1-P) ~ 0+amid ))})
+                            )),by=iso3]
+FOI <- unique(FOI)
+setkey(FOI,iso3)
+
+## recode & rekey
 LTBIbyage_country[,ano:=acat]
 LTBIbyage_country[,acat:=fcase(
                      ano==0,"[0,5)",
@@ -195,6 +205,7 @@ LTBIbyage_country <- LTBIbyage_country[,.(P=mean(P),P.sd=ssum(P.sd)),by=.(iso3,a
 setkey(LTBIbyage_country,acat,iso3)
 LTBIbyage_country[list(rep("[5,15)",3),rep("ZAF",3))]
 setdiff(PSA[,unique(iso3)],LTBIbyage_country[,unique(iso3)]) #OK
+
 
 ## NB this is LTBI given not active: it is taken to be max(0,LTBI-coprev)
 ltbi.prev <- function(acat,coprev,hinco=TRUE, iso = "ZAF"){
@@ -267,29 +278,47 @@ PR2 <- function(age,       #age
   PR.num / PR.denom
 }
 
+acat2agemid <- function(acat) fcase(
+                                acat == "[0,5)", 2.5,
+                                acat == "[5,15)", 10.0,
+                                acat == "[15,25)", 20.0,
+                                acat == "[25,35)", 30.0,
+                                acat == "[35,45)", 40.0,
+                                acat == "[45,55)", 50.0,
+                                acat == "[55,65)", 60.0,
+                                acat == "[65,Inf)", 70.0
+                              )
+
+acat2agemid(rep("[0,5)",10))
 
 ## progression probability
-progprob <- function(a,hiv=0,art=0){
-  if(length(a)>1 & length(hiv)==1) hiv <- rep(hiv,length(a))
-  if(length(a)>1 & length(art)==1) art <- rep(art,length(a))
-  ans <- rep(0, length(a)) # length of age determines length of output
+progprob <- function(acat,iso,hiv=0,art=0,hinco=FALSE){
+  if(length(acat)>1 & length(hiv)==1) hiv <- rep(hiv,length(acat))
+  if(length(acat)>1 & length(art)==1) art <- rep(art,length(acat))
+  ans <- rep(0, length(acat)) # length of age determines length of output
+  ## baseline exposure
+  tmp0 <- PZ$LTBI04$r(length(acat))          #LINC
+  if(any(hinco)) tmp0[hinco] <- PZ$LTBI04hi$r(sum(hinco))          #HINC
   ## 0-4
-  sel <- (a<5)
+  sel <- acat=="[0,5)" #u5
   if (any(sel)) {
     ans[sel] <- PZ$prog04$r(sum(sel))
   }
   ## 5-14
-  sel <- (a >= 5 & a < 15)
+  sel <- (acat=="[5,15)") # 5-14
   if (any(sel)) {
     ans[sel] <- PZ$prog514$r(sum(sel))
   }
-  ## older
-  sel <- (a >= 15)
-  foi <- 1e-2 #TODO
-  pH <- PZ$prog04$r(sum(sel)) #TODO CHECK use u5 as proxy for exposure risk
-  prop.recent <- PR2(a[sel],foi,pH)
-  prog.fast <- 5e-2 #TODO random + think horizon
-  ans[sel] <- prog.fast * prop.recent
+  ## adults:
+  sel <- !(acat %in% c("[0,5)","[5,15)"))
+  if (any(sel)) {
+    foi <- FOI[iso]$foi
+    pH <- tmp0[sel]
+    a <- acat2agemid(acat[sel])
+    prop.recent <- PR2(a,foi,pH)
+    prog.fast <- 5e-2 #TODO random + think horizon include as new parameter
+    ans[sel] <- prog.fast * prop.recent
+  }
   ## HIV influence: TODO may need adaptation for older ages
   if(any(hiv>0)){ #treat as IRR for escape
     hr <- PZ$hivpi$r(sum(hiv>0))
@@ -301,8 +330,10 @@ progprob <- function(a,hiv=0,art=0){
   }
   ans
 }
-## progprob(c(rep(3,5),rep(10,5)))
 
+## test
+progprob(acat=rep("[0,5)",10), iso="AGO")
+progprob(acat=rep("[15,25)",10), iso="AGO")
 
 ## === IPT efficacy
 IPTrr <- function(a,hiv=0,
@@ -369,10 +400,10 @@ addVariables <- function(D){
   D[,RR:=RR0]                         #default
   print('PT variables added!')
   D[,coprev:=coprev(age)]                #coprevalent TB
-  D[,ltbi.prev:=ltbi.prev(age,coprev,hinc)]   #LTBI prevalence
+  D[,ltbi.prev:=ltbi.prev(acat,coprev,hinc,iso3)]   #LTBI prevalence
   ## HIV
   print('Prevalences added!')
-  D[,pprogn:=progprob(age,hiv,art)] #prgn in LTBI+
+  D[,pprogn:=progprob(acat,iso3,hiv,art,hinc)] #prgn in LTBI+
   D[,progn:=ltbi.prev * pprogn]           #TB incidence, total
   print('Progression added!')
   ## PT coverage
