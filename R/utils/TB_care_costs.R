@@ -206,7 +206,7 @@ gdp$`Country Name` <- (plyr::mapvalues((gdp$`Country Name`), from = c("Bahamas, 
 
 names <- unique(df_exp$country[!df_exp$iso3 %in% gdp$`Country Code`])
 codes <- unique(df_exp$iso3[!df_exp$iso3 %in% gdp$`Country Code`])
-years <- 2020
+years <- max(gdp$year)
 # r.gdp <- un_gdp$Value[un_gdp$`Country or Area` %in% names]
 
 gdps <- un_gdp$Value[un_gdp$`Country or Area` %in% names]
@@ -225,7 +225,12 @@ gdp <- gdp %>% mutate(ppp=ifelse(is.na(ppp),1,ppp))
 # a <- !(df_exp$country %in% gdp$`Country Name`)
 # df_2 <- df_exp %>% dplyr::filter(!country %in% gdp$`Country Name`)
 # df_3 <- df_exp %>% dplyr::filter(!iso3 %in% gdp$`Country Code`)
+GDP <- gdp |> 
+  filter(year == max(year)) |>
+  select(iso3 = `Country Code`, gdp) |> 
+  distinct()
 
+save(GDP, file = here("data/GDP1.RData"))
 names(tb_budget)
 # budget data currently not being used in this analysis
 tb_budget <- tb_budget[,c("country","iso2","iso3","iso_numeric","g_whoregion","year", 

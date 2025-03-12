@@ -34,11 +34,11 @@ print(object.size(PSA), units = "auto")
 PSA <- PSA[repn <= restrictno]
 length(unique(PSA$iso3)) # number of countries
 ## join in old WB income level
-# WBIL <- fread(here("data/WBIL.csv"))
-WBIL <- fread(here("data/WBIL_N.csv")) # updated WB income level
-names(WBIL) <- c("country", "iso3", "region", "income", "category")
-WBIL <- WBIL[, .(iso3, region, income)]
-fwrite(WBIL, here("outdata/WBIL.csv"))
+WBIL <- fread(here("data/WBIL.csv"))
+## WBIL <- fread(here("data/WBIL_N.csv")) # updated WB income level TODO get off Nyasha
+## names(WBIL) <- c("country", "iso3", "region", "income", "category")
+## WBIL <- WBIL[, .(iso3, region, income)]
+## fwrite(WBIL, here("outdata/WBIL.csv"))
 WBIL[, hinc := FALSE]
 WBIL[grepl("High", income), hinc := TRUE]
 WBIL[, table(hinc, income)] # check
@@ -78,16 +78,7 @@ test[,prop:=value/sum(value),by=repn]
 test[,mean(prop),by=DST]                #close on 50:50 split for non-FS
 
 ## NOTE age cat mid-points: used in range testing and LTBI estimation
-PSA[, age := fcase(
-  acat == "[0,5)", 2.5,
-  acat == "[5,15)", 10.0,
-  acat == "[15,25)", 20.0,
-  acat == "[25,35)", 30.0,
-  acat == "[35,45)", 40.0,
-  acat == "[45,55)", 50.0,
-  acat == "[55,65)", 60.0,
-  acat == "[65,Inf)", 70.0
-)]
+PSA[, age := acat2agemid(acat)] #TODO check where used with view to removal
 
 
 ## add variables to tree

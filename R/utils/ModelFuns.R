@@ -15,6 +15,8 @@ PZ <- parse.parmtable(data = PD) #build parameter object no test
 ## ## montage *.png -mode concatenate -tile 5x6 zout.jpg
 names(PZ)                               #check what we've got
 
+DD <- read.csv(here('data/CFRtab.csv'))
+DP <- parse.parmtable(data = DD) #build parameter object no test
 
 ## =========== function definitions ===============
 oddit <- function(x) x/(1-x)
@@ -22,7 +24,7 @@ ioddit <- function(x) x/(1+x)
 logit <- function(x) log(oddit(x))
 ilogit <- function(x) ioddit(exp(x))
 sumxy <- function(x, y) sum(x * y)
-
+ssum <- function(x) sqrt(sum(x^2)) # this was missing in the original code
 
 
 ## == co-prevalence (empirical)
@@ -35,72 +37,215 @@ coprev <- function(a,hinco=FALSE){
 
 
 ## == CFR on tx
-CFRtxY <- function(a,hiv=0,art=0){#NB optimized for clarity not speed
-  if(length(a)>1 & length(hiv)==1) hiv <- rep(hiv,length(a))
-  if(length(a)>1 & length(art)==1) art <- rep(art,length(a))
-  tmp <- PZ$ontxY$r(length(a))
-  tmp[a>=5] <- PZ$ontxO$r(sum(a>=5))  #NB this could be achieved in  the tree model
-  ## hivartOR
-  Z <- PZ$hivartOR$r(length(a))
-  hor <- rep(1,length(a))
-  tmp <- logit(tmp)                     #transform
-  tmp[hiv>0] <- tmp[hiv>0]+Z[hiv>0,1]
-  tmp[art>0] <- tmp[art>0]+Z[art>0,2]
-  tmp <- ilogit(tmp)                    #inverse transform
+## TODO HIV+ in older age groups
+CFRtxY <- function(acat,hiv=0,art=0){#NB optimized for clarity not speed
+  if(length(acat)>1 & length(hiv)==1) hiv <- rep(hiv,length(acat))
+  if(length(acat)>1 & length(art)==1) art <- rep(art,length(acat))
+  tmp <- PZ$ontxY$r(length(acat))
+  sel <- acat == "[0,5)"
+  if(any(sel)){
+    ## DONE by default!
+  }
+  sel <- acat == "[5,15)"
+  if(any(sel)){
+    tmp[sel] <- PZ$ontxO$r(sum(sel))  #NB this could be achieved in  the tree model
+  }
+  ## HIV/ART for kids:
+  sel <- acat == "[0,5)" | acat == "[5,15)"
+  selh <- sel & hiv>0
+  sela <- sel & art>0
+  if(any(selh | sela)){
+    ## hivartOR
+    Z <- PZ$hivartOR$r(sum(sel))
+    tmp[sel] <- logit(tmp[sel])                     #transform
+    if(any(selh)){
+      tmp[sel & hiv>0] <- tmp[sel & hiv>0]+Z[sel & hiv>0,1]
+    }
+    if(any(sela)){
+      tmp[sela] <- tmp[sela]+Z[sela,2]
+    }
+    tmp[sel] <- ilogit(tmp[sel])                    #inverse transform
+  }
+  ## adults:
+  sel <- acat == "[15,25)"
+  if(any(sel)){
+    tmp[sel] <- DP$`lgtCFR_att1_15-24`$r(sum(sel))  #HIV-ve
+    tmp[sel] <- ilogit(tmp[sel])                    #reverse transform
+  }
+  sel <- acat == "[25,35)"
+  if(any(sel)){
+    tmp[sel] <- DP$`lgtCFR_att1_25-34`$r(sum(sel))  #HIV-ve
+    tmp[sel] <- ilogit(tmp[sel])                    #reverse transform
+  }
+  sel <- acat == "[35,45)"
+  if(any(sel)){
+    tmp[sel] <- DP$`lgtCFR_att1_35-44`$r(sum(sel))  #HIV-ve
+    tmp[sel] <- ilogit(tmp[sel])                    #reverse transform
+  }
+  sel <- acat == "[45,55)"
+  if(any(sel)){
+    tmp[sel] <- DP$`lgtCFR_att1_45-54`$r(sum(sel))  #HIV-ve
+    tmp[sel] <- ilogit(tmp[sel])                    #reverse transform
+  }
+  sel <- acat == "[55,65)"
+  if(any(sel)){
+    tmp[sel] <- DP$`lgtCFR_att1_55-64`$r(sum(sel))  #HIV-ve
+    tmp[sel] <- ilogit(tmp[sel])                    #reverse transform
+  }
+  sel <- acat == "[65,Inf)"
+  if(any(sel)){
+    tmp[sel] <- DP$`lgtCFR_att1_65+`$r(sum(sel))    #HIV-ve
+    tmp[sel] <- ilogit(tmp[sel])                    #reverse transform
+  }
   tmp
 }
-CFRtxY(1:10)                            #test
-summary(CFRtxY(1:1e3))
-summary(CFRtxY(1:1e3,hiv=1))
-summary(CFRtxY(1:1e3,hiv=1,art=1))
+
+
+## TEST
+CFRtxY(rep("[5,15)",10))                            #test
+CFRtxY(rep("[55,65)",10))                            #test
+CFRtxY(c("[0,5)",
+         "[5,15)",
+         "[15,25)",
+         "[25,35)",
+         "[35,45)",
+         "[45,55)",
+         "[55,65)",
+         "[65,Inf)"
+         ))
 
 
 ## == CFR off tx
-CFRtxN <- function(a,hiv=0,art=0){
-  if(length(a)>1 & length(hiv)==1) hiv <- rep(hiv,length(a))
-  if(length(a)>1 & length(art)==1) art <- rep(art,length(a))
-  tmp <- PZ$notxY$r(length(a))          #default a<5 and hiv=art=0
-  tmp[a<5 & hiv>0 & art==0] <- PZ$notxHY$r(sum(a<5 & hiv>0 & art==0)) #u5,HIV+,ART-
-  tmp[a<5 & hiv>0 & art>0] <- PZ$notxHAY$r(sum(a<5 & hiv>0 & art>0)) #u5,HIV+,ART+
-  tmp[a>=5] <- PZ$notxO$r(sum(a>=5))    #o5, HIV-ve
-  tmp[a>=5 & hiv>0 & art==0] <- PZ$notxHO$r(sum(a>=5 & hiv>0 & art==0)) #o5,HIV+,ART-
-  tmp[a>=5 & hiv>0 & art>0] <- PZ$notxHAO$r(sum(a>=5 & hiv>0 & art>0)) #o5,HIV+,ART+
+## TODO HIV+ in older age groups
+CFRtxN <- function(acat,hiv=0,art=0){
+  if(length(acat)>1 & length(hiv)==1) hiv <- rep(hiv,length(acat))
+  if(length(acat)>1 & length(art)==1) art <- rep(art,length(acat))
+  tmp <- PZ$notxY$r(length(acat))          #default a<5 and hiv=art=0
+  sel <- acat == "[0,5)"
+  if(any(sel)){
+    tmp[sel & hiv>0 & art==0] <- PZ$notxHY$r(sum(sel & hiv>0 & art==0)) #u5,HIV+,ART-
+    tmp[sel & hiv>0 & art>0] <- PZ$notxHAY$r(sum(sel & hiv>0 & art>0)) #u5,HIV+,ART+
+  }
+  sel <- acat == "[5,15)"
+  if(any(sel)){
+    tmp[sel] <- PZ$notxO$r(sum(sel))    #o5, HIV-ve
+    tmp[sel & hiv>0 & art==0] <- PZ$notxHO$r(sum(sel & hiv>0 & art==0)) #o5,HIV+,ART-
+    tmp[sel & hiv>0 & art>0] <- PZ$notxHAO$r(sum(sel & hiv>0 & art>0)) #o5,HIV+,ART+
+  }
+  sel <- acat == "[15,25)"
+  if(any(sel)){
+    tmp[sel] <- DP$`lgtCFR_att0_15-24`$r(sum(sel))  #HIV-ve
+    tmp[sel] <- ilogit(tmp[sel])                    #reverse transform
+  }
+  sel <- acat == "[25,35)"
+  if(any(sel)){
+    tmp[sel] <- DP$`lgtCFR_att0_25-34`$r(sum(sel))  #HIV-ve
+    tmp[sel] <- ilogit(tmp[sel])                    #reverse transform
+  }
+  sel <- acat == "[35,45)"
+  if(any(sel)){
+    tmp[sel] <- DP$`lgtCFR_att0_35-44`$r(sum(sel))  #HIV-ve
+    tmp[sel] <- ilogit(tmp[sel])                    #reverse transform
+  }
+  sel <- acat == "[45,55)"
+  if(any(sel)){
+    tmp[sel] <- DP$`lgtCFR_att0_45-54`$r(sum(sel))  #HIV-ve
+    tmp[sel] <- ilogit(tmp[sel])                    #reverse transform
+  }
+  sel <- acat == "[55,65)"
+  if(any(sel)){
+    tmp[sel] <- DP$`lgtCFR_att0_55-64`$r(sum(sel))  #HIV-ve
+    tmp[sel] <- ilogit(tmp[sel])                    #reverse transform
+  }
+  sel <- acat == "[65,Inf)"
+  if(any(sel)){
+    tmp[sel] <- DP$`lgtCFR_att0_65+`$r(sum(sel))    #HIV-ve
+    tmp[sel] <- ilogit(tmp[sel])                    #reverse transform
+  }
   tmp
 }
-CFRtxN(1:10)                            #test
-summary(CFRtxN(1:1e3))
-summary(CFRtxN(1:1e3,hiv=1))
-summary(CFRtxN(1:1e3,hiv=1,art=1))
+
+## TEST
+CFRtxN(rep("[55,65)",10))                            #test
+CFRtxN(c("[0,5)",
+         "[5,15)",
+         "[15,25)",
+         "[25,35)",
+         "[35,45)",
+         "[45,55)",
+         "[55,65)",
+         "[65,Inf)"))
+
 
 ## == LTBI infection probability
-#NB this is LTBI given not active: it is taken to be max(0,LTBI-coprev)
-ltbi.prev <- function(a,coprev,hinco=TRUE, iso = "ZAF"){
-  if (length(a) > 1 & length(hinco) == 1) hinco <- rep(hinco, length(a))
-  if (length(a) > 1 & length(iso) == 1) iso <- rep(iso, length(a))
-  tmp <- rep(0,length(a)) #length of age determines length of output
-  ## TODO look up age and country-specific TBI prevalence?
+## load LTBI data
+load(here("data/LTBIbyage_country.Rdata"))
+
+## create effective FOI by country
+LTBIbyage_country[,amid:=2.5+acat*5]
+FOI <- LTBIbyage_country[,.(foi= unlist(
+                              lapply(.SD,function(x){-coef(lm(formula = log(1-P) ~ 0+amid ))})
+                            )),by=iso3]
+FOI <- unique(FOI)
+setkey(FOI,iso3)
+
+## recode & rekey
+LTBIbyage_country[,ano:=acat]
+LTBIbyage_country[,acat:=fcase(
+                     ano==0,"[0,5)",
+                     ano %in% 1:2, "[5,15)",
+                     ano %in% 3:4,"[15,25)",
+                     ano %in% 5:6,"[25,35)",
+                     ano %in% 7:8,"[35,45)",
+                     ano %in% 9:10,"[45,55)",
+                     ano %in% 11:12,"[55,65)",
+                     default = "[65,Inf)"
+                   )]
+LTBIbyage_country <- LTBIbyage_country[,.(P=mean(P),P.sd=ssum(P.sd)),by=.(iso3,acat)]
+setkey(LTBIbyage_country,acat,iso3)
+LTBIbyage_country[list(rep("[5,15)",3),rep("ZAF",3))]
+# setdiff(PSA[,unique(iso3)],LTBIbyage_country[,unique(iso3)]) #OK
+
+
+## NB this is LTBI given not active: it is taken to be max(0,LTBI-coprev)
+ltbi.prev <- function(acat,coprev,hinco=TRUE, iso = "ZAF"){
+  if (length(acat) > 1 & length(hinco) == 1) hinco <- rep(hinco, length(acat))
+  if (length(acat) > 1 & length(iso) == 1) iso <- rep(iso, length(acat))
+  tmp0 <- tmp <- rep(0,length(acat)) #length of age determines length of output
+  aa <- acat                         #can't be called same as key
+  LTBI <- LTBIbyage_country[.(aa ,iso)] #look up country base LTBI estimate
+  tmp0 <- PZ$LTBI04$r(length(acat))          #LINC
+  if(any(hinco)) tmp0[hinco] <- PZ$LTBI04hi$r(sum(hinco))          #HINC
+  ## children:
   ## 0-4
-  sel <- (a < 5 & !hinco) #u5 LINC
+  sel <- acat=="[0,5)" #u5
   if (any(sel)) {
-    tmp[sel] <- PZ$LTBI04$r(sum(sel))
-  }
-  sel <- (a < 5 & hinco) # u5 HINV
-  if (any(sel)) {
-    tmp[sel] <- PZ$LTBI04hi$r(sum(sel))
+    tmp[sel] <- tmp0[sel]
   }
   ## 5-14
-  sel <- (a >= 5 & a < 15 & !hinco) # 5-14 LINC
+  sel <- (acat=="[5,15)" & !hinco) # 5-14 LINC
   if (any(sel)) {
     tmp[sel] <- PZ$LTBI514$r(sum(sel))
   }
-  sel <- (a >= 5 & a < 15 & hinco) # 5-14 HINC
+  sel <- (acat=="[5,15)" & hinco) # 5-14 HINC
   if (any(sel)) {
     tmp[sel] <- PZ$LTBI514hi$r(sum(sel))
   }
-  ## TODO versions for older ages
+  ## adults:
+  sel <- !(acat %in% c("[0,5)","[5,15)"))
+  if(any(sel)){
+    ## baseline
+    tmp[sel] <- rnorm(sum(sel),mean=LTBI$P[sel],sd=LTBI$P.sd[sel])
+    tmp[sel] <- pmax(0,pmin(tmp[sel],1)) #safety
+    ## additional exposure in HH
+    tmp[sel] <- tmp[sel] + (1-tmp[sel]) * (1-tmp0[sel])
+  }
   tmp
 }
-ltbi.prev(1:10, 0.1, hinco = TRUE)
+
+## test
+ltbi.prev(acat=rep("[0,5)",10), 0.1, hinco = FALSE,iso="AGO")
+ltbi.prev(acat=rep("[55,65)",10), 0.1, hinco = FALSE,iso="ZAF")
 
 ## ----- LTBI interpretation ------
 ## the fraction of total LTBI that is recent due to community exposure
@@ -133,29 +278,47 @@ PR2 <- function(age,       #age
   PR.num / PR.denom
 }
 
+acat2agemid <- function(acat) fcase(
+                                acat == "[0,5)", 2.5,
+                                acat == "[5,15)", 10.0,
+                                acat == "[15,25)", 20.0,
+                                acat == "[25,35)", 30.0,
+                                acat == "[35,45)", 40.0,
+                                acat == "[45,55)", 50.0,
+                                acat == "[55,65)", 60.0,
+                                acat == "[65,Inf)", 70.0
+                              )
+
+acat2agemid(rep("[0,5)",10))
 
 ## progression probability
-progprob <- function(a,hiv=0,art=0){
-  if(length(a)>1 & length(hiv)==1) hiv <- rep(hiv,length(a))
-  if(length(a)>1 & length(art)==1) art <- rep(art,length(a))
-  ans <- rep(0, length(a)) # length of age determines length of output
+progprob <- function(acat,iso,hiv=0,art=0,hinco=FALSE){
+  if(length(acat)>1 & length(hiv)==1) hiv <- rep(hiv,length(acat))
+  if(length(acat)>1 & length(art)==1) art <- rep(art,length(acat))
+  ans <- rep(0, length(acat)) # length of age determines length of output
+  ## baseline exposure
+  tmp0 <- PZ$LTBI04$r(length(acat))          #LINC
+  if(any(hinco)) tmp0[hinco] <- PZ$LTBI04hi$r(sum(hinco))          #HINC
   ## 0-4
-  sel <- (a<5)
+  sel <- acat=="[0,5)" #u5
   if (any(sel)) {
     ans[sel] <- PZ$prog04$r(sum(sel))
   }
   ## 5-14
-  sel <- (a >= 5 & a < 15)
+  sel <- (acat=="[5,15)") # 5-14
   if (any(sel)) {
     ans[sel] <- PZ$prog514$r(sum(sel))
   }
-  ## older
-  sel <- (a >= 15)
-  foi <- 1e-2 #TODO
-  pH <- PZ$prog04$r(sum(sel)) #TODO CHECK use u5 as proxy for exposure risk
-  prop.recent <- PR2(a[sel],foi,pH)
-  prog.fast <- 5e-2 #TODO random + think horizon
-  ans[sel] <- prog.fast * prop.recent
+  ## adults:
+  sel <- !(acat %in% c("[0,5)","[5,15)"))
+  if (any(sel)) {
+    foi <- FOI[iso]$foi
+    pH <- tmp0[sel]
+    a <- acat2agemid(acat[sel])
+    prop.recent <- PR2(a,foi,pH)
+    prog.fast <- 5e-2 #TODO random + think horizon include as new parameter
+    ans[sel] <- prog.fast * prop.recent
+  }
   ## HIV influence: TODO may need adaptation for older ages
   if(any(hiv>0)){ #treat as IRR for escape
     hr <- PZ$hivpi$r(sum(hiv>0))
@@ -167,8 +330,10 @@ progprob <- function(a,hiv=0,art=0){
   }
   ans
 }
-## progprob(c(rep(3,5),rep(10,5)))
 
+## test
+progprob(acat=rep("[0,5)",10), iso="AGO")
+progprob(acat=rep("[15,25)",10), iso="AGO")
 
 ## === IPT efficacy
 IPTrr <- function(a,hiv=0,
@@ -222,12 +387,12 @@ addVariables <- function(D){
   D[DST!='RS',pRSATT:=1-rrCDR/CDR]; D[DST!='RS',pRSATTi:=1-rrCDRi/CDRi];
   print('CDRs added!')
   ## CFR on RS-ATT
-  D[,CFRnotx:=CFRtxN(age,hiv,art)]   #CFR not on ATT NOTE HIV
-  D[DST=='RS',CFRstx:=CFRtxY(age,hiv,art)]
+  D[,CFRnotx:=CFRtxN(acat,hiv,art)]   #CFR not on ATT NOTE HIV
+  D[DST=='RS',CFRstx:=CFRtxY(acat,hiv,art)]
   D[DST!='RS',CFRstx:=CFRnotx] #assume like no tx
   ## CFR on RR-ATT
   D[DST=='RS',CFRrtx:=CFRstx] #same as RS if actually RS
-  D[DST!='RS',CFRrtx:=PZ$CFRrtx.RR$r(sum(DST!='RS'))] #Harausz
+  D[DST!='RS',CFRrtx:=PZ$CFRrtx.RR$r(sum(DST!='RS'))] #Harausz NOTE TODO no age dep
   print('CFRs added!')
   ## RR of incident TB under PT
   D[,RR0:=IPTrr(age,hiv)]  #base efficacy of IPT
@@ -235,10 +400,10 @@ addVariables <- function(D){
   D[,RR:=RR0]                         #default
   print('PT variables added!')
   D[,coprev:=coprev(age)]                #coprevalent TB
-  D[,ltbi.prev:=ltbi.prev(age,coprev,hinc)]   #LTBI prevalence
+  D[,ltbi.prev:=ltbi.prev(acat,coprev,hinc,iso3)]   #LTBI prevalence
   ## HIV
   print('Prevalences added!')
-  D[,pprogn:=progprob(age,hiv,art)] #prgn in LTBI+
+  D[,pprogn:=progprob(acat,iso3,hiv,art,hinc)] #prgn in LTBI+
   D[,progn:=ltbi.prev * pprogn]           #TB incidence, total
   print('Progression added!')
   ## PT coverage

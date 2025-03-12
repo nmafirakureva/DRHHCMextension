@@ -163,33 +163,39 @@ if(drx==""){
 ## === cost x country data for appendix
 KK <- IV[,.(cost=sum(cost),costacf=sum(costacf),
             costtpt=sum(costtpt),costatt=sum(costatt)),
-         by=.(repn,iso3,intervention,`PT regimen`)]
+         by=.(repn,iso3,acat,intervention,`PT regimen`)]
 KK <- KK[,.(cost=mean(cost),costacf=mean(costacf),
             costtpt=mean(costtpt),costatt=mean(costatt)),
-         by=.(iso3,intervention,`PT regimen`)]
+         by=.(iso3,acat,intervention,`PT regimen`)]
 KK[`PT regimen`=='FQ',`PT regimen`:='Lfx']
 KK[,`PT regimen`:=str_to_title(`PT regimen`)]
 KK[`PT regimen`=='None',`PT regimen`:='none']
-
+KK[iso3=='ZWE']
 
 setnames(KK,old=c('cost','costacf','costtpt','costatt'),
          new=c('total','case-finding','TPT-related','ATT-related'))
 
 KKR <- KK[iso3 %in% HBC[g.hbmdr==1,iso3]]
 KKR[,total:=NULL]
-KKR <- melt(KKR,id=c('iso3','intervention','PT regimen'))
+KKR <- melt(KKR,id=c('iso3','acat','intervention','PT regimen'))
+unique(KKR$intervention)
+# [1] "HHCM, no PT"      "TPT for eligible"
 KKR$intervention <- factor(KKR$intervention,
                            levels=c("HHCM, no PT",
-                                    "PT to <5/HIV+",
-                                    "PT to <5/HIV+/TST+",
-                                    "PT to <15",
-                                    "PT to all"),
+                                    "TPT for eligible"),
                            ordered = TRUE)
+KKR[iso3=='ZWE']
 
 ## === rename FQR
 DX <- FRF[,.(prop=mean(fqr)),by=iso3]
 
 ## === data for NNS plot (with safety for FSM)
+
+unique(IV$acat)
+IV[,acat:= factor(acat, 
+                   levels = c("[0,5)", "[5,15)", "[15,25)", "[25,35)", 
+                              "[35,45)", "[45,55)", "[55,65)", "[65,Inf)"),
+                   ordered = TRUE)]
 
 IVD <- IV[,.(deaths=sum((deaths-deaths0)),
              incdeaths=sum((incdeaths-incdeaths0)),
@@ -197,65 +203,64 @@ IVD <- IV[,.(deaths=sum((deaths-deaths0)),
              rsatt=sum((rsatt-rsatt0)),
              rratt=sum((rratt-rratt0)),
              ptc=sum((ptc-ptc0)),hhc=sum(hhc)),
-          by = .(repn,intervention,`PT regimen`)]
+          by = .(repn,acat,intervention,`PT regimen`)]
+
 
 midi <- IVD[,.(rsatt=mean(rsatt/abs(inctb)),
               rratt=mean(rratt/abs(inctb)),
               ptc=mean(ptc/abs(inctb)),
               hhc=mean(hhc/abs(inctb))),
-           by=.(intervention,`PT regimen`)]
+           by=.(acat,intervention,`PT regimen`)]
 
 midd <- IVD[,.(rsatt=mean(rsatt/abs(deaths)),
               rratt=mean(rratt/abs(deaths)),
               ptc=mean(ptc/abs(deaths)),
               hhc=mean(hhc/abs(deaths))),
-           by=.(intervention,`PT regimen`)]
+           by=.(acat,intervention,`PT regimen`)]
 
 midi[,quantity:='per TB case averted']
 midd[,quantity:='per TB death averted']
 
 B <- rbind(midi,midd)
-BM <- melt(B,id=c('intervention','PT regimen','quantity'))
+BM <- melt(B,id=c('acat', 'intervention','PT regimen','quantity'))
 ## BM
 ## BM[variable=='ptc' & `PT regimen`=='FQ'] #right pattern
 
 
 BMR <- BM[variable %in% c('ptc','hhc') &
           quantity %in% c('per TB case averted','per TB death averted')]
-BMR[grep('BDQ',`PT regimen`),`PT regimen`:='Bdq/Dlm']
+# BMR[grep('BDQ',`PT regimen`),`PT regimen`:='Bdq/Dlm']
 BMR[grep('FQ',`PT regimen`),`PT regimen`:='Fq']
 BMR[grepl('death',quantity),quantity:='Death']
 BMR[grepl('case',quantity),quantity:='Incident TB']
 BMR[grepl('ptc',variable),variable:='Preventive therapy courses']
 BMR[grepl('hhc',variable),variable:='Household contacts screened']
+unique(BMR$intervention)
 BMR$intervention <- factor(BMR$intervention,
-                           levels=c("PT to <5/HIV+",
-                                    "PT to <5/HIV+/TST+",
-                                    "PT to <15",
-                                    "PT to all"),
+                           levels=c("HHCM, no PT",
+                                    "TPT for eligible"),
                            ordered = TRUE)
-BMR <- BMR[!is.na(intervention)]    #NOTE this is to drop the no PT
-BMR[,intervention2:=gsub('PT','TPT',intervention)]
+# BMR <- BMR[!is.na(intervention)]    #NOTE this is to drop the no PT
+BMR <- BMR[!grepl("HHCM", intervention)]    #NOTE this is to drop the no PT
+# BMR[,intervention2:=gsub('PT','TPT',intervention)]
+BMR[,intervention2:=intervention]
 BMR[quantity=='Incident TB',quantity:='Incident tuberculosis']
 BMR$intervention2 <- factor(BMR$intervention2,
-                           levels=c("TPT to <5/HIV+",
-                                    "TPT to <5/HIV+/TST+",
-                                    "TPT to <15",
-                                    "TPT to all"),
+                           levels=c("TPT for eligible"),
                            ordered = TRUE)
-BMR$`PT regimen` <- factor(BMR$`PT regimen`,levels=c('Fq','Bdq/Dlm'),ordered = TRUE)
+BMR$`PT regimen` <- factor(BMR$`PT regimen`,levels=c('Fq'),ordered = TRUE)
 
 ## === data for FQR figures
 ## NNT vs prop RR that are FQR (by country)
 IVC <- IV[,.(deaths=sum((deaths-deaths0)),inctb=sum((inctb-inctb0)),
              rsatt=sum((rsatt-rsatt0)),rratt=sum((rratt-rratt0)),
              ptc=sum((ptc-ptc0))),
-          by = .(repn,iso3,intervention,`PT regimen`)]
+          by = .(repn,iso3,acat,intervention,`PT regimen`)]
 ## per qty with safety for 0
 ICM1 <- IVC[,.(ptc=mean(ptc/(abs(inctb)+1e-10))),
-            by=.(iso3,intervention,`PT regimen`)]
+            by=.(iso3,acat,intervention,`PT regimen`)]
 ICM2 <- IVC[,.(ptc=mean(ptc/(abs(deaths)+1e-10))),
-            by=.(iso3,intervention,`PT regimen`)]
+            by=.(iso3,acat,intervention,`PT regimen`)]
 
 ## FQR data
 ICM1 <- merge(ICM1,DX,by='iso3',all.x=TRUE)
@@ -312,7 +317,7 @@ IVc0 <- IVc0[,.(deaths0=mean(deaths),cost0=mean(cost),lys0=mean(lys)),
              by = .(iso3,intervention,`PT regimen`)]
 
 CEC <- merge(IVc,IVc0)
-CEC |> filter(if_any(everything(), is.na))
+# CEC |> filter(if_any(everything(), is.na))
 CEC <- merge(CEC,GDP,by='iso3',all.x=TRUE,all.y = FALSE)
 CEC[,cpda:=(cost-cost0)/(lys0-lys+1e-6)]
 
@@ -320,10 +325,14 @@ tmp <- unique(CEC[!is.na(gdp),.(gdp,iso3)])
 lvls <- tmp[order(gdp),iso3]
 tmp[,c('intervention','PT regimen'):=NA]
 
+setdiff(unique(CEC$iso3),lvls)
+setdiff(lvls,unique(CEC$iso3))
+CEC[iso3 %in% setdiff(unique(CEC$iso3),lvls)]
+
+CEC <- CEC[!is.na(gdp)] # temporary fix for NAs
 CEC$iso3 <- factor(CEC$iso3,levels=lvls,ordered = TRUE)
 tmp$iso3 <- factor(tmp$iso3,levels=lvls,ordered = TRUE)
 
-CEC <- CEC[!is.na(gdp)] # temporary fix for NAs
 
 ## =================================
 ## FIGURES
@@ -356,7 +365,9 @@ if(drx==""){ #begin SA exclusion
   
   ## === figure_FQR
   ## checking countries etc
-  tmp <- ICM1[`PT regimen`!='INH' & intervention=='PT to <15']
+  unique(ICM1$intervention)
+  unique(ICM1$`PT regimen`)
+  tmp <- ICM1[`PT regimen`!='INH' & intervention=='TPT for eligible']
   tmp[,lbl:=as.character(iso3)]
   tmp[`PT regimen`!='FQ',lbl:=NA]
   tmp[,region:=g_whoregion]
@@ -369,6 +380,7 @@ if(drx==""){ #begin SA exclusion
   GPd <- ggplot(tmp,
                 aes(prop,ptc,col=region,shape=`PT regimen`)) +
     geom_point() +
+    facet_wrap(~acat,scales='free') +
     scale_x_continuous(label=percent) +
     guides(shape='none')+
     scale_color_colorblind(position='top')+ 
@@ -377,7 +389,7 @@ if(drx==""){ #begin SA exclusion
     expand_limits(y=0) +
     geom_text_repel(aes(label=lbl))+
     theme_classic() + ggpubr::grids()+
-    theme(legend.position = c(0.2,0.8))+
+    theme(legend.position = c(0.82,0.1))+
     guides(colour = guide_legend(nrow = 1))
   ## GPd
 
@@ -390,6 +402,7 @@ if(drx==""){ #begin SA exclusion
     geom_point() +
     scale_x_continuous(label=percent) +
     guides(shape='none')+
+    facet_wrap(~acat,scales='free')+
     scale_color_manual(values=colz1,name='TPT regimen')+
     xlab('Proportion of RR/MDR-TB that is fluoroquinolone-resistant')+
     ylab('TPT courses to prevent one occurrence of tuberculosis')+
@@ -414,22 +427,29 @@ tmp <- unique(CEC[!is.na(gdp),.(gdp,iso3)])
 tmp <- tmp[iso3%in%HBC[g.hbmdr==1,iso3]]
 lvls <- as.character(tmp[order(gdp),iso3])
 
+# setdiff(unique(CECR$iso3),lvls)
+# setdiff(lvls,unique(CECR$iso3))
+# CECR[iso3 %in% setdiff(unique(CECR$iso3),lvls)]
 
 tmp[,c('intervention','PT regimen'):=NA]
 CECR$iso3 <- factor(CECR$iso3,levels=lvls,ordered = TRUE)
 tmp$iso3 <- factor(tmp$iso3,levels=lvls,ordered = TRUE)
+unique(CECR$`PT regimen`)
 CECR$`PT regimen` <- factor(CECR$`PT regimen`,
-                            levels=c('none','Lfx'))
-CECR[,intervention2:=gsub('PT','TPT',intervention)]
-tmp[,intervention2:=gsub('PT','TPT',intervention)]
+                            levels=c('None','Lfx'))
 
-colz <- c('none'="#56B4E9",'Lfx'="#000000")
-shpz <- c("HHCM, no TPT"=1,"TPT to <5/HIV+"=2,
-          "TPT to <5/HIV+/TST+"=3,"TPT to <15"=4,
-          "TPT to all"=5)
-shps <- c("HHCM, no PT"=1,"PT to <5/HIV+"=2,
-          "PT to <5/HIV+/TST+"=3,"PT to <15"=4,
-          "PT to all"=5)
+unique(CECR$intervention)
+unique(tmp$intervention)
+
+CECR[,intervention2:=gsub('no PT','no TPT',intervention)]
+tmp[,intervention2:=gsub('no PT','no TPT',intervention)]
+
+unique(CECR$intervention2)
+unique(tmp$intervention2)
+
+colz <- c('None'="#56B4E9",'Lfx'="#000000")
+shpz <- c("HHCM, no TPT"=1,"TPT for eligible"=2)
+shps <- c("HHCM, no TPT"=1,"TPT for eligible"=2)
 
 xlb <- 'Incremental cost-effectiveness ratio\n(USD per 3%-discounted DALY averted)'
 if(drx!="")
