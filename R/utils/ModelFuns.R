@@ -112,7 +112,11 @@ CFRtxY(c("[0,5)",
          "[45,55)",
          "[55,65)",
          "[65,Inf)"
+<<<<<<< HEAD
 ))
+=======
+         ))
+>>>>>>> main
 
 
 ## == CFR off tx
@@ -184,14 +188,20 @@ load(here("data/LTBIbyage_country.Rdata"))
 ## create effective FOI by country
 LTBIbyage_country[,amid:=2.5+acat*5]
 FOI <- LTBIbyage_country[,.(foi= unlist(
+<<<<<<< HEAD
   lapply(.SD,function(x){-coef(lm(formula = log(1-P) ~ 0+amid ))})
 )),by=iso3]
+=======
+                              lapply(.SD,function(x){-coef(lm(formula = log(1-P) ~ 0+amid ))})
+                            )),by=iso3]
+>>>>>>> main
 FOI <- unique(FOI)
 setkey(FOI,iso3)
 
 ## recode & rekey
 LTBIbyage_country[,ano:=acat]
 LTBIbyage_country[,acat:=fcase(
+<<<<<<< HEAD
   ano==0,"[0,5)",
   ano %in% 1:2, "[5,15)",
   ano %in% 3:4,"[15,25)",
@@ -201,6 +211,17 @@ LTBIbyage_country[,acat:=fcase(
   ano %in% 11:12,"[55,65)",
   default = "[65,Inf)"
 )]
+=======
+                     ano==0,"[0,5)",
+                     ano %in% 1:2, "[5,15)",
+                     ano %in% 3:4,"[15,25)",
+                     ano %in% 5:6,"[25,35)",
+                     ano %in% 7:8,"[35,45)",
+                     ano %in% 9:10,"[45,55)",
+                     ano %in% 11:12,"[55,65)",
+                     default = "[65,Inf)"
+                   )]
+>>>>>>> main
 LTBIbyage_country <- LTBIbyage_country[,.(P=mean(P),P.sd=ssum(P.sd)),by=.(iso3,acat)]
 setkey(LTBIbyage_country,acat,iso3)
 LTBIbyage_country[list(rep("[5,15)",3),rep("ZAF",3))]
@@ -279,6 +300,7 @@ PR2 <- function(age,       #age
 }
 
 acat2agemid <- function(acat) fcase(
+<<<<<<< HEAD
   acat == "[0,5)", 2.5,
   acat == "[5,15)", 10.0,
   acat == "[15,25)", 20.0,
@@ -288,6 +310,17 @@ acat2agemid <- function(acat) fcase(
   acat == "[55,65)", 60.0,
   acat == "[65,Inf)", 70.0
 )
+=======
+                                acat == "[0,5)", 2.5,
+                                acat == "[5,15)", 10.0,
+                                acat == "[15,25)", 20.0,
+                                acat == "[25,35)", 30.0,
+                                acat == "[35,45)", 40.0,
+                                acat == "[45,55)", 50.0,
+                                acat == "[55,65)", 60.0,
+                                acat == "[65,Inf)", 70.0
+                              )
+>>>>>>> main
 
 acat2agemid(rep("[0,5)",10))
 

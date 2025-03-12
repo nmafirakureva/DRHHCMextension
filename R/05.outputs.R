@@ -170,20 +170,25 @@ KK <- KK[,.(cost=mean(cost),costacf=mean(costacf),
 KK[`PT regimen`=='FQ',`PT regimen`:='Lfx']
 KK[,`PT regimen`:=str_to_title(`PT regimen`)]
 KK[`PT regimen`=='None',`PT regimen`:='none']
-
+KK[iso3=='ZWE']
 
 setnames(KK,old=c('cost','costacf','costtpt','costatt'),
          new=c('total','case-finding','TPT-related','ATT-related'))
 
 KKR <- KK[iso3 %in% HBC[g.hbmdr==1,iso3]]
 KKR[,total:=NULL]
+<<<<<<< HEAD
 KKR <- melt(KKR,id=c('iso3','intervention','PT regimen'))
+=======
+KKR <- melt(KKR,id=c('iso3','acat','intervention','PT regimen'))
+>>>>>>> main
 unique(KKR$intervention)
 # [1] "HHCM, no PT"      "TPT for eligible"
 KKR$intervention <- factor(KKR$intervention,
                            levels=c("HHCM, no PT",
                                     "TPT for eligible"),
                            ordered = TRUE)
+KKR[iso3=='ZWE']
 
 ## === rename FQR
 DX <- FRF[,.(prop=mean(fqr)),by=iso3]
@@ -192,9 +197,15 @@ DX <- FRF[,.(prop=mean(fqr)),by=iso3]
 
 unique(IV$acat)
 IV[,acat:= factor(acat, 
+<<<<<<< HEAD
                   levels = c("[0,5)", "[5,15)", "[15,25)", "[25,35)", 
                              "[35,45)", "[45,55)", "[55,65)", "[65,Inf)"),
                   ordered = TRUE)]
+=======
+                   levels = c("[0,5)", "[5,15)", "[15,25)", "[25,35)", 
+                              "[35,45)", "[45,55)", "[55,65)", "[65,Inf)"),
+                   ordered = TRUE)]
+>>>>>>> main
 
 IVD <- IV[,.(deaths=sum((deaths-deaths0)),
              incdeaths=sum((incdeaths-incdeaths0)),
@@ -206,6 +217,7 @@ IVD <- IV[,.(deaths=sum((deaths-deaths0)),
 
 
 midi <- IVD[,.(rsatt=mean(rsatt/abs(inctb)),
+<<<<<<< HEAD
                rratt=mean(rratt/abs(inctb)),
                ptc=mean(ptc/abs(inctb)),
                hhc=mean(hhc/abs(inctb))),
@@ -216,6 +228,18 @@ midd <- IVD[,.(rsatt=mean(rsatt/abs(deaths)),
                ptc=mean(ptc/abs(deaths)),
                hhc=mean(hhc/abs(deaths))),
             by=.(acat,intervention,`PT regimen`)]
+=======
+              rratt=mean(rratt/abs(inctb)),
+              ptc=mean(ptc/abs(inctb)),
+              hhc=mean(hhc/abs(inctb))),
+           by=.(acat,intervention,`PT regimen`)]
+
+midd <- IVD[,.(rsatt=mean(rsatt/abs(deaths)),
+              rratt=mean(rratt/abs(deaths)),
+              ptc=mean(ptc/abs(deaths)),
+              hhc=mean(hhc/abs(deaths))),
+           by=.(acat,intervention,`PT regimen`)]
+>>>>>>> main
 
 midi[,quantity:='per TB case averted']
 midd[,quantity:='per TB death averted']
@@ -227,7 +251,11 @@ BM <- melt(B,id=c('acat', 'intervention','PT regimen','quantity'))
 
 
 BMR <- BM[variable %in% c('ptc','hhc') &
+<<<<<<< HEAD
             quantity %in% c('per TB case averted','per TB death averted')]
+=======
+          quantity %in% c('per TB case averted','per TB death averted')]
+>>>>>>> main
 # BMR[grep('BDQ',`PT regimen`),`PT regimen`:='Bdq/Dlm']
 BMR[grep('FQ',`PT regimen`),`PT regimen`:='Fq']
 BMR[grepl('death',quantity),quantity:='Death']
@@ -245,8 +273,13 @@ BMR <- BMR[!grepl("HHCM", intervention)]    #NOTE this is to drop the no PT
 BMR[,intervention2:=intervention]
 BMR[quantity=='Incident TB',quantity:='Incident tuberculosis']
 BMR$intervention2 <- factor(BMR$intervention2,
+<<<<<<< HEAD
                             levels=c("TPT for eligible"),
                             ordered = TRUE)
+=======
+                           levels=c("TPT for eligible"),
+                           ordered = TRUE)
+>>>>>>> main
 BMR$`PT regimen` <- factor(BMR$`PT regimen`,levels=c('Fq'),ordered = TRUE)
 
 ## === data for FQR figures
@@ -324,10 +357,14 @@ tmp <- unique(CEC[!is.na(gdp),.(gdp,iso3)])
 lvls <- tmp[order(gdp),iso3]
 tmp[,c('intervention','PT regimen'):=NA]
 
+setdiff(unique(CEC$iso3),lvls)
+setdiff(lvls,unique(CEC$iso3))
+CEC[iso3 %in% setdiff(unique(CEC$iso3),lvls)]
+
+CEC <- CEC[!is.na(gdp)] # temporary fix for NAs
 CEC$iso3 <- factor(CEC$iso3,levels=lvls,ordered = TRUE)
 tmp$iso3 <- factor(tmp$iso3,levels=lvls,ordered = TRUE)
 
-CEC <- CEC[!is.na(gdp)] # temporary fix for NAs
 
 ## =================================
 ## FIGURES
@@ -422,6 +459,9 @@ tmp <- unique(CEC[!is.na(gdp),.(gdp,iso3)])
 tmp <- tmp[iso3%in%HBC[g.hbmdr==1,iso3]]
 lvls <- as.character(tmp[order(gdp),iso3])
 
+# setdiff(unique(CECR$iso3),lvls)
+# setdiff(lvls,unique(CECR$iso3))
+# CECR[iso3 %in% setdiff(unique(CECR$iso3),lvls)]
 
 tmp[,c('intervention','PT regimen'):=NA]
 CECR$iso3 <- factor(CECR$iso3,levels=lvls,ordered = TRUE)
@@ -441,7 +481,11 @@ unique(tmp$intervention2)
 
 colz <- c('None'="#56B4E9",'Lfx'="#000000")
 shpz <- c("HHCM, no TPT"=1,"TPT for eligible"=2)
+<<<<<<< HEAD
 shps <- c("HHCM, no PT"=1,"TPT for eligible"=2)
+=======
+shps <- c("HHCM, no TPT"=1,"TPT for eligible"=2)
+>>>>>>> main
 
 xlb <- 'Incremental cost-effectiveness ratio\n(USD per 3%-discounted DALY averted)'
 if(drx!="")
