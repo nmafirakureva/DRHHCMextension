@@ -225,7 +225,9 @@ LTBIbyage_country[,acat:=fcase(
 LTBIbyage_country <- LTBIbyage_country[,.(P=mean(P),P.sd=ssum(P.sd)),by=.(iso3,acat)]
 setkey(LTBIbyage_country,acat,iso3)
 LTBIbyage_country[list(rep("[5,15)",3),rep("ZAF",3))]
+
 # setdiff(PSA[,unique(iso3)],LTBIbyage_country[,unique(iso3)]) #OK
+
 
 
 ## NB this is LTBI given not active: it is taken to be max(0,LTBI-coprev)
