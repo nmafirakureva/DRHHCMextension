@@ -520,6 +520,41 @@ tb_exp |>
   select(iso3, country, exp_lab, exp_staff, exp_prog, exp_orsrvy, exp_patsup, 
          tx_dstb, tx_mdr, tx_xdr,
          exp_mdrmgt, exp_cpp_dstb, exp_cpp_mdr, exp_cpp_xdr, exp_cpp_tpt)
+
+# these look extremely high
+resources_complete %>%
+  select(country, iso3, g_whoregion, 
+         cpp_dstb, cpp_mdr, cpp_xdr, cpp_tpt) %>%
+  pivot_longer(cols = c(cpp_dstb, cpp_mdr, cpp_xdr, cpp_tpt),
+               names_to = "drug_type", values_to = "cost") %>%
+  filter(cost > 20000) 
+
+names(tb_exp)
+tb_exp |> 
+  filter(country=='Marshall Islands') |> 
+  select(iso3, country, exp_lab, exp_staff, exp_prog, exp_orsrvy, exp_patsup, 
+         tx_dstb, tx_mdr, tx_xdr,
+         exp_mdrmgt, exp_cpp_dstb, exp_cpp_mdr, exp_cpp_xdr, exp_cpp_tpt)
+
+# Define the threshold for extreme values (e.g., 20000)
+extreme_threshold <- 20000
+
+# First replace extreme values with NA, then replace NAs with regional mean
+resources_complete <- resources_complete %>% 
+  mutate(across(c(cpp_dstb, cpp_mdr, cpp_xdr, cpp_tpt), 
+                ~ifelse(.x > extreme_threshold, NA, .x))) %>%
+  group_by(g_whoregion) %>%
+  mutate(across(c(cpp_dstb, cpp_mdr, cpp_xdr, cpp_tpt), 
+                ~ifelse(is.na(.x), mean(.x, na.rm = TRUE), .x))) %>%
+  ungroup()
+
+# check
+resources_complete %>%
+  select(country, iso3, g_whoregion, 
+         cpp_dstb, cpp_mdr, cpp_xdr, cpp_tpt) %>%
+  pivot_longer(cols = c(cpp_dstb, cpp_mdr, cpp_xdr, cpp_tpt),
+               names_to = "drug_type", values_to = "cost") %>%
+  filter(cost > 20000) 
                        
 # NTP programme costs
 
