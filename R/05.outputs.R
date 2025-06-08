@@ -109,6 +109,9 @@ cat("==== DATA preparation =======\n")
 source(here('R/utils/makeLYs.R'))
 ## NOTE discount rate sensitivity analses set here!
 drv <- 3; drx <- ifelse(drv==1,'1',ifelse(drv==5,'5',''))
+cat("....(discount =", drv, "!) \n")
+cat("....(drx =", drx, "!) \n")
+
 LY <- LYD[dr==drv] #choosing discount rate
 LY <- melt(LY[,.(iso3,`[0,5)`=u5,`[5,15)`=o5,`[15,25)`=o1524,
                  `[25,35)`=o2534,`[35,45)`= o3544,`[45,55)`=o4554,
@@ -161,7 +164,7 @@ AE <- AE[,.(ae=sum(ae),sae=sum(sae)),by=.(acat,g_whoregion,repn)]
 AE <- AE[,.(`Adverse Events`=seehere(ae),`Serious Adverse Events`=seehere(sae)),
          by=.(`WHO region`=g_whoregion,`Age cateogory (years)`=acat)]
 if(drx==""){
-  fwrite(AE,file=here('outdata/AEests.csv'))
+  fwrite(AE,file=gh('outdata/AEests_{ACAT}.csv'))
 }
 
 
@@ -355,7 +358,7 @@ if(drx==""){ #begin SA exclusion
 
   ## also save data
   fwrite(BMR[,.(intervention,`PT regimen`,quantity,variable,value)],
-         file=here('outdata/etable_NN.csv'))
+         file=gh('outdata/etable_NN_{ACAT}.csv'))
 
   ## === figure_NN
   GP <- ggplot(BMR,aes(intervention2,value,fill=`PT regimen`)) +

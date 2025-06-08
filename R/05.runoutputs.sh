@@ -18,5 +18,5 @@ for param in "${params[@]}"; do
     R --slave --vanilla --args "$param" < 05.outputs.R
 done
 
-
+# R --slave --vanilla --args "[5,15)" < 05.outputs.R
 
