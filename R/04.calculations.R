@@ -38,7 +38,7 @@ WBIL <- fread(here("data/WBIL.csv"))
 ## WBIL <- fread(here("data/WBIL_N.csv")) # updated WB income level TODO get off Nyasha
 ## names(WBIL) <- c("country", "iso3", "region", "income", "category")
 ## WBIL <- WBIL[, .(iso3, region, income)]
-## fwrite(WBIL, here("outdata/WBIL.csv"))
+## fwrite(WBIL, here("data/WBIL.csv"))
 WBIL[, hinc := FALSE]
 WBIL[grepl("High", income), hinc := TRUE]
 WBIL[, table(hinc, income)] # check

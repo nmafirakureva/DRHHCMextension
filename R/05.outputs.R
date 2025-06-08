@@ -14,6 +14,10 @@ if (shell) {
 }
 cat("*** (using acat =", ACAT, ") ***\n")
 
+## plotting flag
+plt <- FALSE
+cat("*** (plot flag set to =", plt, "!) ***\n")
+
 ## =================================
 ## PACKAGES
 ## =================================
@@ -119,8 +123,11 @@ load(here('data/GDP.Rdata'))
 WK <- fread(here('data/TB_notifications_2020-10-15.csv'))
 WK <- unique(WK[,.(iso3,g_whoregion,country)])  #key!
 setkey(WK,iso3)
-load(here('data/HBC.Rdata'))          #HBC lists
+load(here('data/HBC.Rdata'))          #HBC lists NOTE copied in
 WB <- fread(here('data/WBIL.csv'))    #income
+
+## NOTE creating from object in GDP.Rdata
+GDP <- gdp[,.(iso3=`Country Code`,gdp=`2023`)]
 
 ## parameters for AE outdata only
 PZ <- HEdtree::parse.parmtable(data = read.csv(here('data/DRHHCMparms.csv'))) #build parameter object no test
@@ -345,11 +352,11 @@ cat("==== doing FIGURES =======\n")
 colz1 <- c('Fq'="#000000")
 
 if(drx==""){ #begin SA exclusion
-  
+
   ## also save data
   fwrite(BMR[,.(intervention,`PT regimen`,quantity,variable,value)],
          file=here('outdata/etable_NN.csv'))
-  
+
   ## === figure_NN
   GP <- ggplot(BMR,aes(intervention2,value,fill=`PT regimen`)) +
     geom_bar(stat='identity',position='dodge') +
@@ -359,12 +366,11 @@ if(drx==""){ #begin SA exclusion
     ylab('Additional resource (row) per quantity averted (column)') +
     pnlth
   ## GP
-  
-  ggsave(GP,file=here('outdata/figure_NN.eps'),w=6,h=7)
-  ggsave(GP,file=here('outdata/figure_NN.png'),w=6,h=7)
-  
-  
-  
+  if(plt){
+    ggsave(GP,file=here('outdata/figure_NN.eps'),w=6,h=7)
+    ggsave(GP,file=here('outdata/figure_NN.png'),w=6,h=7)
+  }
+
   ## === figure_FQR
   ## checking countries etc
   unique(ICM1$intervention)
@@ -377,7 +383,7 @@ if(drx==""){ #begin SA exclusion
   tmp <- tmp[hic!=TRUE] #strip out high income countries
   tmp <- tmp[ptc>0]     #the zeros are pacific islands with 0 across the board
   tmp[`PT regimen`!='FQ',`PT regimen`:='Bdq/Dlm']
-  
+
   ## face validity checks
   GPd <- ggplot(tmp,
                 aes(prop,ptc,col=region,shape=`PT regimen`)) +
@@ -394,9 +400,9 @@ if(drx==""){ #begin SA exclusion
     theme(legend.position = c(0.82,0.1))+
     guides(colour = guide_legend(nrow = 1))
   ## GPd
-  
-  ggsave(GPd,file=here('outdata/figure.labelled.FQRscatter.pdf'),w=18,h=15)
-  
+  if(plt)
+    ggsave(GPd,file=here('outdata/figure.labelled.FQRscatter.pdf'),w=18,h=15)
+
   ## -- panel a
   ## plot
   GPa <- ggplot(tmp,
@@ -413,10 +419,11 @@ if(drx==""){ #begin SA exclusion
     ggpubr::stat_cor(show.legend = FALSE)+
     theme_classic() + ggpubr::grids()
   ## GPa
-  
-  ggsave(GPa,file=here('outdata/figure_FQR.eps'),w=6,h=5)
-  ggsave(GPa,file=here('outdata/figure_FQR.png'),w=6,h=5)
-  
+
+  if(plt){
+    ggsave(GPa,file=here('outdata/figure_FQR.eps'),w=6,h=5)
+    ggsave(GPa,file=here('outdata/figure_FQR.png'),w=6,h=5)
+  }
 } #end SA exclusion
 
 ## === figure_CE
@@ -483,7 +490,8 @@ GP
 
 ## NOTE seems to want to be run interactively?
 ## ggsave(GP,file=gh('outdata/figure_iCE{drx}.eps'),w=10,h=10)
-ggsave(GP,file=gh('outdata/figure_iCE_{ACAT}{drx}.jpg'),w=10,h=10)
+if(plt)
+  ggsave(GP,file=gh('outdata/figure_iCE_{ACAT}{drx}.jpg'),w=10,h=10)
 
 
 
@@ -525,10 +533,11 @@ GP <- ggplot(CECR,
 ## GP
 
 ## NOTE seems to want to be run interactively?
-ggsave(GP,file=gh('outdata/figure_nCE_{ACAT}{drx}.pdf'),w=10,h=10)
-ggsave(GP,file=gh('outdata/figure_nCE_{ACAT}{drx}.eps'),w=10,h=10)
-ggsave(GP,file=gh('outdata/figure_nCE_{ACAT}{drx}.jpg'),w=10,h=10)
-
+if(plt){
+  ggsave(GP,file=gh('outdata/figure_nCE_{ACAT}{drx}.pdf'),w=10,h=10)
+  ggsave(GP,file=gh('outdata/figure_nCE_{ACAT}{drx}.eps'),w=10,h=10)
+  ggsave(GP,file=gh('outdata/figure_nCE_{ACAT}{drx}.jpg'),w=10,h=10)
+}
 
 ## --- supplementary figure CEACs
 GP <- ggplot(CEAC,aes(threshold,prob,col=`PT regimen`,lty=intervention))+
@@ -541,7 +550,8 @@ GP <- ggplot(CEAC,aes(threshold,prob,col=`PT regimen`,lty=intervention))+
   ylab('Probability cost-effective')
 ## GP
 
-ggsave(GP,file=gh('outdata/Sfigure_CEAC_{ACAT}{drx}.png'),w=12,h=12)
+if(plt)
+  ggsave(GP,file=gh('outdata/Sfigure_CEAC_{ACAT}{drx}.png'),w=12,h=12)
 
 
 ## --- supplementary version with all countries
@@ -575,7 +585,8 @@ GP <- ggplot(CEC[cpda>0 & iso3 %in% unique(tmp$iso3)],
   theme_classic()+ggpubr::grids()+
   theme(legend.position=c(0.8,0.2))
 
-ggsave(GP,file=gh('outdata/Sfigure_CE_{ACAT}{drx}.png'),w=20,h=25)
+if(plt)
+  ggsave(GP,file=gh('outdata/Sfigure_CE_{ACAT}{drx}.png'),w=20,h=25)
 
 
 ## --- (really table) ---
@@ -590,7 +601,6 @@ if(drx=="")
 
 if(drx==""){ #begin SA exclusion
   ## --- supplementary figure on cost breakdown
-  
   GP <- ggplot(KKR[`PT regimen` %in% c('Lfx','none')],
                aes(intervention,value,fill=`variable`))+
     geom_bar(stat='identity')+
@@ -602,10 +612,10 @@ if(drx==""){ #begin SA exclusion
           axis.text.x =element_text(angle = 45, hjust=1)
     )
   ## GP
-  
-  ggsave(GP,file=gh('outdata/Sfigure_costs_{ACAT}.png'),w=25,h=15)
-  
-  
+
+  if(plt)
+    ggsave(GP,file=gh('outdata/Sfigure_costs_{ACAT}.png'),w=25,h=15)
+
   ## --- understanding odd cost countries
   unique(KK$intervention)
   oddcs <- c('RUS','KAZ','PER','BLR')
@@ -618,7 +628,7 @@ if(drx==""){ #begin SA exclusion
   tmp[,odd:=ifelse(iso3 %in% oddcs,TRUE,FALSE)]
   tmp <- merge(tmp,DX,by='iso3',all.x=TRUE,all.y=FALSE)
   tmp[,cl:=ifelse(odd,'red','black')]
-  
+
   GP <- ggplot(tmp,
                aes(prop,attfrac,
                    col=I(cl),label=iso3))+
@@ -630,9 +640,10 @@ if(drx==""){ #begin SA exclusion
     ylab('Proportion of costs that are ATT-related')+
     theme_classic() + ggpubr::grids()
   ## GP
-  
-  ggsave(GP,file=gh('outdata/Sfigure_cost_explore_{ACAT}.png'),w=10,h=10)
-  
+
+  if(plt)
+    ggsave(GP,file=gh('outdata/Sfigure_cost_explore_{ACAT}.png'),w=10,h=10)
+
   ## look at unit costs
   C0 <- fread(here('outdata/country_unit_costs.csv'))
   CM <- C0[,.(cost.m=mean(cost.m),cost.me=median(cost.m)),by=unit_cost]
@@ -641,7 +652,7 @@ if(drx==""){ #begin SA exclusion
   CM <- merge(CM,Codd,by='unit_cost')
   names(CM)[2:3] <- c('mean','median')
   fwrite(CM,file=here('outdata/tmp_uc.csv'))
-  
+
 } #end SA exclusion
 
 cat("==== FIGURES done =======\n")
@@ -798,7 +809,7 @@ outcomes <- dcast(out,rtype  + variable ~
                     intervention + `PT regimen`)
 outcomes$acat <- ACAT
 ## reorder cols
-names(outcomes) 
+names(outcomes)
 resnames <- c("acat", "rtype","variable","No HHCM_None","HHCM, no PT_None",
               "TPT for eligible_Lfx"
 )
@@ -1043,7 +1054,8 @@ ggplot(tmp,
         strip.background = element_blank(),
         strip.placement = "outside")
 
-ggsave(gh('outdata/upload/Figure_{ACAT}.png'),w=15,h=5)
+if(plt)
+  ggsave(gh('outdata/upload/Figure_{ACAT}.png'),w=15,h=5)
 
 
 
@@ -1061,7 +1073,8 @@ ggplot(tmp,
         strip.background = element_blank(),
         strip.placement = "outside")
 
-ggsave(gh('outdata/upload/FigureU_{ACAT}.png'),w=5,h=12)
+if(plt)
+  ggsave(gh('outdata/upload/FigureU_{ACAT}.png'),w=5,h=12)
 
 ggplot(tmp,
        aes(x=intervention,y=value,fill=variable))+
@@ -1078,10 +1091,11 @@ ggplot(tmp,
         strip.background = element_blank(),
         strip.placement = "outside")
 
-ggsave(gh('outdata/upload/FigureB_{ACAT}.png'),w=15,h=5)
-ggsave(gh("outdata/upload/FigureB_{ACAT}.pdf"), w = 15, h = 5)
-ggsave(gh("outdata/upload/FigureB_{ACAT}.eps"), w = 15, h = 5)
-
+if(plt){
+  ggsave(gh('outdata/upload/FigureB_{ACAT}.png'),w=15,h=5)
+  ggsave(gh("outdata/upload/FigureB_{ACAT}.pdf"), w = 15, h = 5)
+  ggsave(gh("outdata/upload/FigureB_{ACAT}.eps"), w = 15, h = 5)
+}
 
 
 ## ---- appendix figure comparing with old results
