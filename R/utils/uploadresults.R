@@ -12,8 +12,8 @@ library(googlesheets4)
 ## are we doing a sensitivity analysis including pulmonary fraction
 (pulmsa <- (scan(here('indata/pulmonary.sensitivity.analysis.txt'))>0))
 
-## setup - only accessible to those with access to this sheet NOTE OLD TODO
-yourl <- "https://docs.google.com/spreadsheets/d/1leFkszUMRhR7i2iLgEWbnO1bbHlCq1mE8ikYYMaVG24/edit#gid=0"
+## setup - only accessible to those with access to this sheet NOTE new
+yourl <- "https://docs.google.com/spreadsheets/d/1AOg-uOBm8qFFVsn3hkyc4I9gwdOeIgmuNIE9eEgTuc4/edit?gid=0#gid=0"
 shid <- as.character(as_sheets_id(yourl))
 
 ## utility function
