@@ -122,7 +122,8 @@ LY <- LY[,.(iso3,acat=variable,lys=value)] #rename
 ## load all results
 # load(here('data/IV.Rdata'))
 load(here('data/FRF.Rdata'))
-load(here('data/GDP.Rdata'))
+## load(here('data/GDP.Rdata'))
+load(here('data/gdp.Rdata'))
 WK <- fread(here('data/TB_notifications_2020-10-15.csv'))
 WK <- unique(WK[,.(iso3,g_whoregion,country)])  #key!
 setkey(WK,iso3)
@@ -1058,7 +1059,7 @@ ggplot(tmp,
         strip.placement = "outside")
 
 if(plt)
-  ggsave(gh('outdata/upload/Figure_{ACAT}.png'),w=15,h=5)
+  ggsave(gh('outdata/Figure_{ACAT}.png'),w=15,h=5)
 
 
 
@@ -1077,7 +1078,7 @@ ggplot(tmp,
         strip.placement = "outside")
 
 if(plt)
-  ggsave(gh('outdata/upload/FigureU_{ACAT}.png'),w=5,h=12)
+  ggsave(gh('outdata/FigureU_{ACAT}.png'),w=5,h=12)
 
 ggplot(tmp,
        aes(x=intervention,y=value,fill=variable))+
@@ -1095,9 +1096,9 @@ ggplot(tmp,
         strip.placement = "outside")
 
 if(plt){
-  ggsave(gh('outdata/upload/FigureB_{ACAT}.png'),w=15,h=5)
-  ggsave(gh("outdata/upload/FigureB_{ACAT}.pdf"), w = 15, h = 5)
-  ggsave(gh("outdata/upload/FigureB_{ACAT}.eps"), w = 15, h = 5)
+  ggsave(gh('outdata/FigureB_{ACAT}.png'),w=15,h=5)
+  ggsave(gh("outdata/FigureB_{ACAT}.pdf"), w = 15, h = 5)
+  ggsave(gh("outdata/FigureB_{ACAT}.eps"), w = 15, h = 5)
 }
 
 
@@ -1174,7 +1175,7 @@ if(plt){
 #         strip.placement = "outside")
 # 
 # 
-# ggsave(GP,file=gh('outdata/upload/FigureC_{ACAT}.png'),w=15,h=11)
+# ggsave(GP,file=gh('outdata/FigureC_{ACAT}.png'),w=15,h=11)
 
 
 
@@ -1201,6 +1202,6 @@ ALL[,rtype:=NULL]
 ALL[2:5,`No HHCM_None`:='0']
 ALL[,variable:=gsub('D','',variable)]
 
-fwrite(ALL,file=gh('outdata/upload/AppendixTable_{ACAT}.csv'))
+fwrite(ALL,file=gh('outdata/AppendixTable_{ACAT}.csv'))
 
 

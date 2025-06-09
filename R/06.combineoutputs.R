@@ -27,12 +27,64 @@ agz <- c(
 )
 
 ## read in
-tabzHE <- list()
+F3_ICERdata <- table_resources <- table_outcomes <- AEests <- etable_NN <- tabzHE <- list()
 for(ag in agz){
   tmp <- fread(gh("outdata/table_HE_{ag}.csv"))
   tabzHE[[ag]] <- tmp
+  tmp <- fread(gh("outdata/etable_NN_{ag}.csv"))
+  tmp[,acat:=ag]
+  etable_NN[[ag]] <- tmp
+  tmp <- fread(gh("outdata/AEests_{ag}.csv"))
+  AEests[[ag]] <- tmp
+  tmp <- fread(gh("outdata/table_outcomes_{ag}.csv"))
+  table_outcomes[[ag]] <- tmp
+  tmp <- fread(gh("outdata/table_resources_{ag}.csv"))
+  table_resources[[ag]] <- tmp
+  tmp <- fread(gh("outdata/F3_ICERdata_{ag}.csv"))
+  F3_ICERdata[[ag]] <- tmp
 }
 tabzHE <- rbindlist(tabzHE)
+etable_NN <- rbindlist(etable_NN)
+
+AEests <- rbindlist(AEests)
+table_outcomes <- rbindlist(table_outcomes)
+table_resources <- rbindlist(table_resources)
+F3_ICERdata <- rbindlist(F3_ICERdata)
+
+tabzHE$acat <- factor(tabzHE$acat,levels=agz,ordered = TRUE)
+etable_NN$acat <- factor(etable_NN$acat,levels=agz,ordered = TRUE)
+names(AEests)[2] <- "acat"
+AEests$acat <- factor(AEests$acat,levels=agz,ordered = TRUE)
+table_outcomes$acat <- factor(table_outcomes$acat,levels=agz,ordered = TRUE)
+table_resources$acat <- factor(table_resources$acat,levels=agz,ordered = TRUE)
+F3_ICERdata$acat <- factor(F3_ICERdata$acat,levels=agz,ordered = TRUE)
+
+
+## NNT: save
+ggplot(etable_NN,aes(acat,value,fill=quantity))+
+  facet_wrap(~variable)+
+  geom_bar(stat="identity",position="dodge")+
+  xlab("Age")+ylab("NNT")+
+  theme_linedraw()+
+  theme(legend.title=element_blank(),legend.position="top")
+
+ggsave(file=gh('outdata/upload/age_NNT.png'),w=10,h=5)
+
+## --- tables
+## outcomes: save
+TO <- table_outcomes[rtype=="incremental",.(acat,variable,TPT=`TPT for eligible_Lfx`)]
+TO <- dcast(TO,acat~variable,value.var="TPT")
+TO <- TO[,.(acat,inctb,rsinctb,rrinctb,incdeaths,prevdeaths)]
+fwrite(TO,file=gh('outdata/upload/age_inc_outcomes.csv'))
+
+## resources: save
+TR <- table_resources[rtype=="incremental",.(acat,variable,ACF=`HHCM, no PT_None`,
+                                             TPT=`TPT for eligible_Lfx`)]
+TR <- dcast(TR,acat~variable,value.var="TPT")
+fwrite(TR,file=gh('outdata/upload/age_inc_resources.csv'))
+
+
+## TODO save anything from HE?
 
 ## reformat
 tabzHE[,c("none","ACF","TPT"):=.(getmidz(`None`),getmidz(`HHCM, no PT_None`),getmidz(`TPT for eligible_Lfx`))]
@@ -46,8 +98,32 @@ ggplot(them,aes(acat,value,col=variable,group=paste(qty,variable)))+
   facet_grid(qty~.,scales = 'free_y')
 
 ## ICERS
-ggplot(them[qty=="ICER"],aes(acat,value,col=variable,group=variable))+
-  geom_line()
+ggplot(them[qty=="ICER"],aes(acat,value,fill=variable,group=variable))+
+  geom_bar(stat="identity",position="dodge")
+
+## TODO why is ICER lower for TPT than ICER?
+
+## costs: save
+ggplot(them[qty=="cost"],aes(acat,value,fill=variable,group=variable))+
+  geom_bar(stat="identity",position="dodge")+
+  xlab("Age")+ylab("Costs")+
+  theme_classic()+
+  theme(legend.title=element_blank(),legend.position="top")+
+  ggpubr::grids()
+
+ggsave(file=gh('outdata/upload/age_costs.png'),w=7,h=5)
+
+## deaths: save
+ggplot(them[qty=="deaths"],aes(acat,value,fill=variable,group=variable))+
+  geom_bar(stat="identity",position="dodge")+
+  xlab("Age")+ylab("Deaths")+
+  theme_classic()+
+  theme(legend.title=element_blank(),legend.position="top")+
+  ggpubr::grids()
+
+
+ggsave(file=gh('outdata/upload/age_deaths.png'),w=7,h=5)
+
 
 ## cumulators
 tmp <- them[qty=="Dcost"]
@@ -87,4 +163,31 @@ ggplot(tmp,aes(-Ddeaths_TPT+Ddeaths_ACF,Dcost_TPT-Dcost_ACF,label=acat))+
   expand_limits(x=c(0,NA),y=c(0,NA))+
   theme_classic()+ggpubr::grids()
 
+
+tmp <- dcast(them[variable!='none'&qty %in% c('Dcost','Dlys')],acat~qty+variable,value.var = 'value')
+
+
+## global CE
+ggplot(tmp,aes(Dlys_TPT-Dlys_ACF,Dcost_TPT-Dcost_ACF,label=acat))+
+  geom_point()+
+  geom_text_repel()+
+  expand_limits(x=c(0,NA),y=c(0,NA))+
+  theme_classic()+ggpubr::grids()+
+  xlab("DALYs averted")+ylab("Cost")
+
+ggsave(file=gh('outdata/upload/age_CE_global.png'),w=7,h=5)
+
+
 ## TODO 30 HBC version of this?
+## TODO more on ICERs
+
+
+## CHECK
+tmp <- dcast(them[variable!='none'&qty %in% c('Ddeaths','Dlys')],acat~qty+variable,value.var = 'value')
+tmp[,rat_ACF:=-Dlys_ACF/Ddeaths_ACF]
+tmp[,rat_TPT:=-Dlys_ACF/Ddeaths_TPT]
+tmp <- melt(tmp[,.(acat,rat_ACF,rat_TPT)],id="acat")
+
+ggplot(tmp,aes(acat,value,fill=variable,group=variable))+
+  geom_bar(stat="identity",position="dodge")
+## broadly as expected; but why does TPT one go up before coming down? TODO
