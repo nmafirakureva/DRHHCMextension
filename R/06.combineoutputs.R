@@ -4,6 +4,7 @@ library(here)
 library(data.table)
 library(ggplot2)
 library(glue)
+library(ggrepel)
 
 gh <- function(x) glue(here(x))
 
@@ -59,3 +60,31 @@ tmp <- them[qty=="Ddeaths"]
 tmp[,cc:=cumsum(value),by=variable]
 ggplot(tmp,aes(acat,cc,col=variable,group=variable))+
   geom_line()+ggtitle("Deaths")
+
+
+
+## ------- CEA plane
+
+## this has comparison: do nothing
+tmp <- dcast(them[qty %in% c('Dcost','Ddeaths')],acat+variable~qty,value.var = 'value')
+tmp <- tmp[variable!='none']
+tmp$variable <- factor(tmp$variable,ordered=FALSE)
+
+
+
+ggplot(tmp,aes(-Ddeaths,Dcost,label=acat,col=variable,shape=variable))+
+  geom_point()+
+  geom_text_repel()+
+  expand_limits(x=c(0,NA),y=c(0,NA))+
+  theme_classic()+ggpubr::grids()
+
+## this has comparison: TPT vs ACF only
+tmp <- dcast(them[variable!='none'&qty %in% c('Dcost','Ddeaths')],acat~qty+variable,value.var = 'value')
+
+ggplot(tmp,aes(-Ddeaths_TPT+Ddeaths_ACF,Dcost_TPT-Dcost_ACF,label=acat))+
+  geom_point()+
+  geom_text_repel()+
+  expand_limits(x=c(0,NA),y=c(0,NA))+
+  theme_classic()+ggpubr::grids()
+
+## TODO 30 HBC version of this?

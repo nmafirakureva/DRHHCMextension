@@ -237,7 +237,7 @@ ltbi.prev <- function(acat,coprev,hinco=TRUE, iso = "ZAF"){
     ## baseline
     tmp[sel] <- rnorm(sum(sel),mean=LTBI$P[sel],sd=LTBI$P.sd[sel])
     tmp[sel] <- pmax(0,pmin(tmp[sel],1)) #safety
-    ## additional exposure in HH
+    ## additional exposure in HH: B in appendix
     tmp[sel] <- tmp[sel] + (1-tmp[sel]) * (1-tmp0[sel])
   }
   tmp
@@ -316,8 +316,8 @@ progprob <- function(acat,iso,hiv=0,art=0,hinco=FALSE){
     pH <- tmp0[sel]
     a <- acat2agemid(acat[sel])
     prop.recent <- PR2(a,foi,pH)
-    prog.fast <- 5e-2 #TODO random + think horizon include as new parameter
-    ans[sel] <- prog.fast * prop.recent
+    prog15plus <- PZ$prog15plus$r(sum(sel))
+    ans[sel] <- prog15plus * prop.recent
   }
   ## HIV influence: TODO may need adaptation for older ages
   if(any(hiv>0)){ #treat as IRR for escape
