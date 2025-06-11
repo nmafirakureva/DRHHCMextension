@@ -5,6 +5,7 @@ library(data.table)
 library(ggplot2)
 library(glue)
 library(ggrepel)
+library(scales)
 
 gh <- function(x) glue(here(x))
 
@@ -14,6 +15,9 @@ getmidz <- function(x){
   x <- gsub("\\s+","",x)
   as.numeric(x)
 }
+
+
+load(here("data/HBC.Rdata"))
 
 agz <- c(
   "[0,5)",
@@ -28,6 +32,7 @@ agz <- c(
 
 ## read in
 F3_ICERdata <- table_resources <- table_outcomes <- AEests <- etable_NN <- tabzHE <- list()
+HED <- list()
 for(ag in agz){
   tmp <- fread(gh("outdata/table_HE_{ag}.csv"))
   tabzHE[[ag]] <- tmp
@@ -42,6 +47,8 @@ for(ag in agz){
   table_resources[[ag]] <- tmp
   tmp <- fread(gh("outdata/F3_ICERdata_{ag}.csv"))
   F3_ICERdata[[ag]] <- tmp
+  load(gh("outdata/HEdata_{ag}.Rdata"))
+  HED[[ag]] <- CEC
 }
 tabzHE <- rbindlist(tabzHE)
 etable_NN <- rbindlist(etable_NN)
@@ -59,6 +66,7 @@ table_outcomes$acat <- factor(table_outcomes$acat,levels=agz,ordered = TRUE)
 table_resources$acat <- factor(table_resources$acat,levels=agz,ordered = TRUE)
 F3_ICERdata$acat <- factor(F3_ICERdata$acat,levels=agz,ordered = TRUE)
 
+HED <- rbindlist(HED)
 
 ## NNT: save
 ggplot(etable_NN,aes(acat,value,fill=quantity))+
@@ -84,7 +92,38 @@ TR <- dcast(TR,acat~variable,value.var="TPT")
 fwrite(TR,file=gh('outdata/upload/age_inc_resources.csv'))
 
 
-## TODO save anything from HE?
+## AE look
+AEL <- AEests
+AEL[,MSAE:=getmidz(`Adverse Events`)]
+AEL[,G2pMSAE:=getmidz(`Serious Adverse Events`)]
+AEL$acat <- factor(AEL$acat,levels=agz,ordered = TRUE)
+AES <- AEL[,.(MSAE=sum(MSAE),G2pMSAE=sum(G2pMSAE)),by=acat]
+AESM <- melt(AES,id="acat")
+AELM <- melt(AEL,id=c("acat","WHO region"),measure.vars = c("MSAE","G2pMSAE"))
+
+ggplot(AESM,aes(acat,value,fill=variable))+
+  geom_bar(stat="identity",position="dodge")+
+  scale_y_continuous(label=comma)+
+  xlab("Age")+ylab("Number of AEs")+
+  theme_classic()+ggpubr::grids()
+
+ggsave(file=gh('outdata/upload/age_AE.png'),w=7,h=5)
+
+ggplot(AELM,aes(acat,value,col=`WHO region`,group=paste(`WHO region`,variable)))+
+  facet_wrap(~variable)+
+  geom_line()+
+  geom_point()+
+  scale_y_continuous(label=comma)+
+  xlab("Age")+ylab("Number of AEs")+
+  theme_linedraw()
+
+ggsave(file=gh('outdata/upload/age_AEreg.png'),w=10,h=5)
+
+
+tmp <- melt(AEests,id.vars = c("WHO region","acat"),measure.vars = c("Adverse Events","Serious Adverse Events"))
+tmp <- dcast(tmp,variable + acat ~ `WHO region`,value.var = "value")
+fwrite(tmp,file=gh('outdata/upload/age_reg_AE.csv'))
+
 
 ## reformat
 tabzHE[,c("none","ACF","TPT"):=.(getmidz(`None`),getmidz(`HHCM, no PT_None`),getmidz(`TPT for eligible_Lfx`))]
@@ -98,10 +137,19 @@ ggplot(them,aes(acat,value,col=variable,group=paste(qty,variable)))+
   facet_grid(qty~.,scales = 'free_y')
 
 ## ICERS
-ggplot(them[qty=="ICER"],aes(acat,value,fill=variable,group=variable))+
-  geom_bar(stat="identity",position="dodge")
+## ggplot(them[qty=="ICER"],aes(acat,value,fill=variable,group=variable))+
+##   geom_bar(stat="identity",position="dodge")
 
-## TODO why is ICER lower for TPT than ICER?
+ggplot(them[qty=="ICER" & variable=="TPT"],
+       aes(acat,value))+
+  geom_bar(stat="identity",position="dodge")+
+  scale_y_continuous(label=comma)+
+  xlab("Age")+ylab("ICER (USD/DALY averted)")+
+  theme_classic()+ggpubr::grids()
+
+ggsave(file=gh('outdata/upload/age_ICER.png'),w=7,h=5)
+
+
 
 ## costs: save
 ggplot(them[qty=="cost"],aes(acat,value,fill=variable,group=variable))+
@@ -179,8 +227,31 @@ ggsave(file=gh('outdata/upload/age_CE_global.png'),w=7,h=5)
 
 
 ## TODO 30 HBC version of this?
-## TODO more on ICERs
+## 30 HCB list:
+HEDR <- HED[iso3 %in% HBC[g.hbc==TRUE,iso3]]
+tmp <- dcast(HEDR,iso3+acat+gdp ~ intervention + `PT regimen`,value.var = c("cost","lys"))
+tmp[,DC:=`cost_TPT for eligible_Lfx` - `cost_HHCM, no TPT_None`]
+tmp[,DL:=`lys_TPT for eligible_Lfx` - `lys_HHCM, no TPT_None`]
+tmp$iso3 <- factor(tmp$iso3,levels=sort(unique(tmp$iso3)),ordered = TRUE)
+tmp$acat <- factor(tmp$acat,levels=agz,ordered=TRUE)
 
+
+
+GP <- ggplot(tmp,aes(-DL,DC,label=acat,col=acat))+
+  geom_point()+
+  geom_text_repel(size=2)+
+  geom_abline(aes(intercept=0,slope = gdp),col=2)+
+  geom_abline(aes(intercept=0,slope = gdp/2),col=2,lty=2)+
+  geom_abline(aes(intercept=0,slope = gdp/3),col=2,lty=3)+
+  scale_y_continuous(label=comma,limits=c(0,NA))+
+  scale_x_continuous(label=comma,limits=c(0,NA))+
+  theme_linedraw()+ theme(legend.position = "none")+
+  xlab("DALYs averted")+ylab("Cost")+
+  facet_wrap(~iso3,scales="free")
+ggsave(GP,file=gh('outdata/upload/age_CE_30hbc.png'),w=14,h=7)
+
+
+## TODO more on ICERs
 
 ## CHECK
 tmp <- dcast(them[variable!='none'&qty %in% c('Ddeaths','Dlys')],acat~qty+variable,value.var = 'value')

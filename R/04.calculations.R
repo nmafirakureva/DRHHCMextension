@@ -96,6 +96,7 @@ tosave <- c(
   "deaths", "incdeaths", "inctb", "rsatt", "rratt",
   "ptc", "rsatti", "rratti",
   "cost", "costacf", "costtpt", "costatt",
+  "fracAE", "fracSAE",
   "value"
 )
 tosavev <- tosave[-c(1:4)]

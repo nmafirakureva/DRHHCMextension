@@ -133,8 +133,8 @@ WB <- fread(here('data/WBIL.csv'))    #income
 ## NOTE creating from object in GDP.Rdata
 GDP <- gdp[,.(iso3=`Country Code`,gdp=`2023`)]
 
-## parameters for AE outdata only
-PZ <- HEdtree::parse.parmtable(data = read.csv(here('data/DRHHCMparms.csv'))) #build parameter object no test
+## ## parameters for AE outdata only
+## PZ <- HEdtree::parse.parmtable(data = read.csv(here('data/DRHHCMparms.csv'))) #build parameter object no test
 
 load(gh("tmpdata/IV_{ACAT}.Rdata"))
 # IV <- IV
@@ -154,14 +154,9 @@ if(drx==""){
 ## =================================
 
 ## === AE outdata
-AE <- IV[`PT regimen`=='FQ',.(iso3,repn,acat,ptc,intervention)]
-aex <- data.table(ae=rep(PZ$fracAE,max(AE$repn)),sae=rep(PZ$fracSAE,max(AE$repn)),repn=1:max(AE$repn))
-aex[,.(mean(ae),mean(sae))] #CHECK 0%,0%
-AE <- merge(AE,aex,by='repn',all.x=TRUE)
+AE <- IV[`PT regimen`=='FQ',.(iso3,repn,acat,ptc,fracAE0,fracSAE0,intervention)]
 AE <- merge(AE,WK[,.(iso3,g_whoregion)],by='iso3')
-AE[,ae:=ptc*ae]; AE[,sae:=ptc*sae];
-AE[repn==1,.(sum(ae),0.00*sum(ptc),sum(sae),0.00*sum(ptc))] #check
-AE <- AE[,.(ae=sum(ae),sae=sum(sae)),by=.(acat,g_whoregion,repn)]
+AE <- AE[,.(ae=sum(fracAE0),sae=sum(fracSAE0)),by=.(acat,g_whoregion,repn)]
 AE <- AE[,.(`Adverse Events`=seehere(ae),`Serious Adverse Events`=seehere(sae)),
          by=.(`WHO region`=g_whoregion,`Age cateogory (years)`=acat)]
 if(drx==""){
@@ -599,9 +594,10 @@ cecsv <- CEC[cpda>0 & iso3 %in% unique(tmp$iso3)]
 cecsv <- dcast(cecsv,iso3 + acat ~ intervention + `PT regimen` ,value.var='cpda')
 rnmz <- names(cecsv)[-c(1,2)] #format the numbers
 cecsv[,c(rnmz):=lapply(.SD,function(x) format( as.integer(x),nsmall=0,scientific=FALSE)),.SDcols=rnmz]
-if(drx=="")
+if(drx==""){
   fwrite(cecsv,file=gh('outdata/F3_ICERdata_{ACAT}.csv'))
-
+  save(CEC,file=gh('outdata/HEdata_{ACAT}.Rdata'))
+}
 
 if(drx==""){ #begin SA exclusion
   ## --- supplementary figure on cost breakdown
@@ -955,6 +951,11 @@ setcolorder(Wo,nmz[c(5,1,4,2,3)]) #NOTE this might be frail
 
 fwrite(Wo,file=gh('outdata/table_HE_{ACAT}{drx}.csv'))
 ## =====================================================
+
+## TODO
+## HBC version jj
+
+
 
 cat("==== TABLES done =======\n")
 

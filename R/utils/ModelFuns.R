@@ -410,10 +410,11 @@ addVariables <- function(D){
   D[,PTcov:=0]
   ## for costing: AEs & symptoms
   D[,fracSymptomatic:=PZ$fracSymptomatic$r(nrow(D))]
-  # D[,fracAE:=PZ$fracAE$r(nrow(D))]
-  # D[,fracSAE:=PZ$fracSAE$r(nrow(D))]
-  D[,fracAE:=0]
-  D[,fracSAE:=0]
+  ## NOTE these are base rates x age dependent RR
+  D[,fracAE:=PZ$fracAE$r(nrow(D)) * exp(-0.74794 + 0.02704 * acat2agemid(acat))]
+  D[,fracSAE:=PZ$fracSAE$r(nrow(D)) * exp(-0.74794 + 0.02704 * acat2agemid(acat))]
+  ## D[,fracAE:=0]
+  ## D[,fracSAE:=0]
 }
 
 
