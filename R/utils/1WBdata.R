@@ -7,6 +7,8 @@ rm(list=ls())
 library(wbstats)
 library(data.table)
 
+if (!("wbmr.Rdata" %in% list.files(here("data")))) {
+  
 new_wb_cache <- wb_cache()
 
 IDS <- c("NY.GDP.PCAP.KD", "SP.DYN.LE00.IN", "SP.DYN.IMRT.IN", #GDP, LE, infant mort
@@ -33,14 +35,17 @@ wb[,iso3c:=NULL]
 setkey(wb,iso3)
 
 names(wb)
+
 wbmr <- wb[,.SD[date==max(date),],by=.(iso3,indicator)] #most recents
 
 # number of indicators per country
 wbmr[,length(unique(indicator)),by=iso3]
 
-save(wbmr,file=here('data/wbmr.Rdata'))
+save(wbmr,wb, file=here('data/wbmr.Rdata'))
 
-load(here('data/wbmr.Rdata'))
+} else {
+  load(here('data/wbmr.Rdata'))
+}
 
 # load('data/CY2.Rdata')
 # wbcs <- merge(wb,CY2,by='iso3',all.x = TRUE)

@@ -284,7 +284,6 @@ setkey(ALL,iso3)
 save(ALL,file=here('dhs/ALL2.Rdata'))
 load(here('dhs/ALL2.Rdata'))
 
-# TODO: Start from here
 ## survey analysis accounting for sampling design
 names(ALL)
 
@@ -402,19 +401,11 @@ gp <- ggplot(AM,aes(x=acat,y=n514_m,col=iso3,group=iso3)) +
 ggsave(here('graphs/0AMplot2.pdf'),gp,height=14,width=12)                    #save out
 ggsave(here('graphs/0AMplot2.png'),gp,height=14,width=12)                    #save out
 
-gp <- ggplot(AM,aes(x=acat,y=n1519_m,col=iso3,group=iso3)) +
-  geom_point() + geom_line() +
-  geom_errorbar(aes(ymin=n1519_m-1.96*sqrt(n1519_v),ymax=n1519_m+1.96*sqrt(n1519_v)),
-                width=0) +
-  facet_grid(g_whoregion~sex)
 
-ggsave(here('graphs/0AMplot3.pdf'),gp,height=14,width=12)                    #save out
-ggsave(here('graphs/0AMplot3.png'),gp,height=14,width=12)                    #save out
-
-# # Or save the rest of the age groups
+# # Or save the rest of the age groups by uncommenting the following code
 # age_grps <- names(AM)[grepl('_m', names(AM))]
 # age_grps <- gsub('_m', '', age_grps)
-#
+# 
 # for (i in 1:length(age_grps)) {
 #   tmp <- AM[, .(acat, sex, iso3, g_whoregion, m = get(paste0(age_grps[i], '_m')),
 #                 v = get(paste0(age_grps[i], '_v')))]
@@ -423,7 +414,7 @@ ggsave(here('graphs/0AMplot3.png'),gp,height=14,width=12)                    #sa
 #     geom_errorbar(aes(ymin=m-1.96*sqrt(v),ymax=m+1.96*sqrt(v)),width=0) +
 #     ylab(paste0(age_grps[i], '_m')) +
 #     facet_grid(g_whoregion~sex)
-#
+# 
 #   fn1 <- paste0('graphs/', '0AMplot', i, '.pdf')
 #   fn2 <- paste0('graphs/', '0AMplot', i, '.png')
 #   ggsave(fn1,gp,height=14,width=12)                    #save out
