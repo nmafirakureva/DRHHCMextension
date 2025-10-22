@@ -1,7 +1,7 @@
 ## =======================================
 ## LOADING TO GOOGLE SHEETS (authors only)
 ## =======================================
-rm(list=ls())
+rm(list = ls())
 
 library(here)
 library(data.table)
@@ -17,18 +17,22 @@ yourl <- "https://docs.google.com/spreadsheets/d/1AOg-uOBm8qFFVsn3hkyc4I9gwdOeIg
 shid <- as.character(as_sheets_id(yourl))
 
 ## utility function
-upload.to.sheets <- function(filename,sheetid,
-                             sap='' #sa?
-                             ){
-  fn <- glue(here('outdata/upload/{filename}'))
-  tmp <- fread(file=fn)
-  sht <- gsub("\\.csv","",filename)
+upload.to.sheets <- function(filename, sheetid, sap) {
+  fn <- glue(here("outdata/upload/{filename}"))
+  tmp <- fread(file = fn)
+  sht <- gsub("\\.csv", "", filename)
   ## if(sap) sht <- paste0(sht,'_SAP')
-  write_sheet(tmp,sheetid,sheet=sht)
+  write_sheet(tmp, sheetid, sheet = sht)
 }
 
+
+
+
+## parameter sheet
+upload.to.sheets("../../data/DRHHCMparms.csv", shid, pulmsa)
+
 ## read & upload relevant data
-upload.to.sheets("age_inc_outcomes.csv",shid,pulmsa)
-upload.to.sheets("age_inc_resources.csv",shid,pulmsa)
+upload.to.sheets("age_inc_outcomes.csv", shid, pulmsa)
+upload.to.sheets("age_inc_resources.csv", shid, pulmsa)
 ## upload.to.sheets("table_HE.csv",shid,pulmsa)
 
