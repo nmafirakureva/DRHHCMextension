@@ -87,10 +87,7 @@ names(EagefAll)[names(EagefAll) == "lo"] <- "e_inc_num_fAll_lo"
 names(EagemAll)[names(EagemAll) == "best"] <- "e_inc_num_mAll"
 names(EagemAll)[names(EagemAll) == "hi"] <- "e_inc_num_mAll_hi"
 names(EagemAll)[names(EagemAll) == "lo"] <- "e_inc_num_mAll_lo"
-EageAll <- merge(EagefAll,
-  EagemAll,
-  by = mrgvars
-)
+EageAll <- merge(EagefAll, EagemAll, by = mrgvars)
 
 
 names(Eage014)[names(Eage014) == "best"] <- "e_inc_num_014"
@@ -113,10 +110,7 @@ names(Eagef15plus)[names(Eagef15plus) == "lo"] <- "e_inc_num_f15plus_lo"
 names(Eagem15plus)[names(Eagem15plus) == "best"] <- "e_inc_num_m15plus"
 names(Eagem15plus)[names(Eagem15plus) == "hi"] <- "e_inc_num_m15plus_hi"
 names(Eagem15plus)[names(Eagem15plus) == "lo"] <- "e_inc_num_m15plus_lo"
-EageO15 <- merge(Eagef15plus,
-  Eagem15plus,
-  by = mrgvars
-)
+EageO15 <- merge(Eagef15plus, Eagem15plus, by = mrgvars)
 
 
 # names(Eage04)[names(Eage04) == 'best'] <- 'e_inc_num_04'
@@ -128,10 +122,8 @@ names(Eagef04)[names(Eagef04) == "lo"] <- "e_inc_num_f04_lo"
 names(Eagem04)[names(Eagem04) == "best"] <- "e_inc_num_m04"
 names(Eagem04)[names(Eagem04) == "hi"] <- "e_inc_num_m04_hi"
 names(Eagem04)[names(Eagem04) == "lo"] <- "e_inc_num_m04_lo"
-Eage04 <- merge(Eagef04,
-  Eagem04,
-  by = mrgvars
-)
+Eage04 <- merge(Eagef04, Eagem04, by = mrgvars)
+
 
 names(Eagef514)[names(Eagef514) == "best"] <- "e_inc_num_f514"
 names(Eagef514)[names(Eagef514) == "hi"] <- "e_inc_num_f514_hi"
@@ -139,10 +131,7 @@ names(Eagef514)[names(Eagef514) == "lo"] <- "e_inc_num_f514_lo"
 names(Eagem514)[names(Eagem514) == "best"] <- "e_inc_num_m514"
 names(Eagem514)[names(Eagem514) == "hi"] <- "e_inc_num_m514_hi"
 names(Eagem514)[names(Eagem514) == "lo"] <- "e_inc_num_m514_lo"
-Eage514 <- merge(Eagef514,
-  Eagem514,
-  by = mrgvars
-)
+Eage514 <- merge(Eagef514, Eagem514, by = mrgvars)
 
 
 
@@ -223,8 +212,6 @@ Eagebreakdown <- Reduce(
   age_data_list
 )
 
-
-
 age_data_list <- list(Eage014, Eage15plus, EageAll, Eagebreakdown)
 lapply(age_data_list, names)
 Eage <- Reduce(
@@ -238,6 +225,8 @@ Eage <- Reduce(
 )
 
 names(Eage)
+
+
 ## rr/mdr surveillance & estimates
 H <- fread(here("data/TB_dr_surveillance_2020-10-15.csv"))
 H <- H[year == 2019]
@@ -275,10 +264,10 @@ save(RRmap, file = here("data/RRmap.Rdata"))
 
 
 ## calculate the CDR/treatment coverage
-# Use the age-disaggregated treatment initiation where possible
+## Use the age-disaggregated treatment initiation where possible
 names(RRest)[grepl("rrmdr_", names(RRest))]
 Step1 <- RRest[!is.na(RRest$rrmdr_014_tx), ]
-# Where possible calculate for 0-4 and 5-14 years
+## Where possible calculate for 0-4 and 5-14 years
 Step1a <- Step1[!is.na(Step1$newrel_f04), ]
 Step1a[, cdr04 := (((newrel_f04 + newrel_m04) / (newrel_f04 + newrel_m04 + newrel_f514 + newrel_m514)) *
   rrmdr_014_tx / (e_rr_pct_new / 100 * (e_inc_num_f04 + e_inc_num_m04)))]
@@ -289,119 +278,118 @@ Step1a[, cdr514 := (((newrel_f514 + newrel_m514) / (newrel_f04 + newrel_m04 + ne
 Step1a[!is.finite(cdr514), cdr514 := 0]
 Step1a[cdr514 > 1, cdr514 := 1]
 
-# Where not possible to do 0-4 vs 5-14, presume they are the same
+ ## Where not possible to do 0-4 vs 5-14, presume they are the same
 Step1b <- Step1[is.na(Step1$newrel_f04), ]
 Step1b[, cdr04 := (rrmdr_014_tx / (e_rr_pct_new / 100 * (e_inc_num_014)))]
 Step1b[!is.finite(cdr04), cdr04 := 0]
 Step1b[cdr04 > 1, cdr04 := 1]
 Step1b[, cdr514 := cdr04]
 Step1 <- rbind(Step1a, Step1b)
-# Also calculating the CDR014
+
+## Also calculating the CDR014
 names(Step1)[grepl("_014", names(Step1))]
 Step1[, cdr014 := (rrmdr_014_tx / (e_rr_pct_new / 100 * (e_inc_num_014)))]
 Step1[!is.finite(cdr014), cdr014 := 0]
 Step1[cdr014 > 1, cdr014 := 1]
-# number of adult cases treated
+ ## number of adult cases treated
 Step1[is.na(unconf_rrmdr_tx), unconf_rrmdr_tx := 0]
 Step1[, rrmdr_15plus_tx := conf_rrmdr_tx + unconf_rrmdr_tx - rrmdr_014_tx]
 
 
-# Where not possible, assume all diagnosed children with RR started on treatment
+ ## Where not possible, assume all diagnosed children with RR started on treatment
 Step2 <- RRest[is.na(RRest$rrmdr_014_tx), ]
 Step2 <- Step2[!is.na(Step2$rr_014), ]
-# Where possible calculate for 0-4 and 5-14 years
+ ## Where possible calculate for 0-4 and 5-14 years
 Step2a <- Step2[!is.na(Step2$newrel_f04), ]
 Step2a[, cdr04 := (((newrel_f04 + newrel_m04) / (newrel_f04 + newrel_m04 + newrel_f514 + newrel_m514)) *
   rr_014 / (e_rr_pct_new / 100 * (e_inc_num_f04 + e_inc_num_m04)))]
 Step2a[!is.finite(cdr04), cdr04 := 0]
 Step2a[cdr04 > 1, cdr04 := 1]
-Step2a[, cdr514 := (((newrel_f514 + newrel_m514) / (newrel_f04 + newrel_m04 + newrel_f514 + newrel_m514)) * rr_014 / (e_rr_pct_new / 100 * (e_inc_num_f514 + e_inc_num_m514)))]
+Step2a[, cdr514 := (((newrel_f514 + newrel_m514) /
+                     (newrel_f04 + newrel_m04 + newrel_f514 + newrel_m514)) * rr_014 /
+                    (e_rr_pct_new / 100 * (e_inc_num_f514 + e_inc_num_m514)))]
 Step2a[!is.finite(cdr514), cdr514 := 0]
 Step2a[cdr514 > 1, cdr514 := 1]
 
-# Where not possible to do 0-4 vs 5-14, presume they are the same
+## Where not possible to do 0-4 vs 5-14, presume they are the same
 Step2b <- Step2[is.na(Step2$newrel_f04), ]
 Step2b[, cdr04 := (rr_014 / (e_rr_pct_new / 100 * (e_inc_num_014)))]
 Step2b[!is.finite(cdr04), cdr04 := 0]
 Step2b[cdr04 > 1, cdr04 := 1]
 Step2b[, cdr514 := cdr04]
 Step2 <- rbind(Step2a, Step2b)
-# Also calculating the CDR014
+## Also calculating the CDR014
 Step2[, cdr014 := (rr_014 / (e_rr_pct_new / 100 * (e_inc_num_014)))]
 Step2[!is.finite(cdr014), cdr014 := 0]
 Step2[cdr014 > 1, cdr014 := 1]
-# number of adult cases treated
+## number of adult cases treated
 Step2[, rrmdr_15plus_tx := rr_15plus]
 
-# Where not possible, for this year of data that implies confirmed & unconfirmed cases diagnosed or started on treatment are also not available, so assume cdr=0
+## Where not possible, for this year of data that implies confirmed & unconfirmed cases diagnosed or started on treatment are also not available, so assume cdr=0
 Step3 <- RRest[is.na(RRest$rrmdr_014_tx), ]
 Step3 <- Step3[is.na(Step3$rr_014), ]
 Step3[, cdr04 := 0]
 Step3[, cdr514 := 0]
-# Also calculating the CDR014
+## Also calculating the CDR014
 Step3[, cdr014 := 0]
-# number of adult cases treated
+## number of adult cases treated
 Step3[, rrmdr_15plus_tx := 0]
 Step3[iso3 == "BIH", rrmdr_15plus_tx := conf_rrmdr]
-
 RRest <- rbind(Step1, Step2, Step3)
-
-
 RRest[, sum(rrmdr_15plus_tx)] # 170K
 
 
-# doing the smae for 15-24, 25-34, 35-44, 45-54, 55-64, 65+
+## doing the same for 15-24, 25-34, 35-44, 45-54, 55-64, 65+
 names(RRest)[grepl("_15", names(RRest))]
 Step4 <- RRest[!is.na(RRest$rrmdr_15plus_tx), ]
-# Where possible calculate for 15-24 up to 65+ years
+## Where possible calculate for 15-24 up to 65+ years
 names(RRest)[grepl("newrel_", names(RRest))]
 names(RRest)[grepl("_15", names(RRest))]
 Step4a <- Step4[!is.na(Step4$newrel_f15plus), ]
 
-# 15-24 years
+## 15-24 years
 Step4a[, cdr1524 := (((newrel_m1524 + newrel_f1524) / (newrel_f15plus)) *
   rrmdr_15plus_tx / (e_rr_pct_new / 100 * (e_inc_num_15plus)))]
 Step4a[!is.finite(cdr1524), cdr1524 := 0]
 Step4a[cdr1524 > 1, cdr1524 := 1]
-
-options(scipen = 999)
 Step4a$cdr1524
 
-# 25-34 years
+## 25-34 years
 Step4a[, cdr2534 := (((newrel_m2534 + newrel_f2534) / (newrel_f15plus)) *
   rrmdr_15plus_tx / (e_rr_pct_new / 100 * (e_inc_num_15plus)))]
 Step4a$cdr2534
 Step4a[!is.finite(cdr2534), cdr2534 := 0]
 Step4a[cdr2534 > 1, cdr2534 := 1]
 
-# 35-44 years
+## 35-44 years
 Step4a[, cdr3544 := (((newrel_m3544 + newrel_f3544) / (newrel_f15plus)) *
   rrmdr_15plus_tx / (e_rr_pct_new / 100 * (e_inc_num_15plus)))]
 Step4a$cdr3544
 Step4a[!is.finite(cdr3544), cdr3544 := 0]
 Step4a[cdr3544 > 1, cdr3544 := 1]
-# 45-54 years
+
+## 45-54 years
 Step4a[, cdr4554 := (((newrel_m4554 + newrel_f4554) / (newrel_f15plus)) *
   rrmdr_15plus_tx / (e_rr_pct_new / 100 * (e_inc_num_15plus)))]
 Step4a$cdr4554
 Step4a[!is.finite(cdr4554), cdr4554 := 0]
 Step4a[cdr4554 > 1, cdr4554 := 1]
 
-# 55-64 years
+## 55-64 years
 Step4a[, cdr5564 := (((newrel_m5564 + newrel_f5564) / (newrel_f15plus)) *
   rrmdr_15plus_tx / (e_rr_pct_new / 100 * (e_inc_num_15plus)))]
 Step4a$cdr5564
 Step4a[!is.finite(cdr5564), cdr5564 := 0]
 Step4a[cdr5564 > 1, cdr5564 := 1]
 
-# 65+ years
+## 65+ years
 Step4a[, cdr65plus := (((newrel_m65 + newrel_f65) / (newrel_f15plus)) *
   rrmdr_15plus_tx / (e_rr_pct_new / 100 * (e_inc_num_15plus)))]
 Step4a$cdr65plus
 Step4a[!is.finite(cdr65plus), cdr65plus := 0]
 Step4a[cdr65plus > 1, cdr65plus := 1]
 
-# Where not possible to do age splits, presume they are the same
+## Where not possible to do age splits, presume they are the same
 Step4b <- Step4[is.na(Step4$newrel_f15plus), ]
 Step4b[, cdr1524 := (rrmdr_15plus_tx / (e_rr_pct_new / 100 * (e_inc_num_15plus)))]
 Step4b$cdr1524
@@ -414,62 +402,62 @@ setdiff(names(Step4a), names(Step4b))
 setdiff(names(Step4b), names(Step4a))
 
 Step4 <- rbind(Step4a, Step4b)
-# Also calculating the CDR15plus
+## Also calculating the CDR15plus
 names(Step4)[grepl("_15plus", names(Step4))]
 Step4[, cdr15plus := (rrmdr_15plus_tx / (e_rr_pct_new / 100 * (e_inc_num_15plus)))]
 Step4$cdr15plus
 Step4[!is.finite(cdr15plus), cdr15plus := 0]
 Step4[cdr15plus > 1, cdr15plus := 1]
 
-# Where not possible, assume all diagnosed children with RR started on treatment
+## Where not possible, assume all diagnosed children with RR started on treatment
 Step5 <- RRest[is.na(RRest$rrmdr_15plus_tx), ]
-# Where possible calculate for 0-4 and 5-14 years
+## Where possible calculate for 0-4 and 5-14 years
 names(Step4)[grepl("newrel_", names(Step4))]
 Step5a <- Step5[!is.na(Step5$newrel_f15plus), ]
 
-# 15-24 years
+## 15-24 years
 Step5a[, cdr1524 := (((newrel_m1524 + newrel_f1524) / (newrel_f15plus)) *
   (rrmdr_15plus_tx / (e_rr_pct_new / 100 * (e_inc_num_15plus))))]
 Step5a$cdr1524
 Step5a[!is.finite(cdr1524), cdr1524 := 0]
 Step5a[cdr1524 > 1, cdr1524 := 1]
 
-# 25-34 years
+## 25-34 years
 Step5a[, cdr2534 := (((newrel_m2534 + newrel_f2534) / (newrel_f15plus)) *
   (rrmdr_15plus_tx / (e_rr_pct_new / 100 * (e_inc_num_15plus))))]
 Step5a$cdr2534
 Step5a[!is.finite(cdr2534), cdr2534 := 0]
 Step5a[cdr2534 > 1, cdr2534 := 1]
 
-# 35-44 years
+## 35-44 years
 Step5a[, cdr3544 := (((newrel_m3544 + newrel_f3544) / (newrel_f15plus)) *
   (rrmdr_15plus_tx / (e_rr_pct_new / 100 * (e_inc_num_15plus))))]
 Step5a$cdr3544
 Step5a[!is.finite(cdr3544), cdr3544 := 0]
 Step5a[cdr3544 > 1, cdr3544 := 1]
 
-# 45-54 years
+## 45-54 years
 Step5a[, cdr4554 := (((newrel_m4554 + newrel_f4554) / (newrel_f15plus)) *
   (rrmdr_15plus_tx / (e_rr_pct_new / 100 * (e_inc_num_15plus))))]
 Step5a$cdr4554
 Step5a[!is.finite(cdr4554), cdr4554 := 0]
 Step5a[cdr4554 > 1, cdr4554 := 1]
 
-# 55-64 years
+## 55-64 years
 Step5a[, cdr5564 := (((newrel_m5564 + newrel_f5564) / (newrel_f15plus)) *
   (rrmdr_15plus_tx / (e_rr_pct_new / 100 * (e_inc_num_15plus))))]
 Step5a$cdr5564
 Step5a[!is.finite(cdr5564), cdr5564 := 0]
 Step5a[cdr5564 > 1, cdr5564 := 1]
 
-# 65+ years
+## 65+ years
 Step5a[, cdr65plus := (((newrel_m65 + newrel_f65) / (newrel_f15plus)) *
   (rrmdr_15plus_tx / (e_rr_pct_new / 100 * (e_inc_num_15plus))))]
 Step5a$cdr65plus
 Step5a[!is.finite(cdr65plus), cdr65plus := 0]
 Step5a[cdr65plus > 1, cdr65plus := 1]
 
-# Where not possible to do 0-4 vs 5-14, presume they are the same
+## Where not possible to do 0-4 vs 5-14, presume they are the same
 names(RRest)[grepl("newrel_f", names(RRest))]
 Step5b <- Step5[is.na(Step5$newrel_f15plus), ]
 Step5b[, cdr1524 := (rrmdr_15plus_tx / (e_rr_pct_new / 100 * (e_inc_num_15plus)))]
@@ -479,21 +467,21 @@ cols <- c("cdr2534", "cdr3544", "cdr4554", "cdr5564", "cdr65plus")
 Step5b[, (cols) := cdr1524]
 
 Step5 <- rbind(Step5a, Step5b)
-# Also calculating the CDR15plus
+## Also calculating the CDR15plus
 Step5[, cdr15plus := (rrmdr_15plus_tx / (e_rr_pct_new / 100 * (e_inc_num_15plus)))]
 Step5$cdr15plus
 Step5[!is.finite(cdr15plus), cdr15plus := 0]
 Step5[cdr15plus > 1, cdr15plus := 1]
 
-# Where not possible, for this year of data that implies confirmed & unconfirmed
-# cases diagnosed or started on treatment are also not available, so assume cdr=0
-# Step6<-RRest[is.na(RRest$rr_15plus), ]
-# names(RRest)[grepl('rrmdr',names(RRest))]
-q# Step6<-Step6[is.na(Step6$rr_014), ]
-# Step6[,cdr04:=0]
-# Step6[,cdr514:=0]
-# # Also calculating the CDR014
-# Step6[,cdr014:=0]
+## Where not possible, for this year of data that implies confirmed & unconfirmed
+## cases diagnosed or started on treatment are also not available, so assume cdr=0
+## Step6<-RRest[is.na(RRest$rr_15plus), ]
+## names(RRest)[grepl('rrmdr',names(RRest))]
+## Step6<-Step6[is.na(Step6$rr_014), ]
+## Step6[,cdr04:=0]
+## Step6[,cdr514:=0]
+## Also calculating the CDR014
+## Step6[,cdr014:=0]
 
 setdiff(names(Step5), names(Step4))
 setdiff(names(Step4), names(Step5))
