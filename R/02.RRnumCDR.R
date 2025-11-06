@@ -430,6 +430,19 @@ Step5a[!is.finite(cdr2534), cdr2534 := 0]
 Step5a[cdr2534 > 1, cdr2534 := 1]
 
 ## 35-44 years
+## F = (newrel_m3544 + newrel_f3544) / (newrel_f15plus): should be fraction of treated TB in age group
+## NOTE should not be just f
+## N = rrmdr_15plus_tx * F = number of adults in age group treated for RR-TB
+## D = e_rr_pct_new / 100 * (e_inc_num_15plus): should be estimated RR incidence in age group
+##
+## correction:
+##    (RR notifications in age group)
+## F = (newrel_m3544 + newrel_f3544) / (newrel_f15plus + newrel_m15plus)
+## N = rrmdr_15plus_tx * F
+##    (RR incidence in age group)
+## E = fraction of estimated incidence in age group (incidence estimates by age)
+## D = e_rr_inc_num * E
+## CDR = N / D
 Step5a[, cdr3544 := (((newrel_m3544 + newrel_f3544) / (newrel_f15plus)) *
   (rrmdr_15plus_tx / (e_rr_pct_new / 100 * (e_inc_num_15plus))))]
 Step5a$cdr3544
