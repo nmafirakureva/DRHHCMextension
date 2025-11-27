@@ -1,5 +1,6 @@
-# This file compiles a table of RR/MDR input data
-# iso3 code, RR burden, beta distribution for RR CDR and proportion of RR/MDR that is FQR
+## This file compiles a table of RR/MDR input data
+## iso3 code, RR burden,
+## beta distribution for RR CDR and proportion of RR/MDR that is FQR
 
 rm(list = ls())
 
@@ -12,23 +13,146 @@ library(ggplot2)
 library(dplyr)
 library(here)
 
-## - notifications (start)
+## read in and restrict data
+## rr/mdr surveillance & estimates
+## H <- fread(here("data/TB_dr_surveillance_2020-10-15.csv"))
+## H <- H[year == 2019]
+G <- fread(here("data/MDR_RR_TB_burden_estimates_2020-10-15.csv"))
+G <- G[year == 2019]
 N <- fread(here("data/TB_notifications_2020-10-15.csv"))
 N <- N[year == 2019] # restrict to most recent for onward use
-## - notifications (end)
-
-## estimations
-E <- fread(here("data/TB_burden_countries_2020-10-15.csv"))
-E <- E[year == 2019] # restrict
-D <- merge(N, E, by = c("country", "iso2", "iso3", "iso_numeric", "g_whoregion", "year"))
-
-## estimates by age
+## E <- fread(here("data/TB_burden_countries_2020-10-15.csv"))
+## E <- E[year == 2019] # restrict
 Eage <- fread(here("data/TB_burden_age_sex_2020-10-15.csv"))
-unique(Eage$risk_factor)
-unique(Eage$sex)
-
 Eage <- Eage[risk_factor == "all"]
 
+
+## LOGIC:
+##    (RR notifications in age group)
+## F = (newrel_m3544 + newrel_f3544) / (newrel_f15plus + newrel_m15plus)
+## N = rrmdr_15plus_tx * F
+##    (RR incidence in age group)
+## E = fraction of estimated incidence in age group (incidence estimates by age)
+## D = e_rr_inc_num * E
+## CDR = N / D
+
+
+## notifications by age
+newrel <- grep("newrel", names(N), value = TRUE)
+newrel <- newrel[!grepl("hiv|unk|art|fu", newrel)]
+nnames <- c("iso3", newrel)
+NM <- melt(N[, ..nnames], id = "iso3")
+NM[, sex := ifelse(grepl("f", variable), "F", "M")]
+NM[, acat := gsub("newrel_[f|m]", "", variable)]
+NM <- NM[acat != "u"]
+NM <- NM[, .(value = sum(value)), by = .(iso3, acat)] # sum over sex
+NM <- NM[!acat %in% c("59", "1014")]                  #drop less common ages
+
+## fractions of notification by age
+NM[,unique(acat)] #
+NMF <- NM[!acat %in% "15plus"]
+NMF[is.na(value), value := 0]
+NMF[, tot := sum(value), by = iso3]
+NMF[, FN := value / (tot + 1e-10)]
+NMF[, sum(FN), by = iso3] # test
+NMF[, age_group :=
+  fcase(acat == "04", "0-4",
+    acat == "514", "5-14",
+    acat == "1524", "15-24",
+    acat == "2534", "25-34",
+    acat == "3544", "35-44",
+    acat == "4554", "45-54",
+    acat == "5564", "55-64",
+    acat == "65", "65plus",
+    default = NA
+  )]
+NMF[is.na(age_group)]
+NMF <- NMF[!is.na(age_group)]
+NMF[acat %in% c("04", "514"), kidstot := sum(FN), by = iso3]
+NMF[!acat %in% c("04", "514"), adlttot := sum(FN), by = iso3]
+NMF[, fn.kids := FN / (kidstot + 1e-15)]
+NMF[, fn.adlt := FN / (adlttot + 1e-15)]
+
+## fractions of incidence in each age
+EF <- Eage[
+  sex != "a" &
+    !age_group %in% c("0-14", "15plus", "all"),
+  .(iso3, sex, age_group, best)
+]
+EF <- EF[, .(best = sum(best)), by = .(iso3, age_group)]
+EF[, tot := sum(best), by = iso3]
+EF[, F := best / (tot + 1e-10)]
+EF[, sum(F), by = iso3] # check
+
+## RR incidence by age
+rr_by_age <- merge(
+  EF[, .(iso3, age_group, F)],
+  G[, .(iso3, e_inc_rr_num, e_inc_rr_num_lo, e_inc_rr_num_hi)],
+  by = "iso3", all.x = TRUE
+)
+rr_by_age[, c(
+  "e_inc_rr_num",
+  "e_inc_rr_num_lo",
+  "e_inc_rr_num_hi"
+) := .(
+  e_inc_rr_num * F,
+  e_inc_rr_num_lo * F,
+  e_inc_rr_num_hi * F
+)]
+
+## RR notifications
+NR <- N[, .(iso3,
+  rrmdr_014_tx,
+  rrmdr_15plus_tx = conf_rrmdr_tx + unconf_rrmdr_tx - rrmdr_014_tx
+)]
+
+## RR notifications by age
+rrn_by_age <- merge(
+  NMF[, .(iso3, age_group, fn.kids, fn.adlt)],
+  NR,
+  by = "iso3", all.x = TRUE
+)
+rrn_by_age[, rrn := ifelse(
+  age_group %in% c("0-4", "5-14"),
+  rrmdr_014_tx * fn.kids,
+  rrmdr_15plus_tx * fn.adlt
+)]
+
+
+## CDR by age
+cdr_by_age <- merge(
+  rrn_by_age[, .(iso3, age_group, rrn)],
+  rr_by_age[, .(
+    iso3, age_group,
+    e_inc_rr_num,
+    e_inc_rr_num_lo,
+    e_inc_rr_num_hi
+  )],
+  by = c("iso3", "age_group")
+)
+
+## cdr & beta parms
+cdr_by_age[, cdr := rrn / (e_inc_rr_num + 1e-10)]
+cdr_by_age[, cdr_sd := cdr *
+  ((e_inc_rr_num_hi - e_inc_rr_num_lo) / 3.92) /
+  (e_inc_rr_num + 1e-10)]
+cdr_by_age[, cdrab := cdr * (1 - cdr) / (cdr_sd^2 + 1e-10)]
+cdr_by_age[is.na(cdr), c("cdr", "cdrab") := .(0.5, 2)] #typically no cases
+cdr_by_age[cdr > 1, c("cdr", "cdrab") := .(0.9, 5)]    #typically <1 case
+cdr_by_age[cdrab == 0, cdrab := 5]                     #no lack of certainty
+
+
+summary(cdr_by_age[, .(cdr, cdrab)])
+summary(cdr_by_age[age_group %in% c("0-4", "5-14"), .(cdr, cdrab)])
+
+## TODO
+## could revisit child sector to instead use (kid inc) * (new rr %) <- perhaps worth it
+## either reformat in previous fashion or adapt subsequent code to use new format
+## output map data if needed
+
+
+
+## ============== OLD VERSION BELOW ===============
 unique(Eage$age_group)
 unique(Eage$sex)
 EageAll <- Eage[age_group == "all" & sex == "a"]
@@ -43,39 +167,36 @@ Eage15plus <- Eage[age_group == "15plus" & sex == "a"]
 Eagef15plus <- Eage[age_group == "15plus" & sex == "f"]
 Eagem15plus <- Eage[age_group == "15plus" & sex == "m"]
 
-                                        # Eage04<-Eage[age_group=="0-4" & sex=='a']
 Eagef04 <- Eage[age_group == "0-4" & sex == "f"]
 Eagem04 <- Eage[age_group == "0-4" & sex == "m"]
 
-# Eage514<-Eage[age_group=="5-14" & sex=='a']
 Eagef514 <- Eage[age_group == "5-14" & sex == "f"]
 Eagem514 <- Eage[age_group == "5-14" & sex == "m"]
 
-# Eage1524<-Eage[age_group=="15-24" & sex=='a']
 Eagef1524 <- Eage[age_group == "15-24" & sex == "f"]
 Eagem1524 <- Eage[age_group == "15-24" & sex == "m"]
-# Eage2534<-Eage[age_group=="25-34" & sex=='a']
+
 Eagef2534 <- Eage[age_group == "25-34" & sex == "f"]
 Eagem2534 <- Eage[age_group == "25-34" & sex == "m"]
 
-# Eage3544<-Eage[age_group=="35-44" & sex=='a']
 Eagef3544 <- Eage[age_group == "35-44" & sex == "f"]
 Eagem3544 <- Eage[age_group == "35-44" & sex == "m"]
 
-# Eage4554<-Eage[age_group=="45-54" & sex=='a']
 Eagef4554 <- Eage[age_group == "45-54" & sex == "f"]
 Eagem4554 <- Eage[age_group == "45-54" & sex == "m"]
 
-# Eage5564<-Eage[age_group=="55-64" & sex=='a']
 Eagef5564 <- Eage[age_group == "55-64" & sex == "f"]
 Eagem5564 <- Eage[age_group == "55-64" & sex == "m"]
 
-# Eage65plus<-Eage[age_group=="65plus" & sex=='a']
 Eagef65plus <- Eage[age_group == "65plus" & sex == "f"]
 Eagem65plus <- Eage[age_group == "65plus" & sex == "m"]
 
 ## variables to merge over
-mrgvars <- c("country", "iso2", "iso3", "iso_numeric", "year", "measure", "unit", "risk_factor")
+mrgvars <- c(
+  "country", "iso2", "iso3", "iso_numeric",
+  "year", "measure", "unit", "risk_factor"
+)
+
 
 #Renaming incidence estimates for all TB by age
 names(EageAll)[names(EageAll) == "best"] <- "e_inc_num_All"
@@ -99,7 +220,7 @@ names(Eagef014)[names(Eagef014) == "lo"] <- "e_inc_num_f014_lo"
 names(Eagem014)[names(Eagem014) == "best"] <- "e_inc_num_m014"
 names(Eagem014)[names(Eagem014) == "hi"] <- "e_inc_num_m014_hi"
 names(Eagem014)[names(Eagem014) == "lo"] <- "e_inc_num_m014_lo"
-# Eage014<-merge(Eagef014,Eagem014,by=c('country','iso2','iso3','iso_numeric','year','measure','unit','risk_factor'))
+
 
 names(Eage15plus)[names(Eage15plus) == "best"] <- "e_inc_num_15plus"
 names(Eage15plus)[names(Eage15plus) == "hi"] <- "e_inc_num_15plus_hi"
@@ -112,10 +233,6 @@ names(Eagem15plus)[names(Eagem15plus) == "hi"] <- "e_inc_num_m15plus_hi"
 names(Eagem15plus)[names(Eagem15plus) == "lo"] <- "e_inc_num_m15plus_lo"
 EageO15 <- merge(Eagef15plus, Eagem15plus, by = mrgvars)
 
-
-# names(Eage04)[names(Eage04) == 'best'] <- 'e_inc_num_04'
-# names(Eage04)[names(Eage04) == 'hi'] <- 'e_inc_num_04_hi'
-# names(Eage04)[names(Eage04) == 'lo'] <- 'e_inc_num_04_lo'
 names(Eagef04)[names(Eagef04) == "best"] <- "e_inc_num_f04"
 names(Eagef04)[names(Eagef04) == "hi"] <- "e_inc_num_f04_hi"
 names(Eagef04)[names(Eagef04) == "lo"] <- "e_inc_num_f04_lo"
@@ -132,8 +249,6 @@ names(Eagem514)[names(Eagem514) == "best"] <- "e_inc_num_m514"
 names(Eagem514)[names(Eagem514) == "hi"] <- "e_inc_num_m514_hi"
 names(Eagem514)[names(Eagem514) == "lo"] <- "e_inc_num_m514_lo"
 Eage514 <- merge(Eagef514, Eagem514, by = mrgvars)
-
-
 
 names(Eagef1524)[names(Eagef1524) == "best"] <- "e_inc_num_f1524"
 names(Eagef1524)[names(Eagef1524) == "hi"] <- "e_inc_num_f1524_hi"
@@ -225,6 +340,8 @@ Eage <- Reduce(
 )
 
 names(Eage)
+
+
 
 
 ## rr/mdr surveillance & estimates
@@ -338,6 +455,19 @@ Step3[iso3 == "BIH", rrmdr_15plus_tx := conf_rrmdr]
 RRest <- rbind(Step1, Step2, Step3)
 RRest[, sum(rrmdr_15plus_tx)] # 170K
 
+## F = (newrel_m3544 + newrel_f3544) / (newrel_f15plus): should be fraction of treated TB in age group
+## NOTE should not be just f
+## N = rrmdr_15plus_tx * F = number of adults in age group treated for RR-TB
+## D = e_rr_pct_new / 100 * (e_inc_num_15plus): should be estimated RR incidence in age group
+##
+## correction:
+##    (RR notifications in age group)
+## F = (newrel_m3544 + newrel_f3544) / (newrel_f15plus + newrel_m15plus)
+## N = rrmdr_15plus_tx * F
+##    (RR incidence in age group)
+## E = fraction of estimated incidence in age group (incidence estimates by age)
+## D = e_rr_inc_num * E
+## CDR = N / D
 
 ## doing the same for 15-24, 25-34, 35-44, 45-54, 55-64, 65+
 names(RRest)[grepl("_15", names(RRest))]
