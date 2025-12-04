@@ -22,8 +22,7 @@ source(here("R/utils/ModelFuns.R")) # parametrization & tree labeller
 
 ## data from previous analyses
 load(here("data/PSA.Rdata"))
-## PSA[,value:=rrmdr_15plus_tx] #index cases
-PSA[,value:=rrmdr_15plus_tx*hhc] #index cases
+PSA[, value := rrmdr_15plus_tx * hhc] # index cases
 PSA[repn == 1, sum(value)] / 1e3 # number of hhcs
 
 ## restrict to relevant age group

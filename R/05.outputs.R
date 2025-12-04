@@ -1,5 +1,5 @@
-## calculations from outdatas 
-rm(list=ls())
+## calculations from outdatas
+rm(list = ls())
 
 ## flags for sensitivity analyses
 shell <- TRUE # whether running from shell script or not NOTE needs changing before using shell script!
@@ -17,6 +17,11 @@ cat("*** (using acat =", ACAT, ") ***\n")
 ## plotting flag
 plt <- TRUE
 cat("*** (plot flag set to =", plt, "!) ***\n")
+
+## post-TB flag
+posttb <- TRUE
+cat("*** (posttb flag set to =", posttb, "!) ***\n")
+## TODO take as argument and save output separately
 
 ## =================================
 ## PACKAGES
@@ -38,13 +43,17 @@ library(stringr)
 
 
 ## data utilities
-see <- function(x, ns = 3) formatC(signif(x, ns), big.mark = ",", format = "fg") # for reading big numbers
+see <- function(x, ns = 3) {
+  formatC(signif(x, ns),
+    big.mark = ",",
+    format = "fg"
+  )
+} # for reading big numbers
 lo <- function(x) quantile(x, .025)
 hi <- function(x) quantile(x, .975)
 tv <- function(x) tableHTML::tableHTML(x) # looking at tables
 fmean <- function(x) mean(x[is.finite(x)]) # a mean for finite (no NA or Inf)
 gh <- function(x) glue(here(x))
-
 seehere <- function(x) {
   paste0(
     see(mean(x)),
@@ -118,21 +127,38 @@ cat("==== DATA preparation =======\n")
 
 
 ## load or create LYs
-source(here('R/utils/makeLYs.R'))
+source(here("R/utils/makeLYs.R"))
+
 ## NOTE discount rate sensitivity analses set here!
 drv <- 3
 drx <- ifelse(drv == 1, "1", ifelse(drv == 5, "5", ""))
 cat("....(discount =", drv, "!) \n")
 cat("....(drx =", drx, "!) \n")
+cat("....(posttb =", posttb, "!) \n")
 
-LY <- LYD[dr==drv] #choosing discount rate
+LY <- LYD[dr == 0] # using 0 and explicitly handing discounting
 LY <- melt(LY[, .(iso3,
   `[0,5)` = u5, `[5,15)` = o5, `[15,25)` = o1524,
   `[25,35)` = o2534, `[35,45)` = o3544, `[45,55)` = o4554,
   `[55,65)` = o5564, `[65,Inf)` = o65
 )], id = "iso3")
 
-LY <- LY[, .(iso3, acat = variable, lys = value)] # rename
+## explicitly discounting
+LY[, discounted_le := (1 - exp(-drv * value / 100)) / (drv / 100)]
+median_dw_menzies <- 0.036
+posttb_mhr_menzies <- 1.78
+LY[
+  , discounted_ptb :=
+    (1 - median_dw_menzies) * # HRQoL decrement
+      (1 - exp(-drv * value / (100 * posttb_mhr_menzies))) /
+      (drv / 100) # shorter LE (discounted also)
+]
+LY <- LY[, .(iso3,
+  acat = variable,
+  lys = discounted_le, #LY saved by averting death
+  qlg = discounted_le - discounted_ptb #QoL gain for non-death
+)] # rename
+
 
 
 
@@ -171,12 +197,22 @@ if (drx == "") {
 ## =================================
 
 ## === AE outdata
-AE <- IV[`PT regimen`=='FQ',.(iso3,repn,acat,ptc,fracAE0,fracSAE0,intervention)]
-AE <- merge(AE,WK[,.(iso3,g_whoregion)],by='iso3')
-AE <- AE[,.(ae=sum(fracAE0),sae=sum(fracSAE0)),by=.(acat,g_whoregion,repn)]
-AE <- AE[, .(`Adverse Events` = seehere(ae), `Serious Adverse Events` = seehere(sae)),
+AE <- IV[
+  `PT regimen` == "FQ",
+  .(iso3, repn, acat, ptc, fracAE0, fracSAE0, intervention)
+]
+AE <- merge(AE,
+  WK[, .(iso3, g_whoregion)],
+  by = "iso3"
+)
+AE <- AE[, .(ae = sum(fracAE0), sae = sum(fracSAE0)),
+  by = .(acat, g_whoregion, repn)
+]
+AE <- AE[,
+  .(`Adverse Events` = seehere(ae), `Serious Adverse Events` = seehere(sae)),
   by = .(`WHO region` = g_whoregion, `Age cateogory (years)` = acat)
 ]
+
 if (drx == "") {
   fwrite(AE, file = gh("outdata/AEests_{ACAT}.csv"))
 }
@@ -339,7 +375,22 @@ IV[, prevdeaths0 := deaths0 - incdeaths0]
 
 ## add in DALYS
 IV <- merge(IV, LY, by = c("iso3", "acat"))
-IV[, c("lys0", "lys1") := .(lys * deaths0, lys * deaths)]
+IV[, c("lys0", "lys1") := .(lys * deaths0, lys * deaths)] #dLY lost by deaths
+
+## post-TB extras:
+## add on dQoL lost in survivors
+## NOTE not worrying about post-TB in prevalent TB (cancels)
+## TODO check consistent with other reporting
+if (posttb) {
+  IV[
+    ,
+    c("lys0", "lys1") := .(
+      lys0 + (inctb0 - incdeaths0) * qlg,
+      lys1 + (inctb - incdeaths) * qlg
+    )
+  ]
+}
+
 
 ## regional global numbers
 IV <- merge(IV, WK, by = "iso3", all.x = TRUE)
@@ -466,8 +517,10 @@ if (drx == "") { # begin SA exclusion
     guides(colour = guide_legend(nrow = 1))
   ## GPd
   if (plt) {
-    ggsave(GPd, file = here("outdata/figure.labelled.FQRscatter.pdf"), w = 18, h = 15)
+    ggsave(GPd, file = here("outdata/figure.labelled.FQRscatter.pdf"),
+           w = 18, h = 15)
   }
+
 
   ## -- panel a
   ## plot
@@ -545,8 +598,16 @@ GP <- ggplot(
     col = `PT regimen`
   )
 ) +
-  geom_line(data = tmp, aes(x = iso3, y = gdp / 1, group = 1), col = "darkgrey") +
-  geom_line(data = tmp, aes(x = iso3, y = gdp / 2, group = 1), lty = 2, col = "darkgrey") +
+  geom_line(
+    data = tmp,
+    aes(x = iso3, y = gdp / 1, group = 1),
+    col = "darkgrey"
+  ) +
+  geom_line(
+    data = tmp,
+    aes(x = iso3, y = gdp / 2, group = 1), lty = 2,
+    col = "darkgrey"
+  ) +
   geom_point(size = 3) +
   scale_shape_manual(values = shpz, name = "Intervention") +
   scale_color_manual(values = colz, name = "TPT regimen") +
@@ -620,7 +681,9 @@ if (plt) {
 
 
 ## --- supplementary figure CEACs
-GP <- ggplot(CEAC, aes(threshold, prob, col = `PT regimen`, lty = intervention)) +
+GP <- ggplot(CEAC, aes(threshold, prob,
+  col = `PT regimen`, lty = intervention
+)) +
   scale_color_manual(values = colz) +
   geom_line() +
   facet_wrap(~iso3, ncol = 5) +
@@ -680,9 +743,17 @@ if (plt) {
 ## --- (really table) ---
 ## CSV outdata of above data
 cecsv <- CEC[cpda > 0 & iso3 %in% unique(tmp$iso3)]
-cecsv <- dcast(cecsv, iso3 + acat ~ intervention + `PT regimen`, value.var = "cpda")
+cecsv <- dcast(cecsv,
+  iso3 + acat ~ intervention + `PT regimen`,
+  value.var = "cpda"
+)
 rnmz <- names(cecsv)[-c(1, 2)] # format the numbers
-cecsv[, c(rnmz) := lapply(.SD, function(x) format(as.integer(x), nsmall = 0, scientific = FALSE)), .SDcols = rnmz]
+cecsv[, c(rnmz) := lapply(
+  .SD,
+  function(x) format(as.integer(x), nsmall = 0, scientific = FALSE)
+),
+.SDcols = rnmz
+]
 if (drx == "") {
   fwrite(cecsv, file = gh("outdata/F3_ICERdata_{ACAT}.csv"))
   save(CEC, file = gh("outdata/HEdata_{ACAT}.Rdata"))
@@ -744,7 +815,8 @@ if (drx == "") { # begin SA exclusion
   ## GP
 
   if (plt) {
-    ggsave(GP, file = gh("outdata/Sfigure_cost_explore_{ACAT}.png"), w = 10, h = 10)
+    ggsave(GP, file = gh("outdata/Sfigure_cost_explore_{ACAT}.png"),
+           w = 10, h = 10)
   }
 
   ## look at unit costs
@@ -1004,8 +1076,8 @@ rez$`PT regimen` <- factor(rez$`PT regimen`,
 )
 
 ## reshape
-resources <- dcast(rez,rtype + variable ~
-                         intervention + `PT regimen`)
+resources <- dcast(rez, rtype + variable ~
+  intervention + `PT regimen`)
 resources$acat <- ACAT
 ## reorder cols
 setcolorder(resources, resnames)
@@ -1073,8 +1145,9 @@ Wo <- makehilo(W, qtys)
 
 ## add ICERS
 Wo <- merge(Wo,
-  W[, .(ICER = paste0(round(1e6 * mean(Dcost) / mean(Dlys)))), # NOTE including 1 mln due to scaling above
-    by = .(acat, `PT regimen`, intervention)
+  W[, .(ICER = paste0(round(1e6 * mean(Dcost) /
+    mean(Dlys)))), # NOTE including 1 mln due to scaling above
+  by = .(acat, `PT regimen`, intervention)
   ],
   by = c("PT regimen", "intervention")
 )
@@ -1147,7 +1220,9 @@ HE[, category := "health economic"]
 
 ALL <- rbindlist(list(RE, OU, HE))
 
-getmid <- function(x) unlist(lapply(x, function(y) strsplit(y, split = " ")[[1]][1]))
+getmid <- function(x) {
+  unlist(lapply(x, function(y) strsplit(y, split = " ")[[1]][1]))
+}
 makenum <- function(x) as.numeric(gsub(",", "", x))
 
 ## graph utilities
@@ -1170,7 +1245,10 @@ reformatDdeath <- function(x) {
   oversplit <- strsplit(overlapclean, split = " - ")
   oversplit <- lapply(oversplit, rev)
   oversplit <- lapply(oversplit, function(x) gsub("-", "", x))
-  oversplit <- lapply(oversplit, function(x) paste0("(", x[1], " to ", x[2], ")"))
+  oversplit <- lapply(
+    oversplit,
+    function(x) paste0("(", x[1], " to ", x[2], ")")
+  )
   front[front != "0"] <- paste0(front[front != "0"], " ", oversplit)
   front
 }
@@ -1190,7 +1268,9 @@ unique(ALL$variable)
 tmp <- ALL[rtype == "incremental" & quantity %in% keep]
 tmp <- tmp[variable != "No HHCM_None"]
 tmp <- tmp[variable != "None"]
-tmp$variable <- factor(tmp$variable, levels = c(c("HHCM, no PT_None", "TPT for eligible_Lfx")))
+tmp$variable <- factor(tmp$variable,
+  levels = c(c("HHCM, no PT_None", "TPT for eligible_Lfx"))
+)
 tmp[value < 0, value := -value]
 tmp[quantity == "ptc", quantity := "Additional PT courses"]
 tmp[quantity == "Dcost", quantity := "Cost (million USD)"]
