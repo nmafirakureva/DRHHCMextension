@@ -15,7 +15,7 @@ if (shell) {
 cat("*** (using acat =", ACAT, ") ***\n")
 
 ## plotting flag
-plt <- FALSE
+plt <- TRUE
 cat("*** (plot flag set to =", plt, "!) ***\n")
 
 ## =================================

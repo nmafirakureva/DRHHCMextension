@@ -16,8 +16,6 @@ getmidz <- function(x) {
   as.numeric(x)
 }
 
-
-
 load(here("data/HBC.Rdata"))
 
 agz <- c(
@@ -64,7 +62,10 @@ etable_NN$acat <- factor(etable_NN$acat, levels = agz, ordered = TRUE)
 names(AEests)[2] <- "acat"
 AEests$acat <- factor(AEests$acat, levels = agz, ordered = TRUE)
 table_outcomes$acat <- factor(table_outcomes$acat, levels = agz, ordered = TRUE)
-table_resources$acat <- factor(table_resources$acat, levels = agz, ordered = TRUE)
+table_resources$acat <- factor(table_resources$acat,
+  levels = agz,
+  ordered = TRUE
+)
 F3_ICERdata$acat <- factor(F3_ICERdata$acat, levels = agz, ordered = TRUE)
 
 HED <- rbindlist(HED)
@@ -83,7 +84,10 @@ ggsave(file = gh("outdata/upload/age_NNT.png"), w = 10, h = 5)
 
 ## --- tables
 ## outcomes: save
-TO <- table_outcomes[rtype == "incremental", .(acat, variable, TPT = `TPT for eligible_Lfx`)]
+TO <- table_outcomes[
+  rtype == "incremental",
+  .(acat, variable, TPT = `TPT for eligible_Lfx`)
+]
 TO <- dcast(TO, acat ~ variable, value.var = "TPT")
 TO <- TO[, .(acat, inctb, rsinctb, rrinctb, incdeaths, prevdeaths)]
 fwrite(TO, file = gh("outdata/upload/age_inc_outcomes.csv"))
@@ -103,7 +107,10 @@ AEL[, G2pMSAE := getmidz(`Serious Adverse Events`)]
 AEL$acat <- factor(AEL$acat, levels = agz, ordered = TRUE)
 AES <- AEL[, .(MSAE = sum(MSAE), G2pMSAE = sum(G2pMSAE)), by = acat]
 AESM <- melt(AES, id = "acat")
-AELM <- melt(AEL, id = c("acat", "WHO region"), measure.vars = c("MSAE", "G2pMSAE"))
+AELM <- melt(AEL,
+  id = c("acat", "WHO region"),
+  measure.vars = c("MSAE", "G2pMSAE")
+)
 
 ggplot(AESM, aes(acat, value, fill = variable)) +
   geom_bar(stat = "identity", position = "dodge") +
@@ -115,7 +122,13 @@ ggplot(AESM, aes(acat, value, fill = variable)) +
 
 ggsave(file = gh("outdata/upload/age_AE.png"), w = 7, h = 5)
 
-ggplot(AELM, aes(acat, value, col = `WHO region`, group = paste(`WHO region`, variable))) +
+ggplot(
+  AELM,
+  aes(acat, value,
+    col = `WHO region`,
+    group = paste(`WHO region`, variable)
+  )
+) +
   facet_wrap(~variable) +
   geom_line() +
   geom_point() +
@@ -140,10 +153,15 @@ tabzHE[, c("none", "ACF", "TPT") := .(
   getmidz(`HHCM, no PT_None`),
   getmidz(`TPT for eligible_Lfx`)
 )]
-them <- melt(tabzHE[, .(acat, qty = variable, none, ACF, TPT)], id = c("acat", "qty"))
+them <- melt(tabzHE[, .(acat, qty = variable, none, ACF, TPT)],
+  id = c("acat", "qty")
+)
 
 them$acat <- factor(them$acat, levels = agz, ordered = TRUE)
-them$variable <- factor(them$variable, levels = c("none", "ACF", "TPT"), ordered = TRUE)
+them$variable <- factor(them$variable,
+  levels = c("none", "ACF", "TPT"),
+  ordered = TRUE
+)
 
 ggplot(them, aes(acat, value, col = variable, group = paste(qty, variable))) +
   geom_line() +
@@ -169,7 +187,12 @@ ggsave(file = gh("outdata/upload/age_ICER.png"), w = 7, h = 5)
 
 
 ## costs: save
-ggplot(them[qty == "cost"], aes(acat, value, fill = variable, group = variable)) +
+ggplot(
+  them[qty == "cost"],
+  aes(acat, value,
+    fill = variable, group = variable
+  )
+) +
   geom_bar(stat = "identity", position = "dodge") +
   xlab("Age") +
   ylab("Costs") +
@@ -181,7 +204,12 @@ ggsave(file = gh("outdata/upload/age_costs.png"), w = 7, h = 5)
 
 
 ## deaths: save
-ggplot(them[qty == "deaths"], aes(acat, value, fill = variable, group = variable)) +
+ggplot(
+  them[qty == "deaths"],
+  aes(acat, value,
+    fill = variable, group = variable
+  )
+) +
   geom_bar(stat = "identity", position = "dodge") +
   xlab("Age") +
   ylab("Deaths") +
@@ -212,11 +240,19 @@ ggplot(tmp, aes(acat, cc, col = variable, group = variable)) +
 ## ------- CEA plane
 
 ## this has comparison: do nothing
-tmp <- dcast(them[qty %in% c("Dcost", "Ddeaths")], acat + variable ~ qty, value.var = "value")
+tmp <- dcast(them[qty %in% c("Dcost", "Ddeaths")],
+  acat + variable ~ qty,
+  value.var = "value"
+)
 tmp <- tmp[variable != "none"]
 tmp$variable <- factor(tmp$variable, ordered = FALSE)
 
-ggplot(tmp, aes(-Ddeaths, Dcost, label = acat, col = variable, shape = variable)) +
+ggplot(
+  tmp,
+  aes(-Ddeaths, Dcost,
+    label = acat, col = variable, shape = variable
+  )
+) +
   geom_point() +
   geom_text_repel() +
   expand_limits(x = c(0, NA), y = c(0, NA)) +
@@ -229,14 +265,23 @@ tmp <- dcast(them[variable != "none" & qty %in% c("Dcost", "Ddeaths")],
   value.var = "value"
 )
 
-ggplot(tmp, aes(-Ddeaths_TPT + Ddeaths_ACF, Dcost_TPT - Dcost_ACF, label = acat)) +
+ggplot(
+  tmp,
+  aes(-Ddeaths_TPT + Ddeaths_ACF,
+    Dcost_TPT - Dcost_ACF,
+    label = acat
+  )
+) +
   geom_point() +
   geom_text_repel() +
   expand_limits(x = c(0, NA), y = c(0, NA)) +
   theme_classic() +
   ggpubr::grids()
 
-tmp <- dcast(them[variable != "none" & qty %in% c("Dcost", "Dlys")], acat ~ qty + variable, value.var = "value")
+tmp <- dcast(them[variable != "none" & qty %in% c("Dcost", "Dlys")],
+  acat ~ qty + variable,
+  value.var = "value"
+)
 
 
 ## global CE
@@ -256,7 +301,10 @@ ggsave(file = gh("outdata/upload/age_CE_global.png"), w = 7, h = 5)
 ## TODO 30 HBC version of this?
 ## 30 HCB list:
 HEDR <- HED[iso3 %in% HBC[g.hbc == TRUE, iso3]]
-tmp <- dcast(HEDR, iso3 + acat + gdp ~ intervention + `PT regimen`, value.var = c("cost", "lys"))
+tmp <- dcast(HEDR,
+  iso3 + acat + gdp ~ intervention + `PT regimen`,
+  value.var = c("cost", "lys")
+)
 tmp[, DC := `cost_TPT for eligible_Lfx` - `cost_HHCM, no TPT_None`]
 tmp[, DL := `lys_TPT for eligible_Lfx` - `lys_HHCM, no TPT_None`]
 tmp$iso3 <- factor(tmp$iso3, levels = sort(unique(tmp$iso3)), ordered = TRUE)
@@ -283,7 +331,10 @@ ggsave(GP, file = gh("outdata/upload/age_CE_30hbc.png"), w = 14, h = 7)
 ## TODO more on ICERs
 
 ## CHECK
-tmp <- dcast(them[variable != "none" & qty %in% c("Ddeaths", "Dlys")], acat ~ qty + variable, value.var = "value")
+tmp <- dcast(them[variable != "none" & qty %in% c("Ddeaths", "Dlys")],
+  acat ~ qty + variable,
+  value.var = "value"
+)
 tmp[, rat_ACF := -Dlys_ACF / Ddeaths_ACF]
 tmp[, rat_TPT := -Dlys_ACF / Ddeaths_TPT]
 tmp <- melt(tmp[, .(acat, rat_ACF, rat_TPT)], id = "acat")
