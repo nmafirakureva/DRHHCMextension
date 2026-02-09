@@ -252,11 +252,14 @@ unique(KKR$intervention)
 KKR$intervention <- factor(KKR$intervention,
   levels = c(
     "HHCM, no PT",
-    "TPT for eligible"
+    "TPT for eligible (w/ test)",
+    "TPT for eligible (w/o test)"
   ),
   ordered = TRUE
 )
 KKR[iso3 == "ZWE"]
+
+## BUG TODO: should have different levels of coverage?
 
 ## === rename FQR
 DX <- FRF[, .(prop = mean(fqr)), by = iso3]
@@ -321,7 +324,8 @@ unique(BMR$intervention)
 BMR$intervention <- factor(BMR$intervention,
   levels = c(
     "HHCM, no PT",
-    "TPT for eligible"
+    "TPT for eligible (w/ test)",
+    "TPT for eligible (w/o test)"
   ),
   ordered = TRUE
 )
@@ -332,9 +336,13 @@ BMR <- BMR[!grepl("HHCM", intervention)] # NOTE this is to drop the no PT
 BMR[, intervention2 := intervention]
 BMR[quantity == "Incident TB", quantity := "Incident tuberculosis"]
 BMR$intervention2 <- factor(BMR$intervention2,
-  levels = c("TPT for eligible"),
+  levels = c(
+    "TPT for eligible (w/ test)",
+    "TPT for eligible (w/o test)"
+  ),
   ordered = TRUE
 )
+
 
 BMR$`PT regimen` <- factor(BMR$`PT regimen`, levels = c("Fq"), ordered = TRUE)
 
