@@ -142,8 +142,8 @@ I10[, intervention := intname]
 I10[, `PT regimen` := regname]
 I10[iso3 == "ZWE" & repn == 1, ]
 
-## === PT to eligible
-cat("=== PT to eligible\n")
+## === PT to eligible (ie with test)
+cat("=== PT to eligible w/test\n")
 PSA[, PTcov := 0.0]
 PSA[acat == "[0,5)" | hiv == 1, PTcov := 1] # set coverages
 PSA[
@@ -156,16 +156,44 @@ cat("--- (FQ)\n")
 intname <- "TPT for eligible"
 regname <- "FQ"
 setPTeff(PSA, regimen = "FQ", tst = "+ve") # set PT efficacy
-setCosts(PSA, intervention = intname, regimen = regname, rgc = "LVX")
+setCosts(PSA,
+  intervention = intname, regimen = regname,
+  rgc = "LVX", tbitest = TRUE
+)
 PSA <- runallfuns(PSA)
 I1F <- resultnoHIV(PSA)
-I1F[, intervention := intname]
+I1F[, intervention := paste0(intname, " (w/ test)")]
 I1F[, `PT regimen` := regname]
 I1F[iso3 == "ZWE" & repn == 1]
 
 
+## === PT to eligible (ie no test)
+cat("=== PT to eligible w/o test\n")
+PSA[, PTcov := 0.0]
+PSA[acat == "[0,5)" | hiv == 1, PTcov := 1] # set coverages
+PSA[
+  acat != "[0,5)" & hiv == 0,
+  PTcov := ltbi.prev
+] # all & only those with LTBI among >5/H+
+
+## --- (FQ)
+cat("--- (FQ)\n")
+intname <- "TPT for eligible"
+regname <- "FQ"
+setPTeff(PSA, regimen = "FQ", tst = "+ve") # set PT efficacy
+setCosts(PSA,
+  intervention = intname, regimen = regname,
+  rgc = "LVX", tbitest = FALSE
+)
+PSA <- runallfuns(PSA)
+I1G <- resultnoHIV(PSA)
+I1G[, intervention := paste0(intname, " (w/o test)")]
+I1G[, `PT regimen` := regname]
+I1G[iso3 == "ZWE" & repn == 1]
+
+
 ## join
-IV <- rbindlist(list(I10, I1F))
+IV <- rbindlist(list(I10, I1F, I1G))
 
 I0[, `PT regimen` := NULL]
 I0[, intervention := NULL]
@@ -185,8 +213,12 @@ print(object.size(IV), units = "auto")
 nrow(IV) / 1e6
 names(IV)
 ## check
-IV[iso3 == "ZAF" & repn == 1 & intervention == intname]
-IV[repn == 1 & intervention == intname, sum(hhc) / 2e3]
+IV[iso3 == "ZAF" & repn == 1 &
+  intervention == paste0(intname, " (w/o test)")]
+IV[
+  repn == 1 & intervention == paste0(intname, " (w/o test)"),
+  sum(hhc) / 2e3
+]
 
 ## create dir if not there and then save out
 ddr <- gh("tmpdata")

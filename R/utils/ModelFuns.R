@@ -333,7 +333,8 @@ PR2 <- function(age, # age
 ) {
   H <- -log(1 - pH)
   T <- 1 - exp(-lambda * age)
-  ## avoided infection then HH + did not avoid infection then HH + did not avoid infection, no HH but recent
+  ## avoided infection then HH + did not avoid infection then HH +
+  ## did not avoid infection, no HH but recent
   ## NOTE middle term assumes reinfection while recent
   PR.num <- (1 - T) * (1 - exp(-H)) + T * (1 - exp(-v * H)) + T * exp(-v * H) * RoverT(age, lambda, v, r)
   ## avoided infection then HH + did not avoid infection
@@ -559,15 +560,17 @@ setCosts <- function(D, # data
                      intervention = c(
                        "No HHCM",
                        "HHCM, no PT",
-                       "TPT for eligible"
+                       "TPT for eligible" #CHECK use
                      ),
                      regimen = c("INH", "FQ"), # efficacy only
-                     rgc = "LVX") {
+                     rgc = "LVX",
+                     tbitest = FALSE) {
   PTuse <- "TPT for eligible" # shorthand
 
   ## cost of TB screen - per HH contact (both CXR + GXP)
   D[
-    , c_tbscreen := c_hh_visit +
+  , c_tbscreen := c_hh_visit * (acat == "[0,5)") +
+      ## NOTE only include the HH visit cost once^^
       fracSymptomatic * (c_cxr_exam + c_opd_visit) +
       fracSymptomatic * ifelse(acat == "[0,5)",
         c_xpert_test.04,
@@ -581,7 +584,7 @@ setCosts <- function(D, # data
     ## costs of treatment of prevalent TB: note OPD visit not included
     D[, c_rsatt := ifelse(acat %in% c("[0,5)", "[5,15)"),
       c_hiv_test + c_dstb_tx014,
-      c_hiv_test + c_dstb_txO15
+      c_hiv_test + c_dstb_txO15 #adult TB tx costs
     )] # HIV test + ATT, not age dept
 
     D[, c_rratt := c_hiv_test +
@@ -616,9 +619,15 @@ setCosts <- function(D, # data
         c_xpert_test.514
       )]
 
-    ## PT screen costs
+    ## PT screen costs: TST cost only if using
     D[, c_ptscreen := 0] # applies to <5 years only
-    D[acat != "[0,5)", c_ptscreen := (c_hiv_test + c_tst_test)] # > 5 years only
+    D[
+      acat != "[0,5)",
+      c_ptscreen := (c_hiv_test + c_tst_test * tbitest)
+    ] # > 5 years only
+    D[, c_ptscreen := 0.0]
+    D[, c_ptscreen := c_hiv_test ]
+    D[hiv == 0, c_ptscreen := c_ptscreen + c_tst_test * tbitest] #only for HIV-
     ## NOTE assumes all get both, could change
 
     ## PT costs: NB PTcov is applied by onward computation
