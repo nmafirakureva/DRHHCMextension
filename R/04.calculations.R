@@ -26,7 +26,8 @@ PSA[, value := rrmdr_15plus_tx * hhc] # index cases
 PSA[repn == 1, sum(value)] / 1e3 # number of hhcs
 
 ## restrict to relevant age group
-PSA <- PSA[acat==ACAT]
+PSA <- PSA[acat == ACAT]
+
 ## continue with calculations
 restrictno <- 1000 # NOTE make smaller eg 100 for laptop testing
 print(object.size(PSA), units = "auto")
@@ -66,15 +67,16 @@ PSA[repn == 1, sum(value) / 1e3] # check
 
 ## add HIV
 PSA <- splitbyHIV(PSA)   #add HIV
-PSA[iso3=='ZAF' & repn==1]
+PSA[iso3 == "ZAF" & repn == 1]
 PSA[iso3 == "ZAF" & repn == 1, sum(value)]
-PSA[repn==1,sum(value)/1e3]   #check
+PSA[repn == 1, sum(value) / 1e3] # check
 
 ## test
 ## check
-test <- PSA[,.(value=sum(value)),by=.(repn,DST)]
-test[,prop:=value/sum(value),by=repn]
-test[,mean(prop),by=DST]                #close on 50:50 split for non-FS
+test <- PSA[, .(value = sum(value)), by = .(repn, DST)]
+test[, prop := value / sum(value), by = repn]
+test[, mean(prop), by = DST] # close on 50:50 split for non-FS
+
 
 ## NOTE age cat mid-points: used in range testing and LTBI estimation
 PSA[, age := acat2agemid(acat)] #TODO check where used with view to removal
@@ -144,7 +146,10 @@ I10[iso3 == "ZWE" & repn == 1, ]
 cat("=== PT to eligible\n")
 PSA[, PTcov := 0.0]
 PSA[acat == "[0,5)" | hiv == 1, PTcov := 1] # set coverages
-PSA[acat != "[0,5)" & hiv == 0, PTcov := ltbi.prev] # all & only those with LTBI among >5/H+
+PSA[
+  acat != "[0,5)" & hiv == 0,
+  PTcov := ltbi.prev
+] # all & only those with LTBI among >5/H+
 
 ## --- (FQ)
 cat("--- (FQ)\n")
