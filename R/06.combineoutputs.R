@@ -285,15 +285,23 @@ tmp <- dcast(them[variable != "none" & qty %in% c("Dcost", "Dlys")],
 
 
 ## global CE
+tmp[, icer := (Dcost_TPT - Dcost_ACF) / (Dlys_TPT - Dlys_ACF)] #TODO check
+tmp[,1e6*icer]
+
 ggplot(tmp, aes(Dlys_TPT - Dlys_ACF, Dcost_TPT - Dcost_ACF, label = acat)) +
   geom_point() +
   geom_text_repel() +
-  expand_limits(x = c(0, NA), y = c(0, NA)) +
+  expand_limits(
+    x = c(0, 1.05 * tmp[, max(Dlys_TPT - Dlys_ACF)]),
+    y = c(0, 1.05 * tmp[, max(Dcost_TPT - Dcost_ACF)])
+  ) +
   theme_classic() +
   ggpubr::grids() +
   xlab("DALYs averted") +
-  ylab("Cost")
-
+  ylab("Cost (M USD$)") +
+  scale_x_continuous(labels = comma, expand = c(0, 0)) +
+  scale_y_continuous(expand = c(0, 0)) +
+  geom_abline(data = tmp, aes(intercept = 0, slope = icer), lty = 3, col = 2)
 
 ggsave(file = gh("outdata/upload/age_CE_global.png"), w = 7, h = 5)
 
@@ -325,6 +333,7 @@ GP <- ggplot(tmp, aes(-DL, DC, label = acat, col = acat)) +
   xlab("DALYs averted") +
   ylab("Cost") +
   facet_wrap(~iso3, scales = "free")
+
 ggsave(GP, file = gh("outdata/upload/age_CE_30hbc.png"), w = 14, h = 7)
 
 

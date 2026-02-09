@@ -18,6 +18,10 @@ names(PZ)                               #check what we've got
 DD <- read.csv(here("data/CFRtab.csv"))
 DP <- parse.parmtable(data = DD) #build parameter object no test
 
+## CFR log ORs by age
+cfr_or <- fread(here("data/cfr_or.csv"))
+
+
 ## =========== function definitions ===============
 oddit <- function(x) x / (1 - x)
 ioddit <- function(x) x / (1 + x)
@@ -37,35 +41,55 @@ coprev <- function(a, hinco = FALSE) {
 
 
 ## == CFR on tx
-## TODO HIV+ in older age groups
+## TODO HIV+ 
 CFRtxY <- function(acat, hiv = 0, art = 0) { # NB optimized for clarity not speed
   if (length(acat) > 1 & length(hiv) == 1) hiv <- rep(hiv, length(acat))
   if (length(acat) > 1 & length(art) == 1) art <- rep(art, length(acat))
-  tmp <- PZ$ontxY$r(length(acat))
+  tmp <- rep(0, length(acat))
+  ## child sector:
   sel <- acat == "[0,5)"
   if (any(sel)) {
-    ## DONE by default!
+    tmp[sel] <- DP$`lgtCFR_att1_15-24`$r(sum(sel)) # HIV-ve ref cat
+    msl <- as.numeric(cfr_or[acat == "0-4"][, .(mu, sdlog)]) # grab OR parms
+    shft <- rnorm(n = sum(sel), mean = msl[1], sd = msl[2])
+    tmp[sel] <- tmp[sel] + shft  #apply OR on logit scake
+    tmp[sel] <- ilogit(tmp[sel]) # reverse transform
   }
   sel <- acat == "[5,15)"
   if (any(sel)) {
-    tmp[sel] <- PZ$ontxO$r(sum(sel)) # NB this could be achieved in  the tree model
+    tmp[sel] <- DP$`lgtCFR_att1_15-24`$r(sum(sel)) # HIV-ve ref cat
+    msl <- as.numeric(cfr_or[acat == "10-14"][, .(mu, sdlog)]) # best OR
+    shft <- rnorm(n = sum(sel), mean = msl[1], sd = msl[2])
+    tmp[sel] <- tmp[sel] + shft # apply OR on logit scake
+    tmp[sel] <- ilogit(tmp[sel]) # reverse transform
   }
-  ## HIV/ART for kids:
-  sel <- acat == "[0,5)" | acat == "[5,15)"
-  selh <- sel & hiv > 0
-  sela <- sel & art > 0
-  if (any(selh | sela)) {
-    ## hivartOR
-    Z <- PZ$hivartOR$r(sum(sel))
-    tmp[sel] <- logit(tmp[sel]) # transform
-    if (any(selh)) {
-      tmp[sel & hiv > 0] <- tmp[sel & hiv > 0] + Z[sel & hiv > 0, 1]
-    }
-    if (any(sela)) {
-      tmp[sela] <- tmp[sela] + Z[sela, 2]
-    }
-    tmp[sel] <- ilogit(tmp[sel]) # inverse transform
-  }
+
+
+  ## tmp <- PZ$ontxY$r(length(acat))
+  ## sel <- acat == "[0,5)"
+  ## if (any(sel)) {
+  ##   ## DONE by default!
+  ## }
+  ## sel <- acat == "[5,15)"
+  ## if (any(sel)) {
+  ##   tmp[sel] <- PZ$ontxO$r(sum(sel)) # NB this could be achieved in  the tree model
+  ## }
+  ## ## HIV/ART for kids:
+  ## sel <- acat == "[0,5)" | acat == "[5,15)"
+  ## selh <- sel & hiv > 0
+  ## sela <- sel & art > 0
+  ## if (any(selh | sela)) {
+  ##   ## hivartOR
+  ##   Z <- PZ$hivartOR$r(sum(sel))
+  ##   tmp[sel] <- logit(tmp[sel]) # transform
+  ##   if (any(selh)) {
+  ##     tmp[sel & hiv > 0] <- tmp[sel & hiv > 0] + Z[sel & hiv > 0, 1]
+  ##   }
+  ##   if (any(sela)) {
+  ##     tmp[sela] <- tmp[sela] + Z[sela, 2]
+  ##   }
+  ##   tmp[sel] <- ilogit(tmp[sel]) # inverse transform
+  ## }
   ## adults:
   sel <- acat == "[15,25)"
   if (any(sel)) {
@@ -118,22 +142,42 @@ CFRtxY(c(
 
 
 ## == CFR off tx
-## TODO HIV+ in older age groups
+## TODO HIV+
 CFRtxN <- function(acat, hiv = 0, art = 0) {
   if (length(acat) > 1 & length(hiv) == 1) hiv <- rep(hiv, length(acat))
   if (length(acat) > 1 & length(art) == 1) art <- rep(art, length(acat))
-  tmp <- PZ$notxY$r(length(acat)) # default a<5 and hiv=art=0
+  tmp <- rep(0, length(acat)) # default a<5 and hiv=art=0
+
   sel <- acat == "[0,5)"
   if (any(sel)) {
-    tmp[sel & hiv > 0 & art == 0] <- PZ$notxHY$r(sum(sel & hiv > 0 & art == 0)) # u5,HIV+,ART-
-    tmp[sel & hiv > 0 & art > 0] <- PZ$notxHAY$r(sum(sel & hiv > 0 & art > 0)) # u5,HIV+,ART+
+    tmp[sel] <- DP$`lgtCFR_att0_15-24`$r(sum(sel)) # HIV-ve
+    msl <- as.numeric(cfr_or[acat == "0-4"][, .(mu, sdlog)]) # grab OR parms
+    shft <- rnorm(n = sum(sel), mean = msl[1], sd = msl[2])
+    tmp[sel] <- tmp[sel] + shft # apply OR on logit scake
+    tmp[sel] <- ilogit(tmp[sel]) # reverse transform
   }
   sel <- acat == "[5,15)"
   if (any(sel)) {
-    tmp[sel] <- PZ$notxO$r(sum(sel)) # o5, HIV-ve
-    tmp[sel & hiv > 0 & art == 0] <- PZ$notxHO$r(sum(sel & hiv > 0 & art == 0)) # o5,HIV+,ART-
-    tmp[sel & hiv > 0 & art > 0] <- PZ$notxHAO$r(sum(sel & hiv > 0 & art > 0)) # o5,HIV+,ART+
+    tmp[sel] <- DP$`lgtCFR_att0_15-24`$r(sum(sel)) # HIV-ve
+    msl <- as.numeric(cfr_or[acat == "10-14"][, .(mu, sdlog)]) # grab OR parms
+    shft <- rnorm(n = sum(sel), mean = msl[1], sd = msl[2])
+    tmp[sel] <- tmp[sel] + shft # apply OR on logit scake
+    tmp[sel] <- ilogit(tmp[sel]) # reverse transform
   }
+
+
+  ##   sel <- acat == "[0,5)"
+  ## if (any(sel)) {
+  ##   tmp[sel & hiv > 0 & art == 0] <- PZ$notxHY$r(sum(sel & hiv > 0 & art == 0)) # u5,HIV+,ART-
+  ##   tmp[sel & hiv > 0 & art > 0] <- PZ$notxHAY$r(sum(sel & hiv > 0 & art > 0)) # u5,HIV+,ART+
+  ## }
+  ## sel <- acat == "[5,15)"
+  ## if (any(sel)) {
+  ##   tmp[sel] <- PZ$notxO$r(sum(sel)) # o5, HIV-ve
+  ##   tmp[sel & hiv > 0 & art == 0] <- PZ$notxHO$r(sum(sel & hiv > 0 & art == 0)) # o5,HIV+,ART-
+  ##   tmp[sel & hiv > 0 & art > 0] <- PZ$notxHAO$r(sum(sel & hiv > 0 & art > 0)) # o5,HIV+,ART+
+  ## }
+
   sel <- acat == "[15,25)"
   if (any(sel)) {
     tmp[sel] <- DP$`lgtCFR_att0_15-24`$r(sum(sel)) # HIV-ve
