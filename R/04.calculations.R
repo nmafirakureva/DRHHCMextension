@@ -173,14 +173,14 @@ PSA[, PTcov := 0.0]
 PSA[acat == "[0,5)" | hiv == 1, PTcov := 1] # set coverages
 PSA[
   acat != "[0,5)" & hiv == 0,
-  PTcov := ltbi.prev
+  PTcov := 1.0 #everone
 ] # all & only those with LTBI among >5/H+
 
 ## --- (FQ)
 cat("--- (FQ)\n")
 intname <- "TPT for eligible"
 regname <- "FQ"
-setPTeff(PSA, regimen = "FQ", tst = "+ve") # set PT efficacy
+setPTeff(PSA, regimen = "FQ", tst = "all") # set PT efficacy
 setCosts(PSA,
   intervention = intname, regimen = regname,
   rgc = "LVX", tbitest = FALSE

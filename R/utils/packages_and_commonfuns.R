@@ -29,13 +29,9 @@ pnlth <- theme(
 )
 
 
-
 ## data utilities
 see <- function(x, ns = 3) {
-  formatC(signif(x, ns),
-    big.mark = ",",
-    format = "fg"
-  )
+  formatC(signif(x, ns), big.mark = ",", format = "fg")
 } # for reading big numbers
 lo <- function(x) quantile(x, .025)
 hi <- function(x) quantile(x, .975)
@@ -45,28 +41,25 @@ gh <- function(x) glue(here(x))
 seehere <- function(x) {
   paste0(
     see(mean(x)),
-    " (", see(lo(x)), " - ",
-    see(hi(x)), ")"
+    " (",
+    see(lo(x)),
+    " - ",
+    see(hi(x)),
+    ")"
   )
 }
-
 
 
 ## NOTE costs: LVX < MXF; DLM < BDQ
 ## function for doing by regimen and intervention
 makehilo <- function(X, cls) {
-  Xm <- X[, lapply(.SD, mean),
+  Xm <- X[,
+    lapply(.SD, mean),
     by = .(`PT regimen`, intervention),
     .SDcols = cls
   ]
-  Xh <- X[, lapply(.SD, hi),
-    by = .(`PT regimen`, intervention),
-    .SDcols = cls
-  ]
-  Xl <- X[, lapply(.SD, lo),
-    by = .(`PT regimen`, intervention),
-    .SDcols = cls
-  ]
+  Xh <- X[, lapply(.SD, hi), by = .(`PT regimen`, intervention), .SDcols = cls]
+  Xl <- X[, lapply(.SD, lo), by = .(`PT regimen`, intervention), .SDcols = cls]
   clslo <- paste0(cls, ".lo")
   clshi <- paste0(cls, ".hi")
   names(Xl)[names(Xl) %in% cls] <- clslo
@@ -77,14 +70,16 @@ makehilo <- function(X, cls) {
   Xlmh[, (acls) := lapply(.SD, see), .SDcols = acls]
   for (nm in cls) {
     nnm <- paste0(nm, ".all")
-    Xlmh[, (nm) := paste0(
-      Xlmh[[nm]],
-      " (",
-      Xlmh[[paste0(nm, ".lo")]],
-      " - ",
-      Xlmh[[paste0(nm, ".hi")]],
-      ")"
-    )]
+    Xlmh[,
+      (nm) := paste0(
+        Xlmh[[nm]],
+        " (",
+        Xlmh[[paste0(nm, ".lo")]],
+        " - ",
+        Xlmh[[paste0(nm, ".hi")]],
+        ")"
+      )
+    ]
   }
   Xlmh
 }
@@ -110,4 +105,3 @@ reformatDdeath <- function(x) {
   front[front != "0"] <- paste0(front[front != "0"], " ", oversplit)
   front
 }
-

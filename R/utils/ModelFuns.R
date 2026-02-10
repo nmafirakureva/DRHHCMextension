@@ -486,6 +486,7 @@ addVariables <- function(D) {
   print("Prevalences added!")
   D[, pprogn := progprob(acat, iso3, hiv, art, hinc)] # prgn in LTBI+
   D[, progn := ltbi.prev * pprogn] # TB incidence, total
+  ## inc = progn * RR: only TBI+ folk generate incidence
   print("Progression added!")
   ## PT coverage
   D[, PTcov := 0]
