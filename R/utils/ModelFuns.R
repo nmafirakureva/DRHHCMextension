@@ -15,13 +15,12 @@ PZ <- parse.parmtable(data = PD) # build parameter object no test
 ## ## montage *.png -mode concatenate -tile 5x6 zout.jpg
 names(PZ)                               #check what we've got
 
-## TODO CHECK
+
 DD <- read.csv(here("data/CFRtab.csv"))
 DP <- parse.parmtable(data = DD) #build parameter object no test
 
 ## CFR log ORs by age
-## cfr_or <- fread(here("data/cfr_or.csv")) #TODO BUG missing
-## TODO see use below
+cfr_or <- fread(here("data/cfr_or.csv"))
 
 ## =========== function definitions ===============
 oddit <- function(x) x / (1 - x)
@@ -48,24 +47,23 @@ CFRtxY <- function(acat, hiv = 0, art = 0) { # NB optimized for clarity not spee
   if (length(acat) > 1 & length(art) == 1) art <- rep(art, length(acat))
   tmp <- rep(0, length(acat))
 
-  ## CFR OR BUG
-  ## ## child sector:
-  ## sel <- acat == "[0,5)"
-  ## if (any(sel)) {
-  ##   tmp[sel] <- DP$`lgtCFR_att1_15-24`$r(sum(sel)) # HIV-ve ref cat
-  ##   msl <- as.numeric(cfr_or[acat == "0-4"][, .(mu, sdlog)]) # grab OR parms
-  ##   shft <- rnorm(n = sum(sel), mean = msl[1], sd = msl[2])
-  ##   tmp[sel] <- tmp[sel] + shft  #apply OR on logit scake
-  ##   tmp[sel] <- ilogit(tmp[sel]) # reverse transform
-  ## }
-  ## sel <- acat == "[5,15)"
-  ## if (any(sel)) {
-  ##   tmp[sel] <- DP$`lgtCFR_att1_15-24`$r(sum(sel)) # HIV-ve ref cat
-  ##   msl <- as.numeric(cfr_or[acat == "10-14"][, .(mu, sdlog)]) # best OR
-  ##   shft <- rnorm(n = sum(sel), mean = msl[1], sd = msl[2])
-  ##   tmp[sel] <- tmp[sel] + shft # apply OR on logit scake
-  ##   tmp[sel] <- ilogit(tmp[sel]) # reverse transform
-  ## }
+  ## child sector:
+  sel <- acat == "[0,5)"
+  if (any(sel)) {
+    tmp[sel] <- DP$`lgtCFR_att1_15-24`$r(sum(sel)) # HIV-ve ref cat
+    msl <- as.numeric(cfr_or[acat == "0-4"][, .(mu, sdlog)]) # grab OR parms
+    shft <- rnorm(n = sum(sel), mean = msl[1], sd = msl[2])
+    tmp[sel] <- tmp[sel] + shft  #apply OR on logit scake
+    tmp[sel] <- ilogit(tmp[sel]) # reverse transform
+  }
+  sel <- acat == "[5,15)"
+  if (any(sel)) {
+    tmp[sel] <- DP$`lgtCFR_att1_15-24`$r(sum(sel)) # HIV-ve ref cat
+    msl <- as.numeric(cfr_or[acat == "10-14"][, .(mu, sdlog)]) # best OR
+    shft <- rnorm(n = sum(sel), mean = msl[1], sd = msl[2])
+    tmp[sel] <- tmp[sel] + shft # apply OR on logit scake
+    tmp[sel] <- ilogit(tmp[sel]) # reverse transform
+  }
 
 
   ## tmp <- PZ$ontxY$r(length(acat))
@@ -93,6 +91,7 @@ CFRtxY <- function(acat, hiv = 0, art = 0) { # NB optimized for clarity not spee
   ##   }
   ##   tmp[sel] <- ilogit(tmp[sel]) # inverse transform
   ## }
+
   ## adults:
   sel <- acat == "[15,25)"
   if (any(sel)) {
@@ -151,23 +150,22 @@ CFRtxN <- function(acat, hiv = 0, art = 0) {
   if (length(acat) > 1 & length(art) == 1) art <- rep(art, length(acat))
   tmp <- rep(0, length(acat)) # default a<5 and hiv=art=0
 
-  ## CFR OR BUG
-  ## sel <- acat == "[0,5)"
-  ## if (any(sel)) {
-  ##   tmp[sel] <- DP$`lgtCFR_att0_15-24`$r(sum(sel)) # HIV-ve
-  ##   msl <- as.numeric(cfr_or[acat == "0-4"][, .(mu, sdlog)]) # grab OR parms
-  ##   shft <- rnorm(n = sum(sel), mean = msl[1], sd = msl[2])
-  ##   tmp[sel] <- tmp[sel] + shft # apply OR on logit scake
-  ##   tmp[sel] <- ilogit(tmp[sel]) # reverse transform
-  ## }
-  ## sel <- acat == "[5,15)"
-  ## if (any(sel)) {
-  ##   tmp[sel] <- DP$`lgtCFR_att0_15-24`$r(sum(sel)) # HIV-ve
-  ##   msl <- as.numeric(cfr_or[acat == "10-14"][, .(mu, sdlog)]) # grab OR parms
-  ##   shft <- rnorm(n = sum(sel), mean = msl[1], sd = msl[2])
-  ##   tmp[sel] <- tmp[sel] + shft # apply OR on logit scake
-  ##   tmp[sel] <- ilogit(tmp[sel]) # reverse transform
-  ## }
+  sel <- acat == "[0,5)"
+  if (any(sel)) {
+    tmp[sel] <- DP$`lgtCFR_att0_15-24`$r(sum(sel)) # HIV-ve
+    msl <- as.numeric(cfr_or[acat == "0-4"][, .(mu, sdlog)]) # grab OR parms
+    shft <- rnorm(n = sum(sel), mean = msl[1], sd = msl[2])
+    tmp[sel] <- tmp[sel] + shft # apply OR on logit scake
+    tmp[sel] <- ilogit(tmp[sel]) # reverse transform
+  }
+  sel <- acat == "[5,15)"
+  if (any(sel)) {
+    tmp[sel] <- DP$`lgtCFR_att0_15-24`$r(sum(sel)) # HIV-ve
+    msl <- as.numeric(cfr_or[acat == "10-14"][, .(mu, sdlog)]) # grab OR parms
+    shft <- rnorm(n = sum(sel), mean = msl[1], sd = msl[2])
+    tmp[sel] <- tmp[sel] + shft # apply OR on logit scake
+    tmp[sel] <- ilogit(tmp[sel]) # reverse transform
+  }
 
 
   ##   sel <- acat == "[0,5)"
