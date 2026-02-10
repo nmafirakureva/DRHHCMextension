@@ -9,7 +9,8 @@ if (shell) {
   args <- commandArgs(trailingOnly = TRUE) #get argsm
   print(args)
   ACAT <- args[1] #which acat are we using?
-} else { # set by hand
+} else {
+  # set by hand
   ACAT <- "[15,25)"
 }
 cat("*** (using acat =", ACAT, ") ***\n")
@@ -66,7 +67,7 @@ PSA[iso3 == "ZAF" & repn == 1, sum(value)]
 PSA[repn == 1, sum(value) / 1e3] # check
 
 ## add HIV
-PSA <- splitbyHIV(PSA)   #add HIV
+PSA <- splitbyHIV(PSA) #add HIV
 PSA[iso3 == "ZAF" & repn == 1]
 PSA[iso3 == "ZAF" & repn == 1, sum(value)]
 PSA[repn == 1, sum(value) / 1e3] # check
@@ -83,7 +84,7 @@ PSA[, age := acat2agemid(acat)] #TODO check where used with view to removal
 
 
 ## add variables to tree
-addVariables(PSA)                #NOTE return by side-effect
+addVariables(PSA) #NOTE return by side-effect
 
 ## NOTE:
 ## setPTeff
@@ -93,11 +94,24 @@ addVariables(PSA)                #NOTE return by side-effect
 
 ## ====== BASECASE
 tosave <- c(
-  "iso3", "repn", "acat", "DST",
-  "deaths", "incdeaths", "inctb", "rsatt", "rratt",
-  "ptc", "rsatti", "rratti",
-  "cost", "costacf", "costtpt", "costatt",
-  "fracAE", "fracSAE",
+  "iso3",
+  "repn",
+  "acat",
+  "DST",
+  "deaths",
+  "incdeaths",
+  "inctb",
+  "rsatt",
+  "rratt",
+  "ptc",
+  "rsatti",
+  "rratti",
+  "cost",
+  "costacf",
+  "costtpt",
+  "costatt",
+  "fracAE",
+  "fracSAE",
   "value"
 )
 tosavev <- tosave[-c(1:4)]
@@ -156,9 +170,12 @@ cat("--- (FQ)\n")
 intname <- "TPT for eligible"
 regname <- "FQ"
 setPTeff(PSA, regimen = "FQ", tst = "+ve") # set PT efficacy
-setCosts(PSA,
-  intervention = intname, regimen = regname,
-  rgc = "LVX", tbitest = TRUE
+setCosts(
+  PSA,
+  intervention = intname,
+  regimen = regname,
+  rgc = "LVX",
+  tbitest = TRUE
 )
 PSA <- runallfuns(PSA)
 I1F <- resultnoHIV(PSA)
@@ -181,9 +198,12 @@ cat("--- (FQ)\n")
 intname <- "TPT for eligible"
 regname <- "FQ"
 setPTeff(PSA, regimen = "FQ", tst = "all") # set PT efficacy
-setCosts(PSA,
-  intervention = intname, regimen = regname,
-  rgc = "LVX", tbitest = FALSE
+setCosts(
+  PSA,
+  intervention = intname,
+  regimen = regname,
+  rgc = "LVX",
+  tbitest = FALSE
 )
 PSA <- runallfuns(PSA)
 I1G <- resultnoHIV(PSA)
@@ -203,9 +223,12 @@ ne <- (length(tosave) - 1)
 tojoin <- paste0(tosave[5:ne], 0)
 names(I0)[5:ne] <- tojoin
 tojoin <- names(I0)[1:ne]
-IV <- merge(IV, I0[, ..tojoin],
+IV <- merge(
+  IV,
+  I0[, ..tojoin],
   by = c("iso3", "repn", "acat", "DST"),
-  all.x = TRUE, allow.cartesian = TRUE
+  all.x = TRUE,
+  allow.cartesian = TRUE
 )
 
 IV # memory hungry
@@ -213,8 +236,7 @@ print(object.size(IV), units = "auto")
 nrow(IV) / 1e6
 names(IV)
 ## check
-IV[iso3 == "ZAF" & repn == 1 &
-  intervention == paste0(intname, " (w/o test)")]
+IV[iso3 == "ZAF" & repn == 1 & intervention == paste0(intname, " (w/o test)")]
 IV[
   repn == 1 & intervention == paste0(intname, " (w/o test)"),
   sum(hhc) / 2e3
@@ -222,7 +244,7 @@ IV[
 
 ## create dir if not there and then save out
 ddr <- gh("tmpdata")
-if (!file.exists(ddr)) dir.create(ddr)
+if (!file.exists(ddr)) {
+  dir.create(ddr)
+}
 save(IV, file = gh("tmpdata/IV_{ACAT}.Rdata")) # NOTE this is biggish
-
-

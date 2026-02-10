@@ -32,7 +32,6 @@ Eage <- Eage[risk_factor == "all"]
 ## D = e_rr_inc_num * E
 ## CDR = N / D
 
-
 ## notifications by age
 newrel <- grep("newrel", names(N), value = TRUE)
 newrel <- newrel[!grepl("hiv|unk|art|fu", newrel)]
@@ -42,26 +41,28 @@ NM[, sex := ifelse(grepl("f", variable), "F", "M")]
 NM[, acat := gsub("newrel_[f|m]", "", variable)]
 NM <- NM[acat != "u"]
 NM <- NM[, .(value = sum(value)), by = .(iso3, acat)] # sum over sex
-NM <- NM[!acat %in% c("59", "1014")]                  #drop less common ages
+NM <- NM[!acat %in% c("59", "1014")] #drop less common ages
 
 ## fractions of notification by age
-NM[,unique(acat)] #
+NM[, unique(acat)] #
 NMF <- NM[!acat %in% "15plus"]
 NMF[is.na(value), value := 0]
 NMF[, tot := sum(value), by = iso3]
 NMF[, FN := value / (tot + 1e-10)]
 NMF[, sum(FN), by = iso3] # test
-NMF[, age_group :=
-  fcase(acat == "04", "0-4",
-    acat == "514", "5-14",
-    acat == "1524", "15-24",
-    acat == "2534", "25-34",
-    acat == "3544", "35-44",
-    acat == "4554", "45-54",
-    acat == "5564", "55-64",
-    acat == "65", "65plus",
+NMF[,
+  age_group := fcase(
+    acat == "04"   , "0-4"    ,
+    acat == "514"  , "5-14"   ,
+    acat == "1524" , "15-24"  ,
+    acat == "2534" , "25-34"  ,
+    acat == "3544" , "35-44"  ,
+    acat == "4554" , "45-54"  ,
+    acat == "5564" , "55-64"  ,
+    acat == "65"   , "65plus" ,
     default = NA
-  )]
+  )
+]
 NMF[is.na(age_group)]
 NMF <- NMF[!is.na(age_group)]
 NMF[acat %in% c("04", "514"), kidstot := sum(FN), by = iso3]
@@ -84,20 +85,24 @@ EF[, sum(F), by = iso3] # check
 rr_by_age <- merge(
   EF[, .(iso3, age_group, F)],
   G[, .(iso3, e_inc_rr_num, e_inc_rr_num_lo, e_inc_rr_num_hi)],
-  by = "iso3", all.x = TRUE
+  by = "iso3",
+  all.x = TRUE
 )
-rr_by_age[, c(
-  "e_inc_rr_num",
-  "e_inc_rr_num_lo",
-  "e_inc_rr_num_hi"
-) := .(
-  e_inc_rr_num * F,
-  e_inc_rr_num_lo * F,
-  e_inc_rr_num_hi * F
-)]
+rr_by_age[,
+  c(
+    "e_inc_rr_num",
+    "e_inc_rr_num_lo",
+    "e_inc_rr_num_hi"
+  ) := .(
+    e_inc_rr_num * F,
+    e_inc_rr_num_lo * F,
+    e_inc_rr_num_hi * F
+  )
+]
 
 ## RR notifications
-NR <- N[, .(iso3,
+NR <- N[, .(
+  iso3,
   rrmdr_014_tx,
   rrmdr_15plus_tx = conf_rrmdr_tx + unconf_rrmdr_tx - rrmdr_014_tx
 )]
@@ -106,20 +111,24 @@ NR <- N[, .(iso3,
 rrn_by_age <- merge(
   NMF[, .(iso3, age_group, fn.kids, fn.adlt)],
   NR,
-  by = "iso3", all.x = TRUE
+  by = "iso3",
+  all.x = TRUE
 )
-rrn_by_age[, rrn := ifelse(
-  age_group %in% c("0-4", "5-14"),
-  rrmdr_014_tx * fn.kids,
-  rrmdr_15plus_tx * fn.adlt
-)]
+rrn_by_age[,
+  rrn := ifelse(
+    age_group %in% c("0-4", "5-14"),
+    rrmdr_014_tx * fn.kids,
+    rrmdr_15plus_tx * fn.adlt
+  )
+]
 
 
 ## CDR by age
 cdr_by_age <- merge(
   rrn_by_age[, .(iso3, age_group, rrn)],
   rr_by_age[, .(
-    iso3, age_group,
+    iso3,
+    age_group,
     e_inc_rr_num,
     e_inc_rr_num_lo,
     e_inc_rr_num_hi
@@ -129,13 +138,15 @@ cdr_by_age <- merge(
 
 ## cdr & beta parms
 cdr_by_age[, cdr := rrn / (e_inc_rr_num + 1e-10)]
-cdr_by_age[, cdr_sd := cdr *
-  ((e_inc_rr_num_hi - e_inc_rr_num_lo) / 3.92) /
-  (e_inc_rr_num + 1e-10)]
+cdr_by_age[,
+  cdr_sd := cdr *
+    ((e_inc_rr_num_hi - e_inc_rr_num_lo) / 3.92) /
+    (e_inc_rr_num + 1e-10)
+]
 cdr_by_age[, cdrab := cdr * (1 - cdr) / (cdr_sd^2 + 1e-10)]
 cdr_by_age[is.na(cdr), c("cdr", "cdrab") := .(0.5, 2)] #typically no cases
-cdr_by_age[cdr > 1, c("cdr", "cdrab") := .(0.9, 5)]    #typically <1 case
-cdr_by_age[cdrab == 0, cdrab := 5]                     #no lack of certainty
+cdr_by_age[cdr > 1, c("cdr", "cdrab") := .(0.9, 5)] #typically <1 case
+cdr_by_age[cdrab == 0, cdrab := 5] #no lack of certainty
 
 
 summary(cdr_by_age[, .(cdr, cdrab)])
