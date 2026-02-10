@@ -993,8 +993,6 @@ if (drx == "") { # SA exclusion
   fwrite(outcomes, file = gh("outdata/table_outcomes_{ACAT}.csv"))
 }
 
-
-
 ## === resources table
 rzn <- c("hhc", "ptc", "rsatt", "rratt")
 rznl <- c("repn", "intervention", "PT regimen", rzn)
@@ -1141,14 +1139,9 @@ fwrite(Wo, file = gh("outdata/table_HE_{ACAT}{drx}.csv"))
 
 ## =====================================================
 
-## TODO
-## HBC version jj
-
-
-
 cat("==== TABLES done =======\n")
 ## =========== new figure ================
-RE <- fread(gh("outdata/table_resources_{ACAT}.csv")) #TODO BUG seems to have old int names
+RE <- fread(gh("outdata/table_resources_{ACAT}.csv"))
 OU <- fread(gh("outdata/table_outcomes_{ACAT}.csv"))
 HE <- fread(gh("outdata/table_HE_{ACAT}{drx}.csv"))
 
@@ -1184,7 +1177,6 @@ tmp <- ALL[rtype == "incremental" & quantity %in% keep]
 tmp <- tmp[variable != "No HHCM_None"]
 tmp <- tmp[variable != "None"]
 
-## TODO check here
 tmp$variable <- factor(
   tmp$variable,
   levels <- c("HHCM, no PT_None", paste0(ilvls[3:4], "_Lfx"))
@@ -1201,11 +1193,9 @@ tmp[, intervention := gsub("_Lfx", "", variable)]
 tmp[, intervention := gsub("_None", "", intervention)]
 
 tmp$intervention <- factor(tmp$intervention,
-  levels = c(ilvls[-1], "TPT for eligible"), #TODO BUG
+  levels = ilvls[-1],
   ordered = TRUE
 )
-
-
 
 ## with text on
 tmp[, v := max(value) / 2, by = quantity] # location for text
@@ -1287,23 +1277,21 @@ A <- fread(gh("outdata/table_resources_{ACAT}.csv"))
 B <- fread(gh("outdata/table_outcomes_{ACAT}.csv"))
 C <- fread(gh("outdata/table_HE_{ACAT}.csv"))
 
-## TODO test after running all
-## ALL <- rbindlist(list(A, B))
-## ALL <- ALL[rtype == "incremental"]
-## ALL <- ALL[variable %in% c("hcc", "ptc", "inctb", "rsinctb", "rrinctb")]
+ALL <- rbindlist(list(A, B))
+ALL <- ALL[rtype == "incremental"]
+ALL <- ALL[variable %in% c("hcc", "ptc", "inctb", "rsinctb", "rrinctb")]
 
-## C[, rtype := "incremental"]
-## C <- C[variable %in% c("Ddeaths", "Dlys", "Dcost", "ICER")]
+C[, rtype := "incremental"]
+C <- C[variable %in% c("Ddeaths", "Dlys", "Dcost", "ICER")]
 
-## names(ALL)
-## names(C)[3] <- names(ALL)[4]
+names(ALL)
+names(C)[3] <- names(ALL)[4]
 
-## ALL <- rbind(ALL, C, use.names = TRUE)
-## ALL[, rtype := NULL]
-## # ALL <- ALL[c(5,1:4,6:8)]
-## ALL[2:5, `No HHCM_None` := "0"]
-## ALL[, variable := gsub("D", "", variable)]
+ALL <- rbind(ALL, C, use.names = TRUE)
+ALL[, rtype := NULL]
+ALL[`No HHCM_None` == "", `No HHCM_None` := "0"]
+ALL[, variable := gsub("D", "", variable)]
 
-## fwrite(ALL, file = gh("outdata/AppendixTable_{ACAT}.csv"))
+fwrite(ALL, file = gh("outdata/AppendixTable_{ACAT}.csv"))
 
 
