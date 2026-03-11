@@ -680,12 +680,6 @@ setCosts <- function(
       acat != "[0,5)",
       c_ptscreen := (c_hiv_test + c_tst_test * tbitest)
     ] # > 5 years only
-    D[, c_ptscreen := 0.0]
-    D[, c_ptscreen := c_hiv_test]
-    ## TODO CHECK
-    D[hiv == 0, c_ptscreen := c_ptscreen + c_tst_test * tbitest] #only for HIV-
-    ## NOTE assumes all get both, could change
-
     ## PT costs: NB PTcov is applied by onward computation
     D[, c_pt := 0.0] # for safety & no PT
     if (regimen == "INH") {
