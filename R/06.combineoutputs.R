@@ -352,7 +352,8 @@ ggplot(
   geom_text(aes(-clys2, ccost2, label = round(icer)), col = 1) +
   xlab("DALYs averted") +
   ylab("Incremental costs (M US$)") +
-  theme_linedraw()
+  theme_linedraw() +
+  guides(colour = guide_legend("Age"))
 
 ggsave(file = gh("outdata/upload/expansion_global.png"), w = 7, h = 5)
 
@@ -408,7 +409,10 @@ tmp <- dcast(
 
 
 ## global CE
-tmp[, icer := (Dcost_TPT_notest - Dcost_ACF) / (Dlys_TPT_notest - Dlys_ACF)] #TODO check
+tmp[
+  ,
+  icer := (Dcost_TPT_notest - Dcost_ACF) / (Dlys_TPT_notest - Dlys_ACF)
+] # TODO check
 tmp[, 1e6 * icer]
 
 
@@ -555,9 +559,42 @@ tmp[, ccost2 := (ccost2 + ccost) / 2]
 tmp[, clys2 := (clys2 + clys) / 2]
 tmp[icer == 0, icer := NA]
 tmp[, `CE @ GDP/3` := ifelse(icer / 1e6 < gdp / 3, "yes", "no")]
-
+tmp[, `CE @ GDP/2` := ifelse(icer / 1e6 < gdp / 2, "yes", "no")]
+tmp[, `CE @ GDP` := ifelse(icer / 1e6 < gdp / 1, "yes", "no")]
 tmp
 
+tmp <- tmp[iso3!='PNG'] #BUG
+
+## cuts
+cutkey <- tmp[,
+  .(
+    mark3 = as.integer(min(which(`CE @ GDP/3` == "no"))),
+    mark2 = as.integer(min(which(`CE @ GDP/2` == "no"))),
+    mark1 = as.integer(min(which(`CE @ GDP` == "no")))
+  ),
+  by = .(iso3, strategy)
+]
+cut3 <- merge(
+  cutkey[!is.na(mark3), .(iso3, strategy, rnk = mark3, acat = NA)],
+  tmp[, .(iso3, strategy, rnk, clys2, ccost2, gdp)],
+  by = c("iso3", "strategy", "rnk"),
+  all.x = TRUE, all.y = FALSE
+)
+cut2 <- merge(
+  cutkey[!is.na(mark3), .(iso3, strategy, rnk = mark2, acat = NA)],
+  tmp[, .(iso3, strategy, rnk, clys2, ccost2, gdp)],
+  by = c("iso3", "strategy", "rnk"),
+  all.x = TRUE, all.y = FALSE
+)
+cut1 <- merge(
+  cutkey[!is.na(mark3), .(iso3, strategy, rnk = mark1, acat = NA)],
+  tmp[, .(iso3, strategy, rnk, clys2, ccost2, gdp)],
+  by = c("iso3", "strategy", "rnk"),
+  all.x = TRUE, all.y = FALSE
+)
+
+
+## create plot
 ggplot(
   tmp, ## [iso3 == "CHN"],
   aes(
@@ -566,22 +603,29 @@ ggplot(
   )
 ) +
   geom_point() +
-  geom_point(aes(x = -clys2, y = ccost2),
-    pch = ifelse(tmp$`CE @ GDP/3` == "yes", "", "X"),
-    size = 2, stroke=3
-  ) +
   geom_path() +
+  geom_point(
+    data = cut3,
+    aes(x = -clys2, y = ccost2),
+    pch = "\\", size = 3, stroke = 5, col = 2
+  ) +
+  geom_point(
+    data = cut2,
+    aes(x = -clys2, y = ccost2),
+    pch = "\\", size = 3, stroke = 5, col = 2, alpha=0.75
+  ) +
+  geom_point(
+    data = cut1,
+    aes(x = -clys2, y = ccost2),
+    pch = "\\", size = 3, stroke = 5, col = 2, alpha=0.5
+  ) +
   geom_text_repel(size = 2) +
   facet_wrap(~iso3, scales = "free") +
-  geom_abline(aes(intercept = 0, slope = gdp), col = 2) +
-  geom_abline(aes(intercept = 0, slope = gdp / 2), col = 2, lty = 2) +
-  geom_abline(aes(intercept = 0, slope = gdp / 3), col = 2, lty = 3) +
   scale_y_continuous(label = comma, limits = c(0, NA)) +
   scale_x_continuous(label = comma, limits = c(0, NA)) +
   xlab("DALYs averted") +
   ylab("Incremental costs (US$)") +
-  theme_linedraw()
-
-
+  theme_linedraw() +
+  guides(colour = guide_legend("Age"))
 
 ggsave(file = gh("outdata/upload/expansion_HBC.png"), w = 18, h = 10)
