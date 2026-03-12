@@ -438,7 +438,6 @@ ggplot(
 ggsave(file = gh("outdata/upload/age_CE_global.png"), w = 7, h = 5)
 
 
-## TODO 30 HBC version of this?
 ## 30 HCB list:
 HEDR <- HED[iso3 %in% HBC[g.hbc == TRUE, iso3]]
 tmp <- dcast(
