@@ -100,6 +100,7 @@ TO <- TO[, .(
   incdeaths,
   prevdeaths
 )]
+
 fwrite(TO, file = gh("outdata/upload/age_inc_outcomes.csv"))
 
 ## resources: save
@@ -120,6 +121,42 @@ TR <- TR[, .(
 )]
 
 fwrite(TR, file = gh("outdata/upload/age_inc_resources.csv"))
+
+## function to extract numbers from "x (y-z)" format
+xyz_to_mlh <- function(x) {
+  x <- gsub(" - ", "to", x)
+  x <- gsub("\\s+", "", x)
+  x <- gsub(",", "", x)
+  m <- as.numeric(gsub("\\(.+\\)", "", x))
+  y <- gsub(".*\\((.+)\\)", "\\1", x)
+  yl <- strsplit(y, split = "to")
+  l <- unlist(lapply(yl, function(x) as.numeric(x[1])))
+  h <- unlist(lapply(yl, function(x) as.numeric(x[2])))
+  return(list(m = m, l = l, h = h))
+}
+
+## test
+test_item <- rep("1,234 (567 to -890)", 2)
+test_item2 <- "-608 (-819 - -437)"
+xyz_to_mlh(test_item)
+xyz_to_mlh(test_item2)
+
+## TODO graphical version
+tmpo <- table_outcomes[rtype == "incremental"]
+tmpr <- table_resources[rtype == "incremental"]
+
+
+tmpo[, c("A_m", "A_l", "A_h") := xyz_to_mlh(`HHCM, no PT_None`)]
+tmpo[, c("B_m", "B_l", "B_h") := xyz_to_mlh(`TPT for eligible (w/o test)_Lfx`)]
+tmpo[, c("C_m", "C_l", "C_h") := xyz_to_mlh(`TPT for eligible (w/ test)_Lfx`)]
+
+## graph
+## 4 rows
+## a) HHC, TPT
+## b) RS-ATT, RR-ATT
+## c) RS, RR inc
+## d) inc deaths, prev deaths
+
 
 ## AE look TODO needs splitting by intervention type
 AEL <- AEests
@@ -562,7 +599,8 @@ tmp[, `CE @ GDP/2` := ifelse(icer / 1e6 < gdp / 2, "yes", "no")]
 tmp[, `CE @ GDP` := ifelse(icer / 1e6 < gdp / 1, "yes", "no")]
 tmp
 
-tmp <- tmp[iso3!='PNG'] #BUG
+tmp <- tmp[iso3 != "PNG"] # BUG
+
 
 ## cuts
 cutkey <- tmp[,
