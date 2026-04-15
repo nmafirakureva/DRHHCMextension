@@ -4,12 +4,20 @@ library(ggplot2)
 
 ## looking at data by age
 agz <- c(
-  "0-4", "5-9", "10-14", "15-19", "20-24",
-  "25-34", "35-44", "45-54", "55-64", "65+"
+  "0-4",
+  "5-9",
+  "10-14",
+  "15-19",
+  "20-24",
+  "25-34",
+  "35-44",
+  "45-54",
+  "55-64",
+  "65+"
 )
 
 
-RRdata <- data.table(acat=agz)
+RRdata <- data.table(acat = agz)
 RRdata[, mu := 0.0]
 RRdata[, sdlog := 0.0]
 
@@ -57,8 +65,7 @@ RRdata[acat == "65+", c("mu", "sdlog") := .(tmp$mu, tmp$sdlog)]
 
 ## extras
 RRdata[, RR := exp(mu)]
-RRdata[
-  ,
+RRdata[,
   c("RR.lo", "RR.hi") := .(exp(mu - 1.96 * sdlog), exp(mu + 1.96 * sdlog))
 ]
 RRdata$acat <- factor(RRdata$acat, levels = agz, ordered = TRUE)

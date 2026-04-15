@@ -1,7 +1,6 @@
 ## This file reads in the parameters for the model, constructs all the
 ## necessary distributions and defines the functions that are needed in the
 
-
 ## PTcov  - defines intervention
 
 ## read in data & build distributions (second version with automatic test output)
@@ -13,15 +12,14 @@ PZ <- parse.parmtable(data = PD) # build parameter object no test
 ##                       outfile=here('output/test/zzout.csv'),
 ##                       testdir = here('output/test'))
 ## ## montage *.png -mode concatenate -tile 5x6 zout.jpg
-names(PZ)                               #check what we've got
+names(PZ) #check what we've got
 
-## TODO CHECK
+
 DD <- read.csv(here("data/CFRtab.csv"))
 DP <- parse.parmtable(data = DD) #build parameter object no test
 
 ## CFR log ORs by age
-## cfr_or <- fread(here("data/cfr_or.csv")) #TODO BUG missing
-## TODO see use below
+cfr_or <- fread(here("data/cfr_or.csv"))
 
 ## =========== function definitions ===============
 oddit <- function(x) x / (1 - x)
@@ -34,39 +32,43 @@ ssum <- function(x) sqrt(sum(x^2)) # this was missing in the original code
 
 ## == co-prevalence (empirical)
 coprev <- function(a, hinco = FALSE) {
-  if (length(a) > 1 & length(hinco) == 1) hinco <- rep(hinco, length(a))
+  if (length(a) > 1 & length(hinco) == 1) {
+    hinco <- rep(hinco, length(a))
+  }
   tmp <- PZ$coprevDRkids$r(length(a)) / 1e2 # NOTE swtiched to Shah
   tmp
 }
 ## coprev(1:10,c(rep(FALSE,5),rep(TRUE,5)))
 
-
 ## == CFR on tx
-## TODO HIV+ 
-CFRtxY <- function(acat, hiv = 0, art = 0) { # NB optimized for clarity not speed
-  if (length(acat) > 1 & length(hiv) == 1) hiv <- rep(hiv, length(acat))
-  if (length(acat) > 1 & length(art) == 1) art <- rep(art, length(acat))
+## TODO HIV+
+CFRtxY <- function(acat, hiv = 0, art = 0) {
+  # NB optimized for clarity not speed
+  if (length(acat) > 1 & length(hiv) == 1) {
+    hiv <- rep(hiv, length(acat))
+  }
+  if (length(acat) > 1 & length(art) == 1) {
+    art <- rep(art, length(acat))
+  }
   tmp <- rep(0, length(acat))
 
-  ## CFR OR BUG
-  ## ## child sector:
-  ## sel <- acat == "[0,5)"
-  ## if (any(sel)) {
-  ##   tmp[sel] <- DP$`lgtCFR_att1_15-24`$r(sum(sel)) # HIV-ve ref cat
-  ##   msl <- as.numeric(cfr_or[acat == "0-4"][, .(mu, sdlog)]) # grab OR parms
-  ##   shft <- rnorm(n = sum(sel), mean = msl[1], sd = msl[2])
-  ##   tmp[sel] <- tmp[sel] + shft  #apply OR on logit scake
-  ##   tmp[sel] <- ilogit(tmp[sel]) # reverse transform
-  ## }
-  ## sel <- acat == "[5,15)"
-  ## if (any(sel)) {
-  ##   tmp[sel] <- DP$`lgtCFR_att1_15-24`$r(sum(sel)) # HIV-ve ref cat
-  ##   msl <- as.numeric(cfr_or[acat == "10-14"][, .(mu, sdlog)]) # best OR
-  ##   shft <- rnorm(n = sum(sel), mean = msl[1], sd = msl[2])
-  ##   tmp[sel] <- tmp[sel] + shft # apply OR on logit scake
-  ##   tmp[sel] <- ilogit(tmp[sel]) # reverse transform
-  ## }
-
+  ## child sector:
+  sel <- acat == "[0,5)"
+  if (any(sel)) {
+    tmp[sel] <- DP$`lgtCFR_att1_15-24`$r(sum(sel)) # HIV-ve ref cat
+    msl <- as.numeric(cfr_or[acat == "0-4"][, .(mu, sdlog)]) # grab OR parms
+    shft <- rnorm(n = sum(sel), mean = msl[1], sd = msl[2])
+    tmp[sel] <- tmp[sel] + shft #apply OR on logit scake
+    tmp[sel] <- ilogit(tmp[sel]) # reverse transform
+  }
+  sel <- acat == "[5,15)"
+  if (any(sel)) {
+    tmp[sel] <- DP$`lgtCFR_att1_15-24`$r(sum(sel)) # HIV-ve ref cat
+    msl <- as.numeric(cfr_or[acat == "10-14"][, .(mu, sdlog)]) # best OR
+    shft <- rnorm(n = sum(sel), mean = msl[1], sd = msl[2])
+    tmp[sel] <- tmp[sel] + shft # apply OR on logit scake
+    tmp[sel] <- ilogit(tmp[sel]) # reverse transform
+  }
 
   ## tmp <- PZ$ontxY$r(length(acat))
   ## sel <- acat == "[0,5)"
@@ -93,6 +95,7 @@ CFRtxY <- function(acat, hiv = 0, art = 0) { # NB optimized for clarity not spee
   ##   }
   ##   tmp[sel] <- ilogit(tmp[sel]) # inverse transform
   ## }
+
   ## adults:
   sel <- acat == "[15,25)"
   if (any(sel)) {
@@ -128,7 +131,6 @@ CFRtxY <- function(acat, hiv = 0, art = 0) { # NB optimized for clarity not spee
 }
 
 
-
 ## TEST
 CFRtxY(rep("[5,15)", 10)) # test
 CFRtxY(rep("[55,65)", 10)) # test
@@ -147,28 +149,30 @@ CFRtxY(c(
 ## == CFR off tx
 ## TODO HIV+
 CFRtxN <- function(acat, hiv = 0, art = 0) {
-  if (length(acat) > 1 & length(hiv) == 1) hiv <- rep(hiv, length(acat))
-  if (length(acat) > 1 & length(art) == 1) art <- rep(art, length(acat))
+  if (length(acat) > 1 & length(hiv) == 1) {
+    hiv <- rep(hiv, length(acat))
+  }
+  if (length(acat) > 1 & length(art) == 1) {
+    art <- rep(art, length(acat))
+  }
   tmp <- rep(0, length(acat)) # default a<5 and hiv=art=0
 
-  ## CFR OR BUG
-  ## sel <- acat == "[0,5)"
-  ## if (any(sel)) {
-  ##   tmp[sel] <- DP$`lgtCFR_att0_15-24`$r(sum(sel)) # HIV-ve
-  ##   msl <- as.numeric(cfr_or[acat == "0-4"][, .(mu, sdlog)]) # grab OR parms
-  ##   shft <- rnorm(n = sum(sel), mean = msl[1], sd = msl[2])
-  ##   tmp[sel] <- tmp[sel] + shft # apply OR on logit scake
-  ##   tmp[sel] <- ilogit(tmp[sel]) # reverse transform
-  ## }
-  ## sel <- acat == "[5,15)"
-  ## if (any(sel)) {
-  ##   tmp[sel] <- DP$`lgtCFR_att0_15-24`$r(sum(sel)) # HIV-ve
-  ##   msl <- as.numeric(cfr_or[acat == "10-14"][, .(mu, sdlog)]) # grab OR parms
-  ##   shft <- rnorm(n = sum(sel), mean = msl[1], sd = msl[2])
-  ##   tmp[sel] <- tmp[sel] + shft # apply OR on logit scake
-  ##   tmp[sel] <- ilogit(tmp[sel]) # reverse transform
-  ## }
-
+  sel <- acat == "[0,5)"
+  if (any(sel)) {
+    tmp[sel] <- DP$`lgtCFR_att0_15-24`$r(sum(sel)) # HIV-ve
+    msl <- as.numeric(cfr_or[acat == "0-4"][, .(mu, sdlog)]) # grab OR parms
+    shft <- rnorm(n = sum(sel), mean = msl[1], sd = msl[2])
+    tmp[sel] <- tmp[sel] + shft # apply OR on logit scake
+    tmp[sel] <- ilogit(tmp[sel]) # reverse transform
+  }
+  sel <- acat == "[5,15)"
+  if (any(sel)) {
+    tmp[sel] <- DP$`lgtCFR_att0_15-24`$r(sum(sel)) # HIV-ve
+    msl <- as.numeric(cfr_or[acat == "10-14"][, .(mu, sdlog)]) # grab OR parms
+    shft <- rnorm(n = sum(sel), mean = msl[1], sd = msl[2])
+    tmp[sel] <- tmp[sel] + shft # apply OR on logit scake
+    tmp[sel] <- ilogit(tmp[sel]) # reverse transform
+  }
 
   ##   sel <- acat == "[0,5)"
   ## if (any(sel)) {
@@ -235,12 +239,16 @@ load(here("data/LTBIbyage_country.Rdata"))
 
 ## create effective FOI by country
 LTBIbyage_country[, amid := 2.5 + acat * 5]
-FOI <- LTBIbyage_country[, .(foi = unlist(
-  lapply(.SD, function(x) {
-    -coef(lm(formula = log(1 - P) ~ 0 + amid))
-  })
-)), by = iso3]
-
+FOI <- LTBIbyage_country[,
+  .(
+    foi = unlist(
+      lapply(.SD, function(x) {
+        -coef(lm(formula = log(1 - P) ~ 0 + amid))
+      })
+    )
+  ),
+  by = iso3
+]
 
 
 FOI <- unique(FOI)
@@ -248,35 +256,44 @@ setkey(FOI, iso3)
 
 ## recode & rekey
 LTBIbyage_country[, ano := acat]
-LTBIbyage_country[, acat := fcase(
-  ano == 0, "[0,5)",
-  ano %in% 1:2, "[5,15)",
-  ano %in% 3:4, "[15,25)",
-  ano %in% 5:6, "[25,35)",
-  ano %in% 7:8, "[35,45)",
-  ano %in% 9:10, "[45,55)",
-  ano %in% 11:12, "[55,65)",
-  default = "[65,Inf)"
-)]
+LTBIbyage_country[,
+  acat := fcase(
+    ano == 0       , "[0,5)"   ,
+    ano %in% 1:2   , "[5,15)"  ,
+    ano %in% 3:4   , "[15,25)" ,
+    ano %in% 5:6   , "[25,35)" ,
+    ano %in% 7:8   , "[35,45)" ,
+    ano %in% 9:10  , "[45,55)" ,
+    ano %in% 11:12 , "[55,65)" ,
+    default = "[65,Inf)"
+  )
+]
 
 
-
-LTBIbyage_country <- LTBIbyage_country[, .(P = mean(P), P.sd = ssum(P.sd)), by = .(iso3, acat)]
+LTBIbyage_country <- LTBIbyage_country[,
+  .(P = mean(P), P.sd = ssum(P.sd)),
+  by = .(iso3, acat)
+]
 setkey(LTBIbyage_country, acat, iso3)
 LTBIbyage_country[list(rep("[5,15)", 3), rep("ZAF", 3))]
 
 # setdiff(PSA[,unique(iso3)],LTBIbyage_country[,unique(iso3)]) #OK
 
-
 ## NB this is LTBI given not active: it is taken to be max(0,LTBI-coprev)
 ltbi.prev <- function(acat, coprev, hinco = TRUE, iso = "ZAF") {
-  if (length(acat) > 1 & length(hinco) == 1) hinco <- rep(hinco, length(acat))
-  if (length(acat) > 1 & length(iso) == 1) iso <- rep(iso, length(acat))
+  if (length(acat) > 1 & length(hinco) == 1) {
+    hinco <- rep(hinco, length(acat))
+  }
+  if (length(acat) > 1 & length(iso) == 1) {
+    iso <- rep(iso, length(acat))
+  }
   tmp0 <- tmp <- rep(0, length(acat)) # length of age determines length of output
   aa <- acat # can't be called same as key
   LTBI <- LTBIbyage_country[.(aa, iso)] # look up country base LTBI estimate
   tmp0 <- PZ$LTBI04$r(length(acat)) # LINC
-  if (any(hinco)) tmp0[hinco] <- PZ$LTBI04hi$r(sum(hinco)) # HINC
+  if (any(hinco)) {
+    tmp0[hinco] <- PZ$LTBI04hi$r(sum(hinco))
+  } # HINC
   ## children:
   ## 0-4
   sel <- acat == "[0,5)" # u5
@@ -311,10 +328,11 @@ ltbi.prev(acat = rep("[55,65)", 10), 0.1, hinco = FALSE, iso = "ZAF")
 
 ## ----- LTBI interpretation ------
 ## the fraction of total LTBI that is recent due to community exposure
-RoverT <- function(age, # age
-                   lambda, # FOI
-                   v = 0.2, # protection as HR
-                   r = 0.5 # 1/timescale for recent
+RoverT <- function(
+  age, # age
+  lambda, # FOI
+  v = 0.2, # protection as HR
+  r = 0.5 # 1/timescale for recent
 ) {
   rd <- r + v * lambda
   A <- (1 - exp(-rd * age)) / rd
@@ -325,17 +343,22 @@ RoverT <- function(age, # age
 
 
 ## proportion of LTBI in household that is "recent", including community exposure
-PR2 <- function(age, # age
-                lambda, # FOI
-                pH, # probability of HH infection (w/o prior protection)
-                v = 0.2, # protection as HR
-                r = 0.5 # 1/timescale for recent
+PR2 <- function(
+  age, # age
+  lambda, # FOI
+  pH, # probability of HH infection (w/o prior protection)
+  v = 0.2, # protection as HR
+  r = 0.5 # 1/timescale for recent
 ) {
   H <- -log(1 - pH)
   T <- 1 - exp(-lambda * age)
-  ## avoided infection then HH + did not avoid infection then HH + did not avoid infection, no HH but recent
+  ## avoided infection then HH + did not avoid infection then HH +
+  ## did not avoid infection, no HH but recent
   ## NOTE middle term assumes reinfection while recent
-  PR.num <- (1 - T) * (1 - exp(-H)) + T * (1 - exp(-v * H)) + T * exp(-v * H) * RoverT(age, lambda, v, r)
+  PR.num <- (1 - T) *
+    (1 - exp(-H)) +
+    T * (1 - exp(-v * H)) +
+    T * exp(-v * H) * RoverT(age, lambda, v, r)
   ## avoided infection then HH + did not avoid infection
   PR.denom <- (1 - T) * (1 - exp(-H)) + T
   PR.num / PR.denom
@@ -344,29 +367,34 @@ PR2 <- function(age, # age
 
 acat2agemid <- function(acat) {
   fcase(
-    acat == "[0,5)", 2.5,
-    acat == "[5,15)", 10.0,
-    acat == "[15,25)", 20.0,
-    acat == "[25,35)", 30.0,
-    acat == "[35,45)", 40.0,
-    acat == "[45,55)", 50.0,
-    acat == "[55,65)", 60.0,
-    acat == "[65,Inf)", 70.0
+    acat == "[0,5)"    ,  2.5 ,
+    acat == "[5,15)"   , 10.0 ,
+    acat == "[15,25)"  , 20.0 ,
+    acat == "[25,35)"  , 30.0 ,
+    acat == "[35,45)"  , 40.0 ,
+    acat == "[45,55)"  , 50.0 ,
+    acat == "[55,65)"  , 60.0 ,
+    acat == "[65,Inf)" , 70.0
   )
 }
-
 
 
 acat2agemid(rep("[0,5)", 10))
 
 ## progression probability
 progprob <- function(acat, iso, hiv = 0, art = 0, hinco = FALSE) {
-  if (length(acat) > 1 & length(hiv) == 1) hiv <- rep(hiv, length(acat))
-  if (length(acat) > 1 & length(art) == 1) art <- rep(art, length(acat))
+  if (length(acat) > 1 & length(hiv) == 1) {
+    hiv <- rep(hiv, length(acat))
+  }
+  if (length(acat) > 1 & length(art) == 1) {
+    art <- rep(art, length(acat))
+  }
   ans <- rep(0, length(acat)) # length of age determines length of output
   ## baseline exposure
   tmp0 <- PZ$LTBI04$r(length(acat)) # LINC
-  if (any(hinco)) tmp0[hinco] <- PZ$LTBI04hi$r(sum(hinco)) # HINC
+  if (any(hinco)) {
+    tmp0[hinco] <- PZ$LTBI04hi$r(sum(hinco))
+  } # HINC
   ## 0-4
   sel <- acat == "[0,5)" # u5
   if (any(sel)) {
@@ -388,11 +416,13 @@ progprob <- function(acat, iso, hiv = 0, art = 0, hinco = FALSE) {
     ans[sel] <- prog15plus * prop.recent
   }
   ## HIV influence: TODO may need adaptation for older ages
-  if (any(hiv > 0)) { # treat as IRR for escape
+  if (any(hiv > 0)) {
+    # treat as IRR for escape
     hr <- PZ$hivpi$r(sum(hiv > 0))
     ans[hiv > 0] <- 1 - (1 - ans[hiv > 0])^hr
   }
-  if (any(art > 0)) { # treat as IRR for escape
+  if (any(art > 0)) {
+    # treat as IRR for escape
     hr <- PZ$artp$r(sum(art > 0))
     ans[art > 0] <- 1 - (1 - ans[art > 0])^hr
   }
@@ -405,10 +435,14 @@ progprob(acat = rep("[0,5)", 10), iso = "AGO")
 progprob(acat = rep("[15,25)", 10), iso = "AGO")
 
 ## === PT efficacy
-IPTrr <- function(a, hiv = 0,
-                  tst = "none" # a flag for: given to TST+ or not
+IPTrr <- function(
+  a,
+  hiv = 0,
+  tst = "none" # a flag for: given to TST+ or not
 ) {
-  if (length(a) > 1 & length(hiv) == 1) hiv <- rep(hiv, length(a))
+  if (length(a) > 1 & length(hiv) == 1) {
+    hiv <- rep(hiv, length(a))
+  }
   if (tst == "none") {
     ans <- PZ$iptRR$r(length(a))
     ans[hiv > 0] <- PZ$iptRRhivpos$r(sum(hiv > 0)) # HIV+
@@ -424,15 +458,15 @@ summary(IPTrr(runif(1e3), hiv = 1)) # 0.35
 summary(IPTrr(runif(1e3), tst = "yes")) # 0.09
 
 ## make cost data
-MakeCostData <- function(csts, # base data table of cost data
-                         nrep) {
-  if (nrow(csts[cost.sd > 0 & cost.m == 0]) > 0){
+MakeCostData <- function(
+  csts, # base data table of cost data
+  nrep
+) {
+  if (nrow(csts[cost.sd > 0 & cost.m == 0]) > 0) {
     warning(
       paste0(
         "Some cost input variables have zero mean & SD>0. These will be treated as fixed variables:\n",
-        paste0(csts[cost.sd > 0 & cost.m == 0, cost],
-          collapse = "\n"
-        )
+        paste0(csts[cost.sd > 0 & cost.m == 0, cost], collapse = "\n")
       )
     )
   }
@@ -487,14 +521,20 @@ addVariables <- function(D) {
   print("Prevalences added!")
   D[, pprogn := progprob(acat, iso3, hiv, art, hinc)] # prgn in LTBI+
   D[, progn := ltbi.prev * pprogn] # TB incidence, total
+  ## inc = progn * RR: only TBI+ folk generate incidence
   print("Progression added!")
   ## PT coverage
   D[, PTcov := 0]
   ## for costing: AEs & symptoms
   D[, fracSymptomatic := PZ$fracSymptomatic$r(nrow(D))]
   ## NOTE these are base rates x age dependent RR
-  D[, fracAE := PZ$fracAE$r(nrow(D)) * exp(-0.74794 + 0.02704 * acat2agemid(acat))]
-  D[, fracSAE := PZ$fracSAE$r(nrow(D)) * exp(-0.74794 + 0.02704 * acat2agemid(acat))]
+  D[,
+    fracAE := PZ$fracAE$r(nrow(D)) * exp(-0.74794 + 0.02704 * acat2agemid(acat))
+  ]
+  D[,
+    fracSAE := PZ$fracSAE$r(nrow(D)) *
+      exp(-0.74794 + 0.02704 * acat2agemid(acat))
+  ]
   ## D[,fracAE:=0]
   ## D[,fracSAE:=0]
 }
@@ -536,162 +576,198 @@ splitbyHIV <- function(D) {
 ## function for setting PT efficacies wrt intervention
 ## also includes settings costs, which depend on:
 ## strategy x regimen
-setPTeff <- function(D, # data
-                     regimen = c("INH", "FQ"), # representative regimen for PT eff
-                     tst = "all" # TST strategy
+setPTeff <- function(
+  D, # data
+  regimen = c("INH", "FQ"), # representative regimen for PT eff
+  tst = "all" # TST strategy
 ) {
   ## TODO check works for none
   ## --- efficacies
   ## RR1 is the sampled efficacy in TST+, RR0 in all TST
   D[, RR := 1.0] # null effect
   D[DST == "RS", RR := RR0] # base PT efficacy, no efficacy for in RR-Mtb NOTE lumping HR and in here
-  if (regimen != "INH") D[DST == "FS", RR := RR0] # efficacy
-  if (tst != "all") { # switching to efficacy in TST+ve
+  if (regimen != "INH") {
+    D[DST == "FS", RR := RR0]
+  } # efficacy
+  if (tst != "all") {
+    # switching to efficacy in TST+ve
     ## NOTE set coverage to equal LTBI prevalence in intervention defn below
     D[DST == "RS" & hiv == 0 & acat == "[5,15)", RR := RR1]
-    if (regimen != "INH") D[DST == "FS" & hiv == 0 & acat == "[5,15)", RR := RR1]
+    if (regimen != "INH") {
+      D[DST == "FS" & hiv == 0 & acat == "[5,15)", RR := RR1]
+    }
   }
 }
 
 
-
-setCosts <- function(D, # data
-                     intervention = c(
-                       "No HHCM",
-                       "HHCM, no PT",
-                       "TPT for eligible"
-                     ),
-                     regimen = c("INH", "FQ"), # efficacy only
-                     rgc = "LVX") {
+setCosts <- function(
+  D, # data
+  intervention = c(
+    "No HHCM",
+    "HHCM, no PT",
+    "TPT for eligible" #CHECK use
+  ),
+  regimen = c("INH", "FQ"), # efficacy only
+  rgc = "LVX",
+  tbitest = FALSE
+) {
   PTuse <- "TPT for eligible" # shorthand
 
   ## cost of TB screen - per HH contact (both CXR + GXP)
-  D[
-    , c_tbscreen := c_hh_visit +
+  D[,
+    c_tbscreen := c_hh_visit *
+      (acat == "[0,5)") +
+      ## NOTE only include the HH visit cost once^^
       fracSymptomatic * (c_cxr_exam + c_opd_visit) +
-      fracSymptomatic * ifelse(acat == "[0,5)",
-        c_xpert_test.04,
-        c_xpert_test.514
-      ) # applies to all O5
+      fracSymptomatic *
+        ifelse(acat == "[0,5)", c_xpert_test.04, c_xpert_test.514) # applies to all O5
   ]
 
-  if (intervention == "No HHCM") D[, c_tbscreen := 0.0] # no screening here
+  if (intervention == "No HHCM") {
+    D[, c_tbscreen := 0.0]
+  } # no screening here
 
   if (intervention == PTuse) {
     ## costs of treatment of prevalent TB: note OPD visit not included
-    D[, c_rsatt := ifelse(acat %in% c("[0,5)", "[5,15)"),
-      c_hiv_test + c_dstb_tx014,
-      c_hiv_test + c_dstb_txO15
-    )] # HIV test + ATT, not age dept
+    D[,
+      c_rsatt := ifelse(
+        acat %in% c("[0,5)", "[5,15)"),
+        c_hiv_test + c_dstb_tx014,
+        c_hiv_test + c_dstb_txO15 #adult TB tx costs
+      )
+    ] # HIV test + ATT, not age dept
 
-    D[, c_rratt := c_hiv_test +
-      ifelse(
-        acat == "[0,5)", c_mdrtb_tx1.04 * FQR + c_mdrtb_tx2.04 * (1 - FQR),
-        ifelse(acat == "[5,15)", c_mdrtb_tx1.514 * FQR + c_mdrtb_tx2.514 * (1 - FQR),
-          c_mdrtb_txO15
-        ) # adult costs currently not FQR dependent
-      )]
+    D[,
+      c_rratt := c_hiv_test +
+        ifelse(
+          acat == "[0,5)",
+          c_mdrtb_tx1.04 * FQR + c_mdrtb_tx2.04 * (1 - FQR),
+          ifelse(
+            acat == "[5,15)",
+            c_mdrtb_tx1.514 * FQR + c_mdrtb_tx2.514 * (1 - FQR),
+            c_mdrtb_txO15
+          ) # adult costs currently not FQR dependent
+        )
+    ]
 
     ## HIV test + MDR ATT
     ## costs of treatment for incident TB (+/- PT): treatment, but also dx
     ## assumes future presumptive TB proportional to how much TB there is
     ## NOTE: incremental vs total costs & careful reporting
-    D[, c_dxrsatt := c_rsatt +
-      (c_cxr_exam + c_opd_visit) +
-      ifelse(acat == "[0,5)",
-        c_xpert_test.04,
-        c_xpert_test.514
-      )]
+    D[,
+      c_dxrsatt := c_rsatt +
+        (c_cxr_exam + c_opd_visit) +
+        ifelse(acat == "[0,5)", c_xpert_test.04, c_xpert_test.514)
+    ]
 
-    D[, c_dxrratt := ifelse(acat == "[0,5)",
-      c_mdrtb_tx1.04 * FQR + c_mdrtb_tx2.04 * (1 - FQR),
-      ifelse(acat == "[5,15)",
-        c_mdrtb_tx1.514 * FQR + c_mdrtb_tx2.514 * (1 - FQR),
-        c_mdrtb_txO15
-      )
-    ) +
-      (c_cxr_exam + c_opd_visit) +
-      ifelse(acat == "[0,5)",
-        c_xpert_test.04,
-        c_xpert_test.514
-      )]
+    D[,
+      c_dxrratt := ifelse(
+        acat == "[0,5)",
+        c_mdrtb_tx1.04 * FQR + c_mdrtb_tx2.04 * (1 - FQR),
+        ifelse(
+          acat == "[5,15)",
+          c_mdrtb_tx1.514 * FQR + c_mdrtb_tx2.514 * (1 - FQR),
+          c_mdrtb_txO15
+        )
+      ) +
+        (c_cxr_exam + c_opd_visit) +
+        ifelse(acat == "[0,5)", c_xpert_test.04, c_xpert_test.514)
+    ]
 
-    ## PT screen costs
+    ## PT screen costs: TST cost only if using
     D[, c_ptscreen := 0] # applies to <5 years only
-    D[acat != "[0,5)", c_ptscreen := (c_hiv_test + c_tst_test)] # > 5 years only
-    ## NOTE assumes all get both, could change
-
+    D[
+      acat != "[0,5)",
+      c_ptscreen := (c_hiv_test + c_tst_test * tbitest)
+    ] # > 5 years only
     ## PT costs: NB PTcov is applied by onward computation
     D[, c_pt := 0.0] # for safety & no PT
     if (regimen == "INH") {
       # children 0-15 years
-      D[acat %in% c("[0,5)", "[5,15)"), c_pt := c_tpt_fu + c_monit_INH +
-        c_aes_INH * fracAE + c_saes_INH * fracSAE +
-        ifelse(acat == "[0,5)",
-          c_tpt_INH.04,
-          c_tpt_INH.514
-        )]
+      D[
+        acat %in% c("[0,5)", "[5,15)"),
+        c_pt := c_tpt_fu +
+          c_monit_INH +
+          c_aes_INH * fracAE +
+          c_saes_INH * fracSAE +
+          ifelse(acat == "[0,5)", c_tpt_INH.04, c_tpt_INH.514)
+      ]
       # adults > 15 years: splitting this in case fracAE & fracSAE differ. Same for now
       D[
-        !acat %in% c("[0,5)", "[5,15)"), c_pt := c_tpt_fu + c_monit_INH +
-          c_aes_INH * fracAE + c_saes_INH * fracSAE +
+        !acat %in% c("[0,5)", "[5,15)"),
+        c_pt := c_tpt_fu +
+          c_monit_INH +
+          c_aes_INH * fracAE +
+          c_saes_INH * fracSAE +
           c_tpt_O15 # placeholder for now - same with FQ
       ]
     }
 
     if (regimen == "FQ" & rgc == "LVX") {
       # children 0-15 years
-      D[acat %in% c("[0,5)", "[5,15)"), c_pt := c_tpt_fu + c_monit_FQ +
-        c_aes_FQ * fracAE + c_saes_FQ * fracSAE +
-        ifelse(acat == "[0,5)",
-          c_tpt_LVX.04,
-          c_tpt_LVX.514
-        )]
+      D[
+        acat %in% c("[0,5)", "[5,15)"),
+        c_pt := c_tpt_fu +
+          c_monit_FQ +
+          c_aes_FQ * fracAE +
+          c_saes_FQ * fracSAE +
+          ifelse(acat == "[0,5)", c_tpt_LVX.04, c_tpt_LVX.514)
+      ]
       # adults > 15 years: splitting this in case fracAE & fracSAE differ. Same for now
       D[
-        !acat %in% c("[0,5)", "[5,15)"), c_pt := c_tpt_fu + c_monit_FQ +
-          c_aes_FQ * fracAE + c_saes_FQ * fracSAE +
+        !acat %in% c("[0,5)", "[5,15)"),
+        c_pt := c_tpt_fu +
+          c_monit_FQ +
+          c_aes_FQ * fracAE +
+          c_saes_FQ * fracSAE +
           c_tpt_O15 # placeholder for now - same with INH
       ]
     }
   } else {
-    D[, c_rsatt := ifelse(acat %in% c("[0,5)", "[5,15)"),
-      c_hiv_test + c_dstb_tx014,
-      c_hiv_test + c_dstb_txO15
-    )] # HIV test + ATT
-    D[, c_rratt := c_hiv_test +
-      ifelse(acat == "[0,5)",
-        c_mdrtb_tx1.04 * FQR + c_mdrtb_tx2.04 * (1 - FQR),
-        ifelse(acat == "[5,15)",
-          c_mdrtb_tx1.514 * FQR + c_mdrtb_tx2.514 * (1 - FQR),
-          c_mdrtb_txO15
-        ) # adult costs currently not FQR dependent
-      )]
+    D[,
+      c_rsatt := ifelse(
+        acat %in% c("[0,5)", "[5,15)"),
+        c_hiv_test + c_dstb_tx014,
+        c_hiv_test + c_dstb_txO15
+      )
+    ] # HIV test + ATT
+    D[,
+      c_rratt := c_hiv_test +
+        ifelse(
+          acat == "[0,5)",
+          c_mdrtb_tx1.04 * FQR + c_mdrtb_tx2.04 * (1 - FQR),
+          ifelse(
+            acat == "[5,15)",
+            c_mdrtb_tx1.514 * FQR + c_mdrtb_tx2.514 * (1 - FQR),
+            c_mdrtb_txO15
+          ) # adult costs currently not FQR dependent
+        )
+    ]
 
     ## HIV test + MDR ATT
 
     ## costs of treatment for incident TB (+/- PT): treatment, but also dx
     ## assumes future presumptive TB proportional to how much TB there is
     ## NOTE: incremental vs total costs & careful reporting
-    D[, c_dxrsatt := c_rsatt +
-      (c_cxr_exam + c_opd_visit) +
-      ifelse(acat == "[0,5)",
-        c_xpert_test.04,
-        c_xpert_test.514
-      )]
+    D[,
+      c_dxrsatt := c_rsatt +
+        (c_cxr_exam + c_opd_visit) +
+        ifelse(acat == "[0,5)", c_xpert_test.04, c_xpert_test.514)
+    ]
 
-    D[, c_dxrratt := ifelse(acat == "[0,5)",
-      c_mdrtb_tx1.04 * FQR + c_mdrtb_tx2.04 * (1 - FQR),
-      ifelse(acat == "[5,15)",
-        c_mdrtb_tx1.514 * FQR + c_mdrtb_tx2.514 * (1 - FQR),
-        c_mdrtb_txO15
-      )
-    ) +
-      (c_cxr_exam + c_opd_visit) +
-      ifelse(acat == "[0,5)",
-        c_xpert_test.04,
-        c_xpert_test.514
-      )]
+    D[,
+      c_dxrratt := ifelse(
+        acat == "[0,5)",
+        c_mdrtb_tx1.04 * FQR + c_mdrtb_tx2.04 * (1 - FQR),
+        ifelse(
+          acat == "[5,15)",
+          c_mdrtb_tx1.514 * FQR + c_mdrtb_tx2.514 * (1 - FQR),
+          c_mdrtb_txO15
+        )
+      ) +
+        (c_cxr_exam + c_opd_visit) +
+        ifelse(acat == "[0,5)", c_xpert_test.04, c_xpert_test.514)
+    ]
 
     ## PT screen costs
     D[, c_ptscreen := 0]
@@ -706,11 +782,11 @@ setCosts <- function(D, # data
 resultnoHIV <- function(D) {
   IT <- copy(D[, ..tosaveh]) # save answer
   IT[, hhc := 1.0] # gets multiplied by value=hhc
-  IT <- IT[, lapply(.SD, function(x) sumxy(x, value)),
+  IT <- IT[,
+    lapply(.SD, function(x) sumxy(x, value)),
     by = .(iso3, repn, acat, DST),
     .SDcols = tosavev2
   ] # collapse over HIV
   IT[, value := NULL]
   return(IT)
 }
-

@@ -26,8 +26,6 @@ upload.to.sheets <- function(filename, sheetid, sap) {
 }
 
 
-
-
 ## parameter sheet
 upload.to.sheets("../../data/DRHHCMparms.csv", shid, pulmsa)
 
@@ -35,4 +33,3 @@ upload.to.sheets("../../data/DRHHCMparms.csv", shid, pulmsa)
 upload.to.sheets("age_inc_outcomes.csv", shid, pulmsa)
 upload.to.sheets("age_inc_resources.csv", shid, pulmsa)
 ## upload.to.sheets("table_HE.csv",shid,pulmsa)
-

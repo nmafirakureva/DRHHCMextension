@@ -20,7 +20,8 @@ if (!file.exists(fn)) {
         tmp[k] <- discly(CC[i], agz[k], 2020, dr = dsr[j] / 1e2)
       }
       LYD[[m]] <- data.table(
-        iso3 = CC[i], dr = dsr[j],
+        iso3 = CC[i],
+        dr = dsr[j],
         u5 = mean(tmp[1:5]),
         o5 = mean(tmp[6:15]),
         o1524 = mean(tmp[16:25]),
@@ -37,4 +38,3 @@ if (!file.exists(fn)) {
 } else {
   load(file = fn)
 }
-

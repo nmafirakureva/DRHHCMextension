@@ -9,7 +9,8 @@ if (shell) {
   args <- commandArgs(trailingOnly = TRUE) #get argsm
   print(args)
   ACAT <- args[1] #which acat are we using?
-} else { # set by hand
+} else {
+  # set by hand
   ACAT <- "[15,25)"
 }
 cat("*** (using acat =", ACAT, ") ***\n")
@@ -66,7 +67,7 @@ PSA[iso3 == "ZAF" & repn == 1, sum(value)]
 PSA[repn == 1, sum(value) / 1e3] # check
 
 ## add HIV
-PSA <- splitbyHIV(PSA)   #add HIV
+PSA <- splitbyHIV(PSA) #add HIV
 PSA[iso3 == "ZAF" & repn == 1]
 PSA[iso3 == "ZAF" & repn == 1, sum(value)]
 PSA[repn == 1, sum(value) / 1e3] # check
@@ -83,7 +84,7 @@ PSA[, age := acat2agemid(acat)] #TODO check where used with view to removal
 
 
 ## add variables to tree
-addVariables(PSA)                #NOTE return by side-effect
+addVariables(PSA) #NOTE return by side-effect
 
 ## NOTE:
 ## setPTeff
@@ -93,11 +94,24 @@ addVariables(PSA)                #NOTE return by side-effect
 
 ## ====== BASECASE
 tosave <- c(
-  "iso3", "repn", "acat", "DST",
-  "deaths", "incdeaths", "inctb", "rsatt", "rratt",
-  "ptc", "rsatti", "rratti",
-  "cost", "costacf", "costtpt", "costatt",
-  "fracAE", "fracSAE",
+  "iso3",
+  "repn",
+  "acat",
+  "DST",
+  "deaths",
+  "incdeaths",
+  "inctb",
+  "rsatt",
+  "rratt",
+  "ptc",
+  "rsatti",
+  "rratti",
+  "cost",
+  "costacf",
+  "costtpt",
+  "costatt",
+  "fracAE",
+  "fracSAE",
   "value"
 )
 tosavev <- tosave[-c(1:4)]
@@ -142,8 +156,8 @@ I10[, intervention := intname]
 I10[, `PT regimen` := regname]
 I10[iso3 == "ZWE" & repn == 1, ]
 
-## === PT to eligible
-cat("=== PT to eligible\n")
+## === PT to eligible (ie with test)
+cat("=== PT to eligible w/test\n")
 PSA[, PTcov := 0.0]
 PSA[acat == "[0,5)" | hiv == 1, PTcov := 1] # set coverages
 PSA[
@@ -156,16 +170,50 @@ cat("--- (FQ)\n")
 intname <- "TPT for eligible"
 regname <- "FQ"
 setPTeff(PSA, regimen = "FQ", tst = "+ve") # set PT efficacy
-setCosts(PSA, intervention = intname, regimen = regname, rgc = "LVX")
+setCosts(
+  PSA,
+  intervention = intname,
+  regimen = regname,
+  rgc = "LVX",
+  tbitest = TRUE
+)
 PSA <- runallfuns(PSA)
 I1F <- resultnoHIV(PSA)
-I1F[, intervention := intname]
+I1F[, intervention := paste0(intname, " (w/ test)")]
 I1F[, `PT regimen` := regname]
 I1F[iso3 == "ZWE" & repn == 1]
 
 
+## === PT to eligible (ie no test)
+cat("=== PT to eligible w/o test\n")
+PSA[, PTcov := 0.0]
+PSA[acat == "[0,5)" | hiv == 1, PTcov := 1] # set coverages
+PSA[
+  acat != "[0,5)" & hiv == 0,
+  PTcov := 1.0 #everone
+] # all & only those with LTBI among >5/H+
+
+## --- (FQ)
+cat("--- (FQ)\n")
+intname <- "TPT for eligible"
+regname <- "FQ"
+setPTeff(PSA, regimen = "FQ", tst = "all") # set PT efficacy
+setCosts(
+  PSA,
+  intervention = intname,
+  regimen = regname,
+  rgc = "LVX",
+  tbitest = FALSE
+)
+PSA <- runallfuns(PSA)
+I1G <- resultnoHIV(PSA)
+I1G[, intervention := paste0(intname, " (w/o test)")]
+I1G[, `PT regimen` := regname]
+I1G[iso3 == "ZWE" & repn == 1]
+
+
 ## join
-IV <- rbindlist(list(I10, I1F))
+IV <- rbindlist(list(I10, I1F, I1G))
 
 I0[, `PT regimen` := NULL]
 I0[, intervention := NULL]
@@ -175,9 +223,12 @@ ne <- (length(tosave) - 1)
 tojoin <- paste0(tosave[5:ne], 0)
 names(I0)[5:ne] <- tojoin
 tojoin <- names(I0)[1:ne]
-IV <- merge(IV, I0[, ..tojoin],
+IV <- merge(
+  IV,
+  I0[, ..tojoin],
   by = c("iso3", "repn", "acat", "DST"),
-  all.x = TRUE, allow.cartesian = TRUE
+  all.x = TRUE,
+  allow.cartesian = TRUE
 )
 
 IV # memory hungry
@@ -185,12 +236,15 @@ print(object.size(IV), units = "auto")
 nrow(IV) / 1e6
 names(IV)
 ## check
-IV[iso3 == "ZAF" & repn == 1 & intervention == intname]
-IV[repn == 1 & intervention == intname, sum(hhc) / 2e3]
+IV[iso3 == "ZAF" & repn == 1 & intervention == paste0(intname, " (w/o test)")]
+IV[
+  repn == 1 & intervention == paste0(intname, " (w/o test)"),
+  sum(hhc) / 2e3
+]
 
 ## create dir if not there and then save out
 ddr <- gh("tmpdata")
-if (!file.exists(ddr)) dir.create(ddr)
+if (!file.exists(ddr)) {
+  dir.create(ddr)
+}
 save(IV, file = gh("tmpdata/IV_{ACAT}.Rdata")) # NOTE this is biggish
-
-

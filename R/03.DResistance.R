@@ -14,29 +14,55 @@ load(here("data/FRF.Rdata")) # data on FQR prevalence
 
 ## data on paed RR CDRs
 RRest <- fread(here("data/RRest.csv"))
-RRest[, c("rrcdr04.a", "rrcdr04.b") :=
-  .(cdr04 * cdr04ab, (1 - cdr04) * cdr04ab)]
+RRest[,
+  c("rrcdr04.a", "rrcdr04.b") := .(cdr04 * cdr04ab, (1 - cdr04) * cdr04ab)
+]
 RRest[, c("cdr04", "cdr04ab") := NULL]
-RRest[, c("rrcdr514.a", "rrcdr514.b") :=
-  .(cdr514 * cdr514ab, (1 - cdr514) * cdr514ab)]
+RRest[,
+  c("rrcdr514.a", "rrcdr514.b") := .(cdr514 * cdr514ab, (1 - cdr514) * cdr514ab)
+]
 RRest[, c("cdr514", "cdr514ab") := NULL]
-RRest[, c("rrcdr1524.a", "rrcdr1524.b") :=
-  .(cdr1524 * cdr1524ab, (1 - cdr1524) * cdr1524ab)]
+RRest[,
+  c("rrcdr1524.a", "rrcdr1524.b") := .(
+    cdr1524 * cdr1524ab,
+    (1 - cdr1524) * cdr1524ab
+  )
+]
 RRest[, c("cdr1524", "cdr1524ab") := NULL]
-RRest[, c("rrcdr2534.a", "rrcdr2534.b") :=
-  .(cdr2534 * cdr2534ab, (1 - cdr2534) * cdr2534ab)]
+RRest[,
+  c("rrcdr2534.a", "rrcdr2534.b") := .(
+    cdr2534 * cdr2534ab,
+    (1 - cdr2534) * cdr2534ab
+  )
+]
 RRest[, c("cdr2534", "cdr2534ab") := NULL]
-RRest[, c("rrcdr3544.a", "rrcdr3544.b") :=
-  .(cdr3544 * cdr3544ab, (1 - cdr3544) * cdr3544ab)]
+RRest[,
+  c("rrcdr3544.a", "rrcdr3544.b") := .(
+    cdr3544 * cdr3544ab,
+    (1 - cdr3544) * cdr3544ab
+  )
+]
 RRest[, c("cdr3544", "cdr3544ab") := NULL]
-RRest[, c("rrcdr4554.a", "rrcdr4554.b") :=
-  .(cdr4554 * cdr4554ab, (1 - cdr4554) * cdr4554ab)]
+RRest[,
+  c("rrcdr4554.a", "rrcdr4554.b") := .(
+    cdr4554 * cdr4554ab,
+    (1 - cdr4554) * cdr4554ab
+  )
+]
 RRest[, c("cdr4554", "cdr4554ab") := NULL]
-RRest[, c("rrcdr5564.a", "rrcdr5564.b") :=
-  .(cdr5564 * cdr5564ab, (1 - cdr5564) * cdr5564ab)]
+RRest[,
+  c("rrcdr5564.a", "rrcdr5564.b") := .(
+    cdr5564 * cdr5564ab,
+    (1 - cdr5564) * cdr5564ab
+  )
+]
 RRest[, c("cdr5564", "cdr5564ab") := NULL]
-RRest[, c("rrcdr65plus.a", "rrcdr65plus.b") :=
-  .(cdr65plus * cdr65plusab, (1 - cdr65plus) * cdr65plusab)]
+RRest[,
+  c("rrcdr65plus.a", "rrcdr65plus.b") := .(
+    cdr65plus * cdr65plusab,
+    (1 - cdr65plus) * cdr65plusab
+  )
+]
 RRest[, c("cdr65plus", "cdr65plusab") := NULL]
 
 
@@ -45,20 +71,28 @@ K <- fread(here("data/TB_notifications_2020-10-15.csv"))
 K <- unique(K[, .(iso3, g_whoregion)])
 RRest <- merge(RRest, K)
 
-RRestav <- RRest[rrmdr_15plus_tx > 0,
+RRestav <- RRest[
+  rrmdr_15plus_tx > 0,
   .(
-    rrcdr04.av = mean(rrcdr04.a), rrcdr04.bv = mean(rrcdr04.b),
-    rrcdr514.av = mean(rrcdr514.a), rrcdr514.bv = mean(rrcdr514.b),
-    rrcdr1524.av = mean(rrcdr1524.a), rrcdr1524.bv = mean(rrcdr1524.b),
-    rrcdr2534.av = mean(rrcdr2534.a), rrcdr2534.bv = mean(rrcdr2534.b),
-    rrcdr3544.av = mean(rrcdr3544.a), rrcdr3544.bv = mean(rrcdr3544.b),
-    rrcdr4554.av = mean(rrcdr4554.a), rrcdr4554.bv = mean(rrcdr4554.b),
-    rrcdr5564.av = mean(rrcdr5564.a), rrcdr5564.bv = mean(rrcdr5564.b),
-    rrcdr65plus.av = mean(rrcdr65plus.a), rrcdr65plus.bv = mean(rrcdr65plus.b)
+    rrcdr04.av = mean(rrcdr04.a),
+    rrcdr04.bv = mean(rrcdr04.b),
+    rrcdr514.av = mean(rrcdr514.a),
+    rrcdr514.bv = mean(rrcdr514.b),
+    rrcdr1524.av = mean(rrcdr1524.a),
+    rrcdr1524.bv = mean(rrcdr1524.b),
+    rrcdr2534.av = mean(rrcdr2534.a),
+    rrcdr2534.bv = mean(rrcdr2534.b),
+    rrcdr3544.av = mean(rrcdr3544.a),
+    rrcdr3544.bv = mean(rrcdr3544.b),
+    rrcdr4554.av = mean(rrcdr4554.a),
+    rrcdr4554.bv = mean(rrcdr4554.b),
+    rrcdr5564.av = mean(rrcdr5564.a),
+    rrcdr5564.bv = mean(rrcdr5564.b),
+    rrcdr65plus.av = mean(rrcdr65plus.a),
+    rrcdr65plus.bv = mean(rrcdr65plus.b)
   ),
   by = g_whoregion
 ]
-
 
 
 RRest <- merge(RRest, RRestav, by = "g_whoregion", all.x = TRUE)
@@ -97,9 +131,8 @@ RRest[
 RRest[, c("g_whoregion") := NULL]
 
 
-
 ## load up contact data
-nrep <- 1e3                             #number of reps for PSA
+nrep <- 1e3 #number of reps for PSA
 ## ======= children 0-4
 load(here("data/DLC.Rdata")) # parent data for children 0-4
 PSA <- DLC[rep(1:nrow(DLC), nrep), ] # build PSA data frame
@@ -205,7 +238,6 @@ del <- grep("l$", names(PSO65), value = TRUE)
 PSO65[, c(del) := NULL]
 
 
-
 (nmz <- grep("hhc", names(PSA), value = TRUE))
 who <- which(names(PSA) %in% nmz)
 nmz <- gsub("u5", "", nmz)
@@ -253,36 +285,59 @@ PSA[, hhc.sd := NULL]
 rm(PSO, PSO15, PSO25, PSO35, PSO45, PSO55, PSO65)
 
 
-
 ## convert to beta a/b parms for both age cats
 PSA[, c("cdr.a", "cdr.b") := .(cm * cab, (1 - cm) * cab)]
-PSA[, c(
-  "cdr04", "cdr04ab", "cdr514", "cdr514ab", "cdr1524", "cdr1524ab",
-  "cdr2534", "cdr2534ab", "cdr3544", "cdr3544ab", "cdr4554", "cdr4554ab",
-  "cdr5564", "cdr5564ab", "cdr65_Inf", "cdr65_Infab"
-) := NULL]
+PSA[,
+  c(
+    "cdr04",
+    "cdr04ab",
+    "cdr514",
+    "cdr514ab",
+    "cdr1524",
+    "cdr1524ab",
+    "cdr2534",
+    "cdr2534ab",
+    "cdr3544",
+    "cdr3544ab",
+    "cdr4554",
+    "cdr4554ab",
+    "cdr5564",
+    "cdr5564ab",
+    "cdr65_Inf",
+    "cdr65_Infab"
+  ) := NULL
+]
 PSA[, c("cm", "cab") := NULL]
 
 
 ## merge in secondline data NOTE would need altering if nrep!=1e3
-PSA <- merge(PSA,
-  FRF[, .(iso3, repn = id, FQR = fqr)],
-  by = c("iso3", "repn")
-)
+PSA <- merge(PSA, FRF[, .(iso3, repn = id, FQR = fqr)], by = c("iso3", "repn"))
 
 ## merge in rrcdr
-PSA <- merge(PSA, RRest[, .(
-  iso3, rrmdr_15plus_tx,
-  rrcdr04.a, rrcdr04.b,
-  rrcdr514.a, rrcdr514.b,
-  rrcdr1524.a, rrcdr1524.b,
-  rrcdr2534.a, rrcdr2534.b,
-  rrcdr3544.a, rrcdr3544.b,
-  rrcdr4554.a, rrcdr4554.b,
-  rrcdr5564.a, rrcdr5564.b,
-  rrcdr65plus.a, rrcdr65plus.b
-)],
-by = "iso3", all.x = TRUE
+PSA <- merge(
+  PSA,
+  RRest[, .(
+    iso3,
+    rrmdr_15plus_tx,
+    rrcdr04.a,
+    rrcdr04.b,
+    rrcdr514.a,
+    rrcdr514.b,
+    rrcdr1524.a,
+    rrcdr1524.b,
+    rrcdr2534.a,
+    rrcdr2534.b,
+    rrcdr3544.a,
+    rrcdr3544.b,
+    rrcdr4554.a,
+    rrcdr4554.b,
+    rrcdr5564.a,
+    rrcdr5564.b,
+    rrcdr65plus.a,
+    rrcdr65plus.b
+  )],
+  by = "iso3",
+  all.x = TRUE
 )
 
 
@@ -302,13 +357,26 @@ PSA[
 ]
 
 
-PSA[, c(
-  "rrcdr04.a", "rrcdr04.b", "rrcdr514.a", "rrcdr514.b",
-  "rrcdr1524.a", "rrcdr1524.b",
-  "rrcdr2534.a", "rrcdr2534.b",
-  "rrcdr3544.a", "rrcdr3544.b", "rrcdr4554.a", "rrcdr4554.b",
-  "rrcdr5564.a", "rrcdr5564.b", "rrcdr65plus.a", "rrcdr65plus.b"
-) := NULL]
+PSA[,
+  c(
+    "rrcdr04.a",
+    "rrcdr04.b",
+    "rrcdr514.a",
+    "rrcdr514.b",
+    "rrcdr1524.a",
+    "rrcdr1524.b",
+    "rrcdr2534.a",
+    "rrcdr2534.b",
+    "rrcdr3544.a",
+    "rrcdr3544.b",
+    "rrcdr4554.a",
+    "rrcdr4554.b",
+    "rrcdr5564.a",
+    "rrcdr5564.b",
+    "rrcdr65plus.a",
+    "rrcdr65plus.b"
+  ) := NULL
+]
 
 PSA[cdr.a + cdr.b == 0, c("cdr.a", "cdr.b") := .(1e-3, 1e-3)] # safety
 
@@ -395,4 +463,3 @@ PSA[
 ]
 
 save(PSA, file = here("data/PSA.Rdata"))
-
