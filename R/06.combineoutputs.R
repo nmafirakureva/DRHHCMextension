@@ -5,6 +5,8 @@ library(data.table)
 library(ggplot2)
 library(glue)
 library(ggrepel)
+library(ggpubr)
+library(paletteer)
 library(scales)
 
 gh <- function(x) glue(here(x))
@@ -15,6 +17,26 @@ getmidz <- function(x) {
   x <- gsub("\\s+", "", x)
   as.numeric(x)
 }
+
+## function to extract numbers from "x (y-z)" format
+xyz_to_mlh <- function(x) {
+  x <- gsub(" - ", "to", x)
+  x <- gsub("\\s+", "", x)
+  x <- gsub(",", "", x)
+  m <- as.numeric(gsub("\\(.+\\)", "", x))
+  y <- gsub(".*\\((.+)\\)", "\\1", x)
+  yl <- strsplit(y, split = "to")
+  l <- unlist(lapply(yl, function(x) as.numeric(x[1])))
+  h <- unlist(lapply(yl, function(x) as.numeric(x[2])))
+  return(list(m = m, l = l, h = h))
+}
+
+## test
+test_item <- rep("1,234 (567 to -890)", 2)
+test_item2 <- "-608 (-819 - -437)"
+xyz_to_mlh(test_item)
+xyz_to_mlh(test_item2)
+
 
 load(here("data/HBC.Rdata"))
 
@@ -122,33 +144,58 @@ TR <- TR[, .(
 
 fwrite(TR, file = gh("outdata/upload/age_inc_resources.csv"))
 
-## function to extract numbers from "x (y-z)" format
-xyz_to_mlh <- function(x) {
-  x <- gsub(" - ", "to", x)
-  x <- gsub("\\s+", "", x)
-  x <- gsub(",", "", x)
-  m <- as.numeric(gsub("\\(.+\\)", "", x))
-  y <- gsub(".*\\((.+)\\)", "\\1", x)
-  yl <- strsplit(y, split = "to")
-  l <- unlist(lapply(yl, function(x) as.numeric(x[1])))
-  h <- unlist(lapply(yl, function(x) as.numeric(x[2])))
-  return(list(m = m, l = l, h = h))
-}
-
-## test
-test_item <- rep("1,234 (567 to -890)", 2)
-test_item2 <- "-608 (-819 - -437)"
-xyz_to_mlh(test_item)
-xyz_to_mlh(test_item2)
-
-## TODO graphical version
+## graphical version data
 tmpo <- table_outcomes[rtype == "incremental"]
 tmpr <- table_resources[rtype == "incremental"]
+tmp <- rbind(tmpr, tmpo)
+## reformat
+tmp[, c("A_m", "A_l", "A_h") := xyz_to_mlh(`HHCM, no PT_None`)]
+tmp[, c("B_m", "B_l", "B_h") := xyz_to_mlh(`TPT for eligible (w/o test)_Lfx`)]
+tmp[, c("C_m", "C_l", "C_h") := xyz_to_mlh(`TPT for eligible (w/ test)_Lfx`)]
+tmp <- melt(
+  tmp[
+    variable %in% c(
+      "hhc", "ptc",
+      "rsatt", "rratt",
+      "rsinctb", "rrinctb",
+      "incdeaths", "prevdeaths"
+    ),
+    .(acat, qty = variable, A_m, A_l, A_h, B_m, B_l, B_h, C_m, C_l, C_h)
+  ],
+  id = c("acat", "qty")
+)
+tmp[, c("intervention", "type") := tstrsplit(variable, split = "_")]
+tmp <- dcast(tmp, acat + qty + intervention ~ type, value.var = "value")
+ikey <- data.table(
+  intervention = c("A", "B", "C"),
+  Intervention = c(
+    "HHCM, no PT",
+    "TPT for eligible (w/o test)",
+    "TPT for eligible (w/ test)"
+  )
+)
+tmp <- merge(tmp, ikey, by = "intervention", all.x = TRUE)
 
-
-tmpo[, c("A_m", "A_l", "A_h") := xyz_to_mlh(`HHCM, no PT_None`)]
-tmpo[, c("B_m", "B_l", "B_h") := xyz_to_mlh(`TPT for eligible (w/o test)_Lfx`)]
-tmpo[, c("C_m", "C_l", "C_h") := xyz_to_mlh(`TPT for eligible (w/ test)_Lfx`)]
+## graph
+paneldat <- data.table(
+  var = c(
+    "hhc", "ptc",
+    "rsatt", "rratt",
+    "rsinctb", "rrinctb",
+    "incdeaths", "prevdeaths"
+  ),
+  ttl = c(
+    "Household contacts",
+    "Preventive therapy courses",
+    "Rifampicin-sensitive ATT courses",
+    "Rifampicin-resistant ATT courses",
+    "Rifampicin-sensitive incident tuberculosis",
+    "Rifampicin-resistant incident tuberculosis",
+    "Incidence tuberculosis deaths",
+    "Prevalence tuberculosis deaths"
+  ),
+  lbs = c("A", "", "", "", "B", "", "", "")
+)
 
 ## graph
 ## 4 rows
@@ -156,6 +203,41 @@ tmpo[, c("C_m", "C_l", "C_h") := xyz_to_mlh(`TPT for eligible (w/ test)_Lfx`)]
 ## b) RS-ATT, RR-ATT
 ## c) RS, RR inc
 ## d) inc deaths, prev deaths
+
+## make graph
+GPL <- list()
+for (v in paneldat$var) {
+  pd <- position_dodge(width = 0.2)
+  GPL[[v]] <- ggplot(
+    tmp[qty == v],
+    aes(acat, m,
+      ymin = l, ymax = h,
+      col = Intervention, group = Intervention, shape = Intervention
+    )
+  ) +
+    geom_line() +
+    scale_colour_paletteer_d("ltc::trio1") +
+    geom_hline(yintercept = 0, lty = 2) +
+    geom_point(position = pd) +
+    scale_shape(solid = FALSE) +
+    scale_y_continuous(label = comma) +
+    geom_errorbar(width = 0.2, position = pd) +
+    theme_linedraw() +
+    labs(
+      x = "Age (years)", y = "Incremental value",
+      title = paneldat[var == v, ttl]
+    )
+}
+GP <- ggarrange(
+  plotlist = GPL,
+  nrow = 4, ncol = 2,
+  common.legend = TRUE, legend = "top",
+  labels = paneldat$lbs
+)
+ggsave(GP,
+  filename = gh("outdata/upload/age_outcomes_resources.png"),
+  w = 10, h = 15
+)
 
 
 ## AE look TODO needs splitting by intervention type
