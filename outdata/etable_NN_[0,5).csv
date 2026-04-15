@@ -1,9 +1,0 @@
-intervention,PT regimen,quantity,variable,value
-TPT for eligible (w/ test),Fq,Incident tuberculosis,Preventive therapy courses,30.6998326422934
-TPT for eligible (w/o test),Fq,Incident tuberculosis,Preventive therapy courses,30.6998326422934
-TPT for eligible (w/ test),Fq,Death,Preventive therapy courses,69.6790349023055
-TPT for eligible (w/o test),Fq,Death,Preventive therapy courses,69.6790349023055
-TPT for eligible (w/ test),Fq,Incident tuberculosis,Household contacts screened,33.3255473657903
-TPT for eligible (w/o test),Fq,Incident tuberculosis,Household contacts screened,33.3255473657903
-TPT for eligible (w/ test),Fq,Death,Household contacts screened,75.6333283208722
-TPT for eligible (w/o test),Fq,Death,Household contacts screened,75.6333283208722
