@@ -36,6 +36,10 @@ coprev <- function(a, hinco = FALSE) {
     hinco <- rep(hinco, length(a))
   }
   tmp <- PZ$coprevDRkids$r(length(a)) / 1e2 # NOTE swtiched to Shah
+  older <- a >= 15
+  if (sum(older) > 0) {
+    tmp[older] <- PZ$coprevDRadults$r(sum(older)) / 1e2 # NOTE swtiched to Velen
+  }
   tmp
 }
 ## coprev(1:10,c(rep(FALSE,5),rep(TRUE,5)))

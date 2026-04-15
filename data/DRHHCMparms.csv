@@ -21,8 +21,9 @@ LTBI514hi,"B(17.0386,75.56247)",LTBI prevalence,Fox et al 2013,0.182 (0.156 - 0.
 iptRR,"B(1.824331,2.97654)","RR for incident TB given Lfx, age <15",TB-CHAMP,0.380 (0.220 – 0.523)
 iptRRtstpos,"B(3.14255,31.53451)","RR for incident TB given PT in TST+, age <15",Martinez et al 2018 ratio applied to TB-CHAMP, 0.091 (0.055  - 0.118) 
 iptRRhivpos,"B(1.824331,2.97654)","RR for incident TB given PT in HIV+, age <15",TB-CHAMP,0.380 (0.220 – 0.523)
-CFRrtx.RR,"B(11.09004,127.5355)",CFR RR-ATT when truly RR,Harausz 2018,0.078 (0.064 - 0.094)
-coprevDRkids,"LN(2.054124,0.1417502)",coprevalence in percent of HH contacts of DRTB,Shah 2017,7.800 (7.089 - 8.583)
+CFRrtx.RR,"B(11.09004,127.5355)",CFR RR-ATT when truly RR,Harausz et al 2018,0.078 (0.064 - 0.094)
+coprevDRkids,"LN(2.054124,0.1417502)","coprevalence in percent of HH contacts of DRTB, children",Shah et al 2017,7.800 (7.089 - 8.583)
+coprevDRadults,"LN(1.410987,0.1704576)","coprevalence in percent of HH contacts of DRTB, adults",Velen et al 2021,
 concord,"B(57.40241,12.09203)",concordance in DR type,Chiang 2020,0.829 (0.797 - 0.858)
 prog04,"B(5.152793,21.96717)",LTBI+ progression u5,Martinez et al 2018,0.182 (0.136 - 0.236)
 prog514,"B(4.151282,43.02238)",LTBI+ progression u5,Martinez et al 2018,0.082 (0.058 - 0.112)
