@@ -748,3 +748,92 @@ ggplot(
   guides(colour = guide_legend("Age"))
 
 ggsave(file = gh("outdata/upload/expansion_HBC.png"), w = 18, h = 10)
+
+
+## ===== map version of figure
+library(sf)
+library(wbmapdata) ## https://github.com/petedodd/wbmapdata
+
+## prepare data
+mpd <- HED[
+  intervention == "TPT for eligible (w/o test)" &
+    `PT regimen` == "Lfx"
+]
+okacat <- c("[0,5)", "[5,15)", "[15,25)", "[25,35)", "[35,45)")
+
+## mpd[1:10][, .((cost - cost0) / (lys0 - lys), cpda)] #check
+mpd <- mpd[acat %in% okacat]
+mpd <- mpd[,
+  .(
+    cost = sum(cost), cost0 = sum(cost0),
+    lys = sum(lys), lys0 = sum(lys0),
+    gpd = unique(gdp)
+  ),
+  by = iso3
+]
+mpd[, cpda := (cost - cost0) / (lys0 - lys + 1e-9)]
+mpd[, cpda_over_gdp := 100 * cpda / gpd]
+
+
+## merge in
+mpdata <- sp::merge(mpd, world, by = "iso3", all.y = TRUE)
+
+## convert & add mid-coords
+mp <- st_as_sf(mpdata)
+
+## library(colorspace)
+
+##  version without points
+p <- ggplot(data = mp) +
+  geom_sf(aes(fill = cpda_over_gdp)) +
+  scale_fill_fermenter(
+    name = "ICER / pcGDP (%)",
+    type = "div", 
+    na.value = "grey",
+    breaks = c(0, 10, 30, 50,
+               100,
+               200, 300, 400, 500),
+    palette = "RdBu", direction = -1,
+    trans = "sqrt"
+  ) +
+    ## scale_fill_fermenter(
+  ##   name = "ICER / pcGDP (%)",
+  ##   na.value = "grey",
+  ##   breaks = c(0,10, 30, 50, 100, 250, 500),
+  ##   palette = "Greens", direction = 1,
+  ##   trans = "sqrt"
+  ## ) +
+  theme_minimal() +
+  theme(
+    legend.position = "right",
+    legend.title = element_text(hjust = 0.5),
+    axis.text.x = element_blank(),
+    axis.text.y = element_blank(),
+    legend.key.width = unit(2, "lines"),
+    legend.key.height = unit(1, "lines")
+  ) +
+  guides(
+    fill = guide_colourbar(order = 1, position = "top") ## ,
+    ## size = guide_legend(order = 2, position = "bottom")
+  )
+p
+
+ggsave(p,
+  file = gh("outdata/upload/map_ICER.png"),
+  w = 12, h = 10
+)
+
+
+
+## ## version with points
+## p2 <- p +
+##   geom_sf(
+##     aes(
+##       geometry = mid,
+##       size = as.numeric(redn * tb / 1e3)
+##     ),
+##     show.legend = "point",
+##     shape = 1
+##   ) +
+##   scale_size_continuous(name = sznm)
+## p2
