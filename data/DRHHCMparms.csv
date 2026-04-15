@@ -13,6 +13,7 @@ hivpi,"LN(2.066863,0.2800718)",IRR for TB incidence given HIV+/ART- (for individ
 artp,"LN(-1.203973,0.150482)",HR for TB incidence given HIV+/ART+ vs HIV+/ART-,Dodd et al 2016,0.300 (0.271 - 0.332)
 HHhivprev04,"B(55,526)",Prevalence of HIV in child HH contacts of HIV+ index case,Martinez et al 2017,0.094 (0.086 - 0.103)
 HHhivprev514,"B(54,854)",Prevalence of HIV in child HH contacts of HIV+ index case,Martinez et al 2017,0.059 (0.054 - 0.065)
+HHhivprev15plus,"B(103.1946, 306.3078)",Prevalence of HIV in adult HH contacts of HIV+ index case (x1.5 if 35+ years),Calderwood et al 2024,
 LTBI04,"B(106.7330582,193.9234438)",LTBI prevalence,Fox et al 2013,0.355 (0.336 - 0.373)
 LTBI514,"B(41.83776346,36.95275153)",LTBI prevalence,Fox et al 2013,0.531 (0.493 - 0.569)
 LTBI04hi,"B(10.62231,54.54526)",LTBI prevalence,Fox et al 2013,0.160 (0.131 - 0.192)

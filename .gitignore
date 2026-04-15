@@ -5,6 +5,9 @@
 .DS_Store
 .quarto
 
+# excluding data/PSA.Rdata
+data/PSA.Rdata
+
 # big interim results data:
 tmpdata/
 
