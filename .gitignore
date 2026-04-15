@@ -8,6 +8,17 @@
 # big interim results data:
 tmpdata/
 
+# want to ignore outdata
+# because it includes so may age-specific outputs
+# but include the subfolder upload
+!outdata/
+outdata/*
+!outdata/upload/
+
+# autosave/lock & output files
+*.~*
+~*
+~$*
 .#*
 Rplots.pdf
 
