@@ -13,7 +13,7 @@ hivpi,"LN(2.066863,0.2800718)",IRR for TB incidence given HIV+/ART- (for individ
 artp,"LN(-1.203973,0.150482)",HR for TB incidence given HIV+/ART+ vs HIV+/ART-,Dodd et al 2016,0.300 (0.271 - 0.332)
 HHhivprev04,"B(55,526)",Prevalence of HIV in child HH contacts of HIV+ index case,Martinez et al 2017,0.094 (0.086 - 0.103)
 HHhivprev514,"B(54,854)",Prevalence of HIV in child HH contacts of HIV+ index case,Martinez et al 2017,0.059 (0.054 - 0.065)
-HHhivprev15plus,"B(103.1946, 306.3078)",Prevalence of HIV in adult HH contacts of HIV+ index case (x1.5 if 35+ years),Calderwood et al 2024,
+HHhivprev15plus,"B(103.1946, 306.3078)",Prevalence of HIV in adult HH contacts of HIV+ index case (x1.5 if 35+ years),Calderwood et al 2024,0.252 (0.237 - 0.266)
 LTBI04,"B(106.7330582,193.9234438)",LTBI prevalence,Fox et al 2013,0.355 (0.336 - 0.373)
 LTBI514,"B(41.83776346,36.95275153)",LTBI prevalence,Fox et al 2013,0.531 (0.493 - 0.569)
 LTBI04hi,"B(10.62231,54.54526)",LTBI prevalence,Fox et al 2013,0.160 (0.131 - 0.192)
@@ -23,11 +23,11 @@ iptRRtstpos,"B(3.14255,31.53451)","RR for incident TB given PT in TST+, age <15"
 iptRRhivpos,"B(1.824331,2.97654)","RR for incident TB given PT in HIV+, age <15",TB-CHAMP,0.380 (0.220 – 0.523)
 CFRrtx.RR,"B(11.09004,127.5355)",CFR RR-ATT when truly RR,Harausz et al 2018,0.078 (0.064 - 0.094)
 coprevDRkids,"LN(2.054124,0.1417502)","coprevalence in percent of HH contacts of DRTB, children",Shah et al 2017,7.800 (7.089 - 8.583)
-coprevDRadults,"LN(1.410987,0.1704576)","coprevalence in percent of HH contacts of DRTB, adults",Velen et al 2021,
+coprevDRadults,"LN(1.410987,0.1704576)","coprevalence in percent of HH contacts of DRTB, adults",Velen et al 2021,4.100 (3.655 - 4.600)
 concord,"B(57.40241,12.09203)",concordance in DR type,Chiang 2020,0.829 (0.797 - 0.858)
 prog04,"B(5.152793,21.96717)",LTBI+ progression u5,Martinez et al 2018,0.182 (0.136 - 0.236)
 prog514,"B(4.151282,43.02238)",LTBI+ progression u5,Martinez et al 2018,0.082 (0.058 - 0.112)
 fracSymptomatic,"B(2.936,11.744)",Fraction of contacts presumptive TB,Martinez 2017 & Sayedi 2020,0.186 (0.124 - 0.262)
-fracAE,"B(226,1186)",Fraction of PT any MS AE,see Appendix,
-fracSAE,"B(97,1315)",Fraction of PT G2+ MS AE,see Appendix,
+fracAE,"B(226,1186)",Fraction of PT any MS AE,see Appendix,0.160 (0.153 - 0.167)
+fracSAE,"B(97,1315)",Fraction of PT G2+ MS AE,see Appendix,0.068 (0.064 - 0.073)
 prog15plus,"LN(-2.837,0.32) ",Progression risk from recent infection (15+ years),Ragonnet et al 2017,0.062 (0.031 – 0.110)

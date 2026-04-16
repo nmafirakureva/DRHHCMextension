@@ -7,11 +7,13 @@
 PD <- read.csv(here("data/DRHHCMparms.csv"))
 PZ <- parse.parmtable(data = PD) # build parameter object no test
 ## ## uncomment below to generate test plots etc:
-## if(!file.exists(here('output/test'))) dir.create(here('output/test'))
-## PZ <- parse.parmtable(data = PD, #test!
-##                       outfile=here('output/test/zzout.csv'),
-##                       testdir = here('output/test'))
-## ## montage *.png -mode concatenate -tile 5x6 zout.jpg
+## if (!file.exists(here("data/test"))) dir.create(here("data/test"))
+## PZ <- parse.parmtable(
+##   data = PD, # test!
+##   outfile = here("data/zzout.csv"),
+##   testdir = here("data/test")
+## )
+## montage *.png -mode concatenate -tile 5x6 zout.jpg
 names(PZ) #check what we've got
 
 
