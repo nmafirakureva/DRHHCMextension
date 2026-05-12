@@ -53,6 +53,7 @@ C0 <- fread(here("outdata/country_unit_costs.csv"))
 C2 <- MakeCostData(C0[, .(iso3, unit_cost, cost.m, cost.sd)], max(PSA$repn))
 C2 <- dcast(C2, iso3 + repn ~ unit_cost, value.var = "value")
 (miss <- setdiff(PSA$iso3, C2$iso3)) # missing iso3 in cost data
+
 cat(miss, file = here("outdata/costs_missing_iso3.txt"))
 
 

@@ -13,6 +13,8 @@ tmpdata/
 # but include the subfolder upload
 !outdata/
 outdata/*
+# include this specific file and also upload dir
+!outdata/country_unit_costs.csv
 !outdata/upload/
 
 # autosave/lock & output files
