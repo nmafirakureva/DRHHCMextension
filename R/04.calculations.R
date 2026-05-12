@@ -22,7 +22,7 @@ source(here("R/utils/maketree.R")) # tree structure & functions
 source(here("R/utils/ModelFuns.R")) # parametrization & tree labeller
 
 ## data from previous analyses
-load(here("data/PSA.Rdata"))
+load(here("tmpdata/PSA.Rdata"))
 PSA[, value := rrmdr_15plus_tx * hhc] # index cases
 PSA[repn == 1, sum(value)] / 1e3 # number of hhcs
 
