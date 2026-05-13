@@ -4,155 +4,160 @@ library(here)
 library(ggthemes)
 
 ## source other file:  NTP, inpatient, outpatient costs
-source(here('R/utils/TB_care_costs.R'))
+source(here("R/utils/TB_care_costs.R"))
+
 
 ## Other unit costs from relevant public sources:
-unit_costs <- fread(here('data', 'other_public_unit_costs.csv'))
+unit_costs <- fread(here("data", "other_public_unit_costs.csv"))
+
 
 # costs <- c('c.contact.tracing', 'c.tst', 'c.qft.plus', 'c.ess.collection', 'c.iss.collection', 'c.sample.transport.shared','c.sample.transport.exclusive', 'c.xpert','c.xray', 'c.lft', 'c.cbc', 'c.dstb_tx', 'c.mdrtb_tx1','c.mdrtb_tx2','c.tpt.inh','c.tpt.lvx','c.tpt.mxf','c.tpt.dlm','c.tpt.bdq')
 
 # model cost parameter names
 # TODO: Add adult costs for ATT, TPT
 HHMDR_costnames <- c(
-  'c_hh_visit',
-  'c_hiv_test',
-  'c_tst_test',
-  'c_opd_visit',
-  'c_cxr_exam',
-  'c_xpert_test.04',
-  'c_xpert_test.514',
-  'c_tpt_INH.04',
-  'c_tpt_INH.514',
-  'c_tpt_LVX.04',
-  'c_tpt_LVX.514',
-  'c_tpt_MXF.04',
-  'c_tpt_MXF.514',
-  'c_tpt_BDQ.04',
-  'c_tpt_BDQ.514',
-  'c_tpt_DLM.04',
-  'c_tpt_DLM.514',
-  'c_tpt_fu',
-  'c_monit_INH',
-  'c_monit_FQ',
-  'c_monit_BDQ',
-  'c_aes_INH',
-  'c_aes_FQ',
-  'c_aes_BDQ',
-  'c_saes_INH',
-  'c_saes_FQ',
-  'c_saes_BDQ',
-  'c_dstb_tx014',
-  'c_mdrtb_tx1.04',
-  'c_mdrtb_tx2.04',
-  'c_mdrtb_tx1.514',
-  'c_mdrtb_tx2.514',
-  'c_dstb_txO15',
-  'c_mdrtb_txO15',
-  'c_xdrtb_txO15',
-  'c_tpt_O15',
-  'c_monit_O15',
-  'c_aes_O15'
+  "c_hh_visit",
+  "c_hiv_test",
+  "c_tst_test",
+  "c_opd_visit",
+  "c_cxr_exam",
+  "c_xpert_test.04",
+  "c_xpert_test.514",
+  "c_tpt_INH.04",
+  "c_tpt_INH.514",
+  "c_tpt_LVX.04",
+  "c_tpt_LVX.514",
+  "c_tpt_MXF.04",
+  "c_tpt_MXF.514",
+  "c_tpt_BDQ.04",
+  "c_tpt_BDQ.514",
+  "c_tpt_DLM.04",
+  "c_tpt_DLM.514",
+  "c_tpt_fu",
+  "c_monit_INH",
+  "c_monit_FQ",
+  "c_monit_BDQ",
+  "c_aes_INH",
+  "c_aes_FQ",
+  "c_aes_BDQ",
+  "c_saes_INH",
+  "c_saes_FQ",
+  "c_saes_BDQ",
+  "c_dstb_tx014",
+  "c_mdrtb_tx1.04",
+  "c_mdrtb_tx2.04",
+  "c_mdrtb_tx1.514",
+  "c_mdrtb_tx2.514",
+  "c_dstb_txO15",
+  "c_mdrtb_txO15",
+  "c_xdrtb_txO15",
+  "c_tpt_O15",
+  "c_monit_O15",
+  "c_aes_O15"
 )
+
 
 # unit cost parameter names
 costs <- c(
-  'c_hh_visit',
-  'c_hiv_test',
-  'c_tst_test',
-  'c_opd_visit',
-  'c_cxr_exam',
-  'c.qft.plus',
-  'c.ess.collection',
-  'c.iss.collection',
-  'c.sample.transport.shared',
-  'c.sample.transport.exclusive',
-  'c.xpert',
-  'c.lft',
-  'c.cbc',
-  'c_xpert_test.04',
-  'c_xpert_test.514',
-  'c_tpt_INH.04',
-  'c_tpt_INH.514',
-  'c_tpt_LVX.04',
-  'c_tpt_LVX.514',
-  'c_tpt_MXF.04',
-  'c_tpt_MXF.514',
-  'c_tpt_BDQ.04',
-  'c_tpt_BDQ.514',
-  'c_tpt_DLM.04',
-  'c_tpt_DLM.514',
-  'c_tpt_fu',
-  'c_monit_INH',
-  'c_monit_FQ',
-  'c_monit_BDQ',
-  'c_aes_INH',
-  'c_aes_FQ',
-  'c_aes_BDQ',
-  'c_saes_INH',
-  'c_saes_FQ',
-  'c_saes_BDQ',
-  'c_dstb_tx014',
-  'c_mdrtb_tx1.04',
-  'c_mdrtb_tx2.04',
-  'c_mdrtb_tx1.514',
-  'c_mdrtb_tx2.514',
-  'c_dstb_txO15',
-  'c_mdrtb_txO15',
-  'c_xdrtb_txO15',
-  'c_tpt_O15',
-  'c_monit',
-  'c_aes'
+  "c_hh_visit",
+  "c_hiv_test",
+  "c_tst_test",
+  "c_opd_visit",
+  "c_cxr_exam",
+  "c.qft.plus",
+  "c.ess.collection",
+  "c.iss.collection",
+  "c.sample.transport.shared",
+  "c.sample.transport.exclusive",
+  "c.xpert",
+  "c.lft",
+  "c.cbc",
+  "c_xpert_test.04",
+  "c_xpert_test.514",
+  "c_tpt_INH.04",
+  "c_tpt_INH.514",
+  "c_tpt_LVX.04",
+  "c_tpt_LVX.514",
+  "c_tpt_MXF.04",
+  "c_tpt_MXF.514",
+  "c_tpt_BDQ.04",
+  "c_tpt_BDQ.514",
+  "c_tpt_DLM.04",
+  "c_tpt_DLM.514",
+  "c_tpt_fu",
+  "c_monit_INH",
+  "c_monit_FQ",
+  "c_monit_BDQ",
+  "c_aes_INH",
+  "c_aes_FQ",
+  "c_aes_BDQ",
+  "c_saes_INH",
+  "c_saes_FQ",
+  "c_saes_BDQ",
+  "c_dstb_tx014",
+  "c_mdrtb_tx1.04",
+  "c_mdrtb_tx2.04",
+  "c_mdrtb_tx1.514",
+  "c_mdrtb_tx2.514",
+  "c_dstb_txO15",
+  "c_mdrtb_txO15",
+  "c_xdrtb_txO15",
+  "c_tpt_O15",
+  "c_monit",
+  "c_aes"
 )
+
 
 # model cost parameter definitions
 description <- c(
-  'Household visit',
-  'HIV test',
-  'Tuberculin skin test',
-  'Outpatient visit',
-  'Chest X-ray',
-  'QuantiFERON-TB Gold test',
-  'Expectoration sputum collection',
-  'Induced sputum collection',
-  'Shared sample transportion',
-  'Exclusive sample transportion',
-  'Xpert MTB/RIF test',
-  'Liver function tests',
-  'Complete blood count',
-  'Xpert MTB/RIF test (0-4 years)',
-  'Xpert MTB/RIF test (5-14 years)',
-  'Isoniazid-based TPT (0-4 years)',
-  'Isoniazid-based TPT (5-14 years)',
-  'Levefloxacin-based TPT (0-4 years)',
-  'Levefloxacin-based TPT (5-14 years)',
-  'Moxifloxacin-based TPT (0-4 years)',
-  'Moxifloxacin-based TPT (5-14 years)',
-  'Bedaquiline-based TPT (0-4 years)',
-  'Bedaquiline-based TPT (5-14 years)',
-  'Delamanid-based TPT (0-4 years)',
-  'Delamanid-based TPT (5-14 years)',
-  'TPT follow-up',
-  'Isoniazid-based TPT monitoring',
-  'Fluoroquinolone-based TPT monitoring',
-  'Bedaquiline-based TPT monitoring',
-  'Isoniazid-based TPT adverse events treatment',
-  'Fluoroquinolone-based TPT adverse events treatment',
-  'Bedaquiline-based TPT adverse events treatment',
-  'Isoniazid-based TPT serious adverse events treatment',
-  'Fluoroquinolone-based TPT serious adverse events treatment',
-  'Bedaquiline-based TPT serious adverse events treatment',
-  'Treatment for drug sensitive TB (0-14)',
-  'Treatment for fluoroquinolone resistant multi-drug resistant TB (0-4 years)',
-  'Treatment for fluoroquinolone susceptible multi-drug resistant TB (0-4 years)',
-  'Treatment for fluoroquinolone resistant multi-drug resistant TB (5-15 years)',
-  'Treatment for fluoroquinolone susceptible multi-drug resistant TB (5-15 years)',
-  'Treatment for drug sensitive TB (O15 years)',
-  'Treatment for multi-drug resistant TB (O15 years)',
-  'Treatment for extensively drug-resistant TB (O15 years)',
-  'TPT drugs',
-  'TPT monitoring',
-  'TPT adverse events'
+  "Household visit",
+  "HIV test",
+  "Tuberculin skin test",
+  "Outpatient visit",
+  "Chest X-ray",
+  "QuantiFERON-TB Gold test",
+  "Expectoration sputum collection",
+  "Induced sputum collection",
+  "Shared sample transportion",
+  "Exclusive sample transportion",
+  "Xpert MTB/RIF test",
+  "Liver function tests",
+  "Complete blood count",
+  "Xpert MTB/RIF test (0-4 years)",
+  "Xpert MTB/RIF test (5-14 years)",
+  "Isoniazid-based TPT (0-4 years)",
+  "Isoniazid-based TPT (5-14 years)",
+  "Levefloxacin-based TPT (0-4 years)",
+  "Levefloxacin-based TPT (5-14 years)",
+  "Moxifloxacin-based TPT (0-4 years)",
+  "Moxifloxacin-based TPT (5-14 years)",
+  "Bedaquiline-based TPT (0-4 years)",
+  "Bedaquiline-based TPT (5-14 years)",
+  "Delamanid-based TPT (0-4 years)",
+  "Delamanid-based TPT (5-14 years)",
+  "TPT follow-up",
+  "Isoniazid-based TPT monitoring",
+  "Fluoroquinolone-based TPT monitoring",
+  "Bedaquiline-based TPT monitoring",
+  "Isoniazid-based TPT adverse events treatment",
+  "Fluoroquinolone-based TPT adverse events treatment",
+  "Bedaquiline-based TPT adverse events treatment",
+  "Isoniazid-based TPT serious adverse events treatment",
+  "Fluoroquinolone-based TPT serious adverse events treatment",
+  "Bedaquiline-based TPT serious adverse events treatment",
+  "Treatment for drug sensitive TB (0-14)",
+  "Treatment for fluoroquinolone resistant multi-drug resistant TB (0-4 years)",
+  "Treatment for fluoroquinolone susceptible multi-drug resistant TB (0-4 years)",
+  "Treatment for fluoroquinolone resistant multi-drug resistant TB (5-15 years)",
+  "Treatment for fluoroquinolone susceptible multi-drug resistant TB (5-15 years)",
+  "Treatment for drug sensitive TB (O15 years)",
+  "Treatment for multi-drug resistant TB (O15 years)",
+  "Treatment for extensively drug-resistant TB (O15 years)",
+  "TPT drugs",
+  "TPT monitoring",
+  "TPT adverse events"
 )
+
 
 country <- unique(tb_exp$country[!is.na(tb_exp$country)])
 
@@ -402,7 +407,7 @@ constant.ipd.hi <- -3.519
 
 ipd.mean <- exp(
   constant.ipd +
-    gdppc.ipd * log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == 'c_hh_visit']) +
+    gdppc.ipd * log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == "c_hh_visit"]) +
     occupancy * log(occupancy.l3) +
     a.los * log(a.los.l3) +
     admissions * log(admission.l3) +
@@ -413,7 +418,7 @@ ipd.mean <- exp(
 ipd.lo <- exp(
   constant.ipd.lo +
     gdppc.ipd.lo *
-      log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == 'c_hh_visit']) +
+      log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == "c_hh_visit"]) +
     occupancy.lo * log(occupancy.l3) +
     a.los.lo * log(a.los.l3) +
     admissions.lo * log(admission.l3) +
@@ -424,7 +429,7 @@ ipd.lo <- exp(
 ipd.hi <- exp(
   constant.ipd.hi +
     gdppc.ipd.hi *
-      log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == 'c_hh_visit']) +
+      log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == "c_hh_visit"]) +
     occupancy.hi * log(occupancy.l3) +
     a.los.hi * log(a.los.l3) +
     admissions.hi * log(admission.l3) +
@@ -432,445 +437,484 @@ ipd.hi <- exp(
     public.ipd.hi +
     Brazil.ipd.lo
 )
+
 ipd.sd <- (ipd.hi - ipd.lo) / 4
 
 # household contact tracing
 year_of_cost <- unit_costs$Year[
-  unit_costs$`cost parameter` == 'c.contact.tracing' &
-    unit_costs$setting == 'Peru'
+  unit_costs$`cost parameter` == "c.contact.tracing" &
+    unit_costs$setting == "Peru"
 ]
 
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_hh_visit'] <-
+
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_hh_visit"] <-
   (unit_costs$`unit cost`[
-    unit_costs$`cost parameter` == 'c.contact.tracing' &
-      unit_costs$setting == 'Peru'
+    unit_costs$`cost parameter` == "c.contact.tracing" &
+      unit_costs$setting == "Peru"
   ] * # unit cost
-    exch$exch[exch$year == year_of_cost & exch$`Country Name` == 'Peru'] * # convert back to the local currency
-    defl$defl[defl$year == '2020' & defl$`Country Name` == 'Peru'] /
-    defl$defl[defl$year == year_of_cost & defl$`Country Name` == 'Peru']) / # inflate from 2016 to 2020 using local GDP price deflators
-  exch$exch[exch$`Country Name` == 'Peru' & exch$year == max(exch$year)] * # convert to I$
-  # hhcm_costs$exch[hhcm_costs$country=='Peru'][1] *
-  (hhcm_costs$ppp[hhcm_costs$unit_cost == 'c_hh_visit'] /
-    hhcm_costs$ppp[hhcm_costs$country == 'Peru'][1]) # Transfer to other countries
+    exch$exch[exch$year == year_of_cost & exch$`Country Name` == "Peru"] * # convert back to the local currency
+    defl$defl[defl$year == "2020" & defl$`Country Name` == "Peru"] /
+    defl$defl[defl$year == year_of_cost & defl$`Country Name` == "Peru"]) / # inflate from 2016 to 2020 using local GDP price deflators
+    exch$exch[exch$`Country Name` == "Peru" & exch$year == max(exch$year)] * # convert to I$
+    # hhcm_costs$exch[hhcm_costs$country=='Peru'][1] *
+    (hhcm_costs$ppp[hhcm_costs$unit_cost == "c_hh_visit"] /
+      hhcm_costs$ppp[hhcm_costs$country == "Peru"][1]) # Transfer to other countries
 
 
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_hh_visit'] <-
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_hh_visit"] <-
   (unit_costs$`unit cost`[
-    unit_costs$`cost parameter` == 'c.contact.tracing' &
-      unit_costs$setting == 'Peru'
+    unit_costs$`cost parameter` == "c.contact.tracing" &
+      unit_costs$setting == "Peru"
   ] *
     150 /
     100 -
     unit_costs$`unit cost`[
-      unit_costs$`cost parameter` == 'c.contact.tracing' &
-        unit_costs$setting == 'Peru'
+      unit_costs$`cost parameter` == "c.contact.tracing" &
+        unit_costs$setting == "Peru"
     ] *
       50 /
       100) /
-  4 *
-  exch$exch[exch$year == year_of_cost & exch$`Country Name` == 'Peru'] *
-  defl$defl[defl$year == '2020' & defl$`Country Name` == 'Peru'] /
-  defl$defl[defl$year == year_of_cost & defl$`Country Name` == 'Peru'] /
-  exch$exch[exch$`Country Name` == 'Peru' & exch$year == max(exch$year)] *
-  hhcm_costs$ppp[hhcm_costs$unit_cost == 'c_hh_visit'] /
-  hhcm_costs$ppp[hhcm_costs$country == 'Peru'][1]
+    4 *
+    exch$exch[exch$year == year_of_cost & exch$`Country Name` == "Peru"] *
+    defl$defl[defl$year == "2020" & defl$`Country Name` == "Peru"] /
+    defl$defl[defl$year == year_of_cost & defl$`Country Name` == "Peru"] /
+    exch$exch[exch$`Country Name` == "Peru" & exch$year == max(exch$year)] *
+    hhcm_costs$ppp[hhcm_costs$unit_cost == "c_hh_visit"] /
+    hhcm_costs$ppp[hhcm_costs$country == "Peru"][1]
+
 
 # hiv test
 year_of_cost <- unit_costs$Year[
-  unit_costs$`cost parameter` == 'c.hiv' & unit_costs$setting == 'hic'
+  unit_costs$`cost parameter` == "c.hiv" & unit_costs$setting == "hic"
 ]
 
+
 # TODO: Start here!
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_hiv_test'] <-
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_hiv_test"] <-
   ifelse(
-    hhcm_costs$income == 'High income',
+    hhcm_costs$income == "High income",
     (unit_costs$`unit cost`[
-      unit_costs$`cost parameter` == 'c.hiv' & unit_costs$setting == 'hic'
+      unit_costs$`cost parameter` == "c.hiv" & unit_costs$setting == "hic"
     ] *
-      defl$defl[defl$year == '2020' & defl$`Country Code` == 'USA'] /
-      defl$defl[defl$year == year_of_cost & defl$`Country Code` == 'USA']) *
-      hhcm_costs$ppp[hhcm_costs$unit_cost == 'c_hiv_test'] /
-      hhcm_costs$ppp[hhcm_costs$iso3 == 'USA'][1],
+      defl$defl[defl$year == "2020" & defl$`Country Code` == "USA"] /
+      defl$defl[defl$year == year_of_cost & defl$`Country Code` == "USA"]) *
+      hhcm_costs$ppp[hhcm_costs$unit_cost == "c_hiv_test"] /
+      hhcm_costs$ppp[hhcm_costs$iso3 == "USA"][1],
     (unit_costs$`unit cost`[
-      unit_costs$`cost parameter` == 'c.hiv' & unit_costs$setting == 'lmic'
+      unit_costs$`cost parameter` == "c.hiv" & unit_costs$setting == "lmic"
     ][1] *
-      defl$defl[defl$year == '2020' & defl$`Country Code` == 'USA'] /
-      defl$defl[defl$year == year_of_cost & defl$`Country Code` == 'USA']) *
-      hhcm_costs$ppp[hhcm_costs$unit_cost == 'c_hiv_test'] /
-      hhcm_costs$ppp[hhcm_costs$iso3 == 'USA'][1]
+      defl$defl[defl$year == "2020" & defl$`Country Code` == "USA"] /
+      defl$defl[defl$year == year_of_cost & defl$`Country Code` == "USA"]) *
+      hhcm_costs$ppp[hhcm_costs$unit_cost == "c_hiv_test"] /
+      hhcm_costs$ppp[hhcm_costs$iso3 == "USA"][1]
   )
 
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_hiv_test'] <-
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_hiv_test"] <-
   ifelse(
-    hhcm_costs$income == 'High income',
+    hhcm_costs$income == "High income",
     (unit_costs$parm2[
-      unit_costs$`cost parameter` == 'c.hiv' & unit_costs$setting == 'hic'
+      unit_costs$`cost parameter` == "c.hiv" & unit_costs$setting == "hic"
     ] -
       unit_costs$parm1[
-        unit_costs$`cost parameter` == 'c.hiv' & unit_costs$setting == 'hic'
+        unit_costs$`cost parameter` == "c.hiv" & unit_costs$setting == "hic"
       ]) /
       4 *
-      defl$defl[defl$year == '2020' & defl$`Country Code` == 'USA'] /
-      defl$defl[defl$year == year_of_cost & defl$`Country Code` == 'USA'] *
-      hhcm_costs$ppp[hhcm_costs$unit_cost == 'c_hiv_test'] /
-      hhcm_costs$ppp[hhcm_costs$iso3 == 'USA'][1],
+      defl$defl[defl$year == "2020" & defl$`Country Code` == "USA"] /
+      defl$defl[defl$year == year_of_cost & defl$`Country Code` == "USA"] *
+      hhcm_costs$ppp[hhcm_costs$unit_cost == "c_hiv_test"] /
+      hhcm_costs$ppp[hhcm_costs$iso3 == "USA"][1],
     (unit_costs$parm2[
-      unit_costs$`cost parameter` == 'c.hiv' & unit_costs$setting == 'lmic'
+      unit_costs$`cost parameter` == "c.hiv" & unit_costs$setting == "lmic"
     ][1] -
       unit_costs$parm1[
-        unit_costs$`cost parameter` == 'c.hiv' & unit_costs$setting == 'lmic'
+        unit_costs$`cost parameter` == "c.hiv" & unit_costs$setting == "lmic"
       ][1]) /
       4 *
-      defl$defl[defl$year == '2020' & defl$`Country Code` == 'USA'] /
-      defl$defl[defl$year == year_of_cost & defl$`Country Code` == 'USA'] *
-      hhcm_costs$ppp[hhcm_costs$unit_cost == 'c_hiv_test'] /
-      hhcm_costs$ppp[hhcm_costs$iso3 == 'USA'][1]
+      defl$defl[defl$year == "2020" & defl$`Country Code` == "USA"] /
+      defl$defl[defl$year == year_of_cost & defl$`Country Code` == "USA"] *
+      hhcm_costs$ppp[hhcm_costs$unit_cost == "c_hiv_test"] /
+      hhcm_costs$ppp[hhcm_costs$iso3 == "USA"][1]
   )
+
 
 # no_income <- (unique(hhcm_costs$country[is.na(hhcm_costs$income)]))
 
 # tst
 year_of_cost <- unit_costs$Year[
-  unit_costs$`cost parameter` == 'c.tst' & unit_costs$setting == 'Brazil'
+  unit_costs$`cost parameter` == "c.tst" & unit_costs$setting == "Brazil"
 ]
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_tst_test'] <-
-  (unit_costs$`unit cost`[
-    unit_costs$`cost parameter` == 'c.tst' & unit_costs$setting == 'Brazil'
-  ]) *
-  exch$exch[exch$year == year_of_cost & exch$`Country Name` == 'Brazil'] *
-  defl$defl[defl$year == '2020' & defl$`Country Name` == 'Brazil'] /
-  defl$defl[defl$year == year_of_cost & defl$`Country Name` == 'Peru'] /
-  exch$exch[exch$`Country Name` == 'Brazil' & exch$year == max(exch$year)] *
-  (hhcm_costs$ppp[hhcm_costs$unit_cost == 'c_tst_test'] /
-    hhcm_costs$ppp[hhcm_costs$country == 'Brazil'][1])
 
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_tst_test'] <-
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_tst_test"] <-
+  (unit_costs$`unit cost`[
+    unit_costs$`cost parameter` == "c.tst" & unit_costs$setting == "Brazil"
+  ]) *
+    exch$exch[exch$year == year_of_cost & exch$`Country Name` == "Brazil"] *
+    defl$defl[defl$year == "2020" & defl$`Country Name` == "Brazil"] /
+    defl$defl[defl$year == year_of_cost & defl$`Country Name` == "Peru"] /
+    exch$exch[exch$`Country Name` == "Brazil" & exch$year == max(exch$year)] *
+    (hhcm_costs$ppp[hhcm_costs$unit_cost == "c_tst_test"] /
+      hhcm_costs$ppp[hhcm_costs$country == "Brazil"][1])
+
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_tst_test"] <-
   (unit_costs$parm2[
-    unit_costs$`cost parameter` == 'c.tst' & unit_costs$setting == 'Brazil'
+    unit_costs$`cost parameter` == "c.tst" & unit_costs$setting == "Brazil"
   ] -
     unit_costs$parm1[
-      unit_costs$`cost parameter` == 'c.tst' & unit_costs$setting == 'Brazil'
+      unit_costs$`cost parameter` == "c.tst" & unit_costs$setting == "Brazil"
     ]) /
-  4 *
-  exch$exch[exch$year == year_of_cost & exch$`Country Name` == 'Brazil'] *
-  defl$defl[defl$year == '2020' & defl$`Country Name` == 'Brazil'] /
-  defl$defl[defl$year == year_of_cost & defl$`Country Name` == 'Brazil'] /
-  exch$exch[exch$`Country Name` == 'Brazil' & exch$year == max(exch$year)] *
-  (hhcm_costs$ppp[hhcm_costs$unit_cost == 'c_tst_test'] /
-    hhcm_costs$ppp[hhcm_costs$country == 'Brazil'][1])
+    4 *
+    exch$exch[exch$year == year_of_cost & exch$`Country Name` == "Brazil"] *
+    defl$defl[defl$year == "2020" & defl$`Country Name` == "Brazil"] /
+    defl$defl[defl$year == year_of_cost & defl$`Country Name` == "Brazil"] /
+    exch$exch[exch$`Country Name` == "Brazil" & exch$year == max(exch$year)] *
+    (hhcm_costs$ppp[hhcm_costs$unit_cost == "c_tst_test"] /
+      hhcm_costs$ppp[hhcm_costs$country == "Brazil"][1])
 
 
 # qft-plus
 year_of_cost <- unit_costs$Year[
-  unit_costs$`cost parameter` == 'c.qft.plus' & unit_costs$setting == 'Brazil'
+  unit_costs$`cost parameter` == "c.qft.plus" & unit_costs$setting == "Brazil"
 ]
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c.qft.plus'] <-
-  (unit_costs$`unit cost`[
-    unit_costs$`cost parameter` == 'c.qft.plus' & unit_costs$setting == 'Brazil'
-  ]) *
-  exch$exch[exch$year == year_of_cost & exch$`Country Name` == 'Brazil'] *
-  defl$defl[defl$year == '2020' & defl$`Country Name` == 'Brazil'] /
-  defl$defl[defl$year == year_of_cost & defl$`Country Name` == 'Brazil'] /
-  exch$exch[exch$`Country Name` == 'Brazil' & exch$year == max(exch$year)] *
-  (hhcm_costs$ppp[hhcm_costs$unit_cost == 'c.qft.plus'] /
-    hhcm_costs$ppp[hhcm_costs$country == 'Brazil'][1])
 
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c.qft.plus'] <-
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c.qft.plus"] <-
+  (unit_costs$`unit cost`[
+    unit_costs$`cost parameter` == "c.qft.plus" & unit_costs$setting == "Brazil"
+  ]) *
+    exch$exch[exch$year == year_of_cost & exch$`Country Name` == "Brazil"] *
+    defl$defl[defl$year == "2020" & defl$`Country Name` == "Brazil"] /
+    defl$defl[defl$year == year_of_cost & defl$`Country Name` == "Brazil"] /
+    exch$exch[exch$`Country Name` == "Brazil" & exch$year == max(exch$year)] *
+    (hhcm_costs$ppp[hhcm_costs$unit_cost == "c.qft.plus"] /
+      hhcm_costs$ppp[hhcm_costs$country == "Brazil"][1])
+
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c.qft.plus"] <-
   (unit_costs$parm2[
-    unit_costs$`cost parameter` == 'c.qft.plus' & unit_costs$setting == 'Brazil'
+    unit_costs$`cost parameter` == "c.qft.plus" & unit_costs$setting == "Brazil"
   ] -
     unit_costs$parm1[
-      unit_costs$`cost parameter` == 'c.qft.plus' &
-        unit_costs$setting == 'Brazil'
+      unit_costs$`cost parameter` == "c.qft.plus" &
+        unit_costs$setting == "Brazil"
     ]) /
-  4 *
-  exch$exch[exch$year == year_of_cost & exch$`Country Name` == 'Brazil'] *
-  defl$defl[defl$year == '2020' & defl$`Country Name` == 'Brazil'] /
-  defl$defl[defl$year == year_of_cost & defl$`Country Name` == 'Brazil'] /
-  exch$exch[exch$`Country Name` == 'Brazil' & exch$year == max(exch$year)] *
-  (hhcm_costs$ppp[hhcm_costs$unit_cost == 'c.qft.plus'] /
-    hhcm_costs$ppp[hhcm_costs$country == 'Brazil'][1])
+    4 *
+    exch$exch[exch$year == year_of_cost & exch$`Country Name` == "Brazil"] *
+    defl$defl[defl$year == "2020" & defl$`Country Name` == "Brazil"] /
+    defl$defl[defl$year == year_of_cost & defl$`Country Name` == "Brazil"] /
+    exch$exch[exch$`Country Name` == "Brazil" & exch$year == max(exch$year)] *
+    (hhcm_costs$ppp[hhcm_costs$unit_cost == "c.qft.plus"] /
+      hhcm_costs$ppp[hhcm_costs$country == "Brazil"][1])
+
 
 # opd visit cost
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_opd_visit'] <- opd.mean
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_opd_visit'] <- opd.sd
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_opd_visit"] <- opd.mean
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_opd_visit"] <- opd.sd
 
 # chest x-ray
 year_of_cost <- unit_costs$Year[
-  unit_costs$`cost parameter` == 'c.xray' & unit_costs$setting == 'Brazil'
+  unit_costs$`cost parameter` == "c.xray" & unit_costs$setting == "Brazil"
 ]
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_cxr_exam'] <-
-  (unit_costs$`unit cost`[
-    unit_costs$`cost parameter` == 'c.xray' & unit_costs$setting == 'Brazil'
-  ]) *
-  exch$exch[exch$year == year_of_cost & exch$`Country Name` == 'Brazil'] *
-  defl$defl[defl$year == '2020' & defl$`Country Name` == 'Brazil'] /
-  defl$defl[defl$year == year_of_cost & defl$`Country Name` == 'Brazil'] /
-  exch$exch[exch$`Country Name` == 'Brazil' & exch$year == max(exch$year)] *
-  (hhcm_costs$ppp[hhcm_costs$unit_cost == 'c.qft.plus'] /
-    hhcm_costs$ppp[hhcm_costs$country == 'Brazil'][1])
 
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_cxr_exam'] <-
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_cxr_exam"] <-
+  (unit_costs$`unit cost`[
+    unit_costs$`cost parameter` == "c.xray" & unit_costs$setting == "Brazil"
+  ]) *
+    exch$exch[exch$year == year_of_cost & exch$`Country Name` == "Brazil"] *
+    defl$defl[defl$year == "2020" & defl$`Country Name` == "Brazil"] /
+    defl$defl[defl$year == year_of_cost & defl$`Country Name` == "Brazil"] /
+    exch$exch[exch$`Country Name` == "Brazil" & exch$year == max(exch$year)] *
+    (hhcm_costs$ppp[hhcm_costs$unit_cost == "c.qft.plus"] /
+      hhcm_costs$ppp[hhcm_costs$country == "Brazil"][1])
+
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_cxr_exam"] <-
   (unit_costs$parm2[
-    unit_costs$`cost parameter` == 'c.xray' & unit_costs$setting == 'Brazil'
+    unit_costs$`cost parameter` == "c.xray" & unit_costs$setting == "Brazil"
   ] -
     unit_costs$parm1[
-      unit_costs$`cost parameter` == 'c.xray' & unit_costs$setting == 'Brazil'
+      unit_costs$`cost parameter` == "c.xray" & unit_costs$setting == "Brazil"
     ]) /
-  4 *
-  exch$exch[exch$year == year_of_cost & exch$`Country Name` == 'Brazil'] *
-  defl$defl[defl$year == '2020' & defl$`Country Name` == 'Brazil'] /
-  defl$defl[defl$year == year_of_cost & defl$`Country Name` == 'Brazil'] /
-  exch$exch[exch$`Country Name` == 'Brazil' & exch$year == max(exch$year)] *
-  (hhcm_costs$ppp[hhcm_costs$unit_cost == 'c.qft.plus'] /
-    hhcm_costs$ppp[hhcm_costs$country == 'Brazil'][1])
+    4 *
+    exch$exch[exch$year == year_of_cost & exch$`Country Name` == "Brazil"] *
+    defl$defl[defl$year == "2020" & defl$`Country Name` == "Brazil"] /
+    defl$defl[defl$year == year_of_cost & defl$`Country Name` == "Brazil"] /
+    exch$exch[exch$`Country Name` == "Brazil" & exch$year == max(exch$year)] *
+    (hhcm_costs$ppp[hhcm_costs$unit_cost == "c.qft.plus"] /
+      hhcm_costs$ppp[hhcm_costs$country == "Brazil"][1])
+
 
 # c.ess.collection
 year_of_cost <- unit_costs$Year[
-  unit_costs$`cost parameter` == 'c.ess.collection' &
-    unit_costs$setting == 'Uganda'
+  unit_costs$`cost parameter` == "c.ess.collection" &
+    unit_costs$setting == "Uganda"
 ]
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c.ess.collection'] <-
-  (unit_costs$`unit cost`[
-    unit_costs$`cost parameter` == 'c.ess.collection' &
-      unit_costs$setting == 'Uganda'
-  ]) *
-  exch$exch[exch$year == year_of_cost & exch$`Country Name` == 'Uganda'] *
-  defl$defl[defl$year == '2020' & defl$`Country Name` == 'Uganda'] /
-  defl$defl[defl$year == year_of_cost & defl$`Country Name` == 'Uganda'] /
-  exch$exch[exch$`Country Name` == 'Uganda' & exch$year == max(exch$year)] *
-  (hhcm_costs$ppp[hhcm_costs$unit_cost == 'c.ess.collection'] /
-    hhcm_costs$ppp[hhcm_costs$country == 'Uganda'][1])
 
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c.ess.collection'] <-
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c.ess.collection"] <-
+  (unit_costs$`unit cost`[
+    unit_costs$`cost parameter` == "c.ess.collection" &
+      unit_costs$setting == "Uganda"
+  ]) *
+    exch$exch[exch$year == year_of_cost & exch$`Country Name` == "Uganda"] *
+    defl$defl[defl$year == "2020" & defl$`Country Name` == "Uganda"] /
+    defl$defl[defl$year == year_of_cost & defl$`Country Name` == "Uganda"] /
+    exch$exch[exch$`Country Name` == "Uganda" & exch$year == max(exch$year)] *
+    (hhcm_costs$ppp[hhcm_costs$unit_cost == "c.ess.collection"] /
+      hhcm_costs$ppp[hhcm_costs$country == "Uganda"][1])
+
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c.ess.collection"] <-
   (unit_costs$parm2[
-    unit_costs$`cost parameter` == 'c.ess.collection' &
-      unit_costs$setting == 'Uganda'
+    unit_costs$`cost parameter` == "c.ess.collection" &
+      unit_costs$setting == "Uganda"
   ] -
     unit_costs$parm1[
-      unit_costs$`cost parameter` == 'c.ess.collection' &
-        unit_costs$setting == 'Uganda'
+      unit_costs$`cost parameter` == "c.ess.collection" &
+        unit_costs$setting == "Uganda"
     ]) /
-  4 *
-  exch$exch[exch$year == year_of_cost & exch$`Country Name` == 'Uganda'] *
-  defl$defl[defl$year == '2020' & defl$`Country Name` == 'Uganda'] /
-  defl$defl[defl$year == year_of_cost & defl$`Country Name` == 'Uganda'] /
-  exch$exch[exch$`Country Name` == 'Uganda' & exch$year == max(exch$year)] *
-  (hhcm_costs$ppp[hhcm_costs$unit_cost == 'c.ess.collection'] /
-    hhcm_costs$ppp[hhcm_costs$country == 'Uganda'][1])
+    4 *
+    exch$exch[exch$year == year_of_cost & exch$`Country Name` == "Uganda"] *
+    defl$defl[defl$year == "2020" & defl$`Country Name` == "Uganda"] /
+    defl$defl[defl$year == year_of_cost & defl$`Country Name` == "Uganda"] /
+    exch$exch[exch$`Country Name` == "Uganda" & exch$year == max(exch$year)] *
+    (hhcm_costs$ppp[hhcm_costs$unit_cost == "c.ess.collection"] /
+      hhcm_costs$ppp[hhcm_costs$country == "Uganda"][1])
+
 
 # c.iss.collection
 year_of_cost <- unit_costs$Year[
-  unit_costs$`cost parameter` == 'c.iss.collection' &
-    unit_costs$setting == 'World'
+  unit_costs$`cost parameter` == "c.iss.collection" &
+    unit_costs$setting == "World"
 ]
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c.iss.collection'] <-
-  unit_costs$`unit cost`[
-    unit_costs$`cost parameter` == 'c.iss.collection' &
-      unit_costs$setting == 'World'
-  ] *
-  exch$exch[exch$year == year_of_cost & exch$`Country Code` == 'USA'] *
-  defl$defl[defl$year == '2020' & defl$`Country Code` == 'USA'] /
-  defl$defl[defl$year == year_of_cost & defl$`Country Code` == 'USA'] /
-  exch$exch[
-    exch$`Country Name` == 'United States' & exch$year == max(exch$year)
-  ] *
-  (hhcm_costs$ppp[hhcm_costs$unit_cost == 'c.iss.collection'] /
-    hhcm_costs$ppp[hhcm_costs$iso3 == 'USA'][1])
 
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c.iss.collection'] <-
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c.iss.collection"] <-
+  unit_costs$`unit cost`[
+    unit_costs$`cost parameter` == "c.iss.collection" &
+      unit_costs$setting == "World"
+  ] *
+    exch$exch[exch$year == year_of_cost & exch$`Country Code` == "USA"] *
+    defl$defl[defl$year == "2020" & defl$`Country Code` == "USA"] /
+    defl$defl[defl$year == year_of_cost & defl$`Country Code` == "USA"] /
+    exch$exch[
+      exch$`Country Name` == "United States" & exch$year == max(exch$year)
+    ] *
+    (hhcm_costs$ppp[hhcm_costs$unit_cost == "c.iss.collection"] /
+      hhcm_costs$ppp[hhcm_costs$iso3 == "USA"][1])
+
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c.iss.collection"] <-
   (unit_costs$`unit cost`[
-    unit_costs$`cost parameter` == 'c.iss.collection' &
-      unit_costs$setting == 'World'
+    unit_costs$`cost parameter` == "c.iss.collection" &
+      unit_costs$setting == "World"
   ] *
     150 /
     100 -
     unit_costs$`unit cost`[
-      unit_costs$`cost parameter` == 'c.iss.collection' &
-        unit_costs$setting == 'World'
+      unit_costs$`cost parameter` == "c.iss.collection" &
+        unit_costs$setting == "World"
     ] *
       50 /
       100) /
-  4 *
-  exch$exch[exch$year == year_of_cost & exch$`Country Code` == 'USA'] *
-  defl$defl[defl$year == '2020' & defl$`Country Code` == 'USA'] /
-  defl$defl[defl$year == year_of_cost & defl$`Country Code` == 'USA'] /
-  exch$exch[
-    exch$`Country Name` == 'United States' & exch$year == max(exch$year)
-  ] *
-  (hhcm_costs$ppp[hhcm_costs$unit_cost == 'c.iss.collection'] /
-    hhcm_costs$ppp[hhcm_costs$iso3 == 'USA'][1])
+    4 *
+    exch$exch[exch$year == year_of_cost & exch$`Country Code` == "USA"] *
+    defl$defl[defl$year == "2020" & defl$`Country Code` == "USA"] /
+    defl$defl[defl$year == year_of_cost & defl$`Country Code` == "USA"] /
+    exch$exch[
+      exch$`Country Name` == "United States" & exch$year == max(exch$year)
+    ] *
+    (hhcm_costs$ppp[hhcm_costs$unit_cost == "c.iss.collection"] /
+      hhcm_costs$ppp[hhcm_costs$iso3 == "USA"][1])
+
 
 # Sample transportation shared with other programs
 year_of_cost <- unit_costs$Year[
-  unit_costs$`cost parameter` == 'c.sample.transport.shared' &
-    unit_costs$setting == 'Uganda'
+  unit_costs$`cost parameter` == "c.sample.transport.shared" &
+    unit_costs$setting == "Uganda"
 ]
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c.sample.transport.shared'] <-
-  (unit_costs$`unit cost`[
-    unit_costs$`cost parameter` == 'c.sample.transport.shared' &
-      unit_costs$setting == 'Uganda'
-  ]) *
-  exch$exch[exch$year == year_of_cost & exch$`Country Name` == 'Uganda'] *
-  defl$defl[defl$year == '2020' & defl$`Country Name` == 'Uganda'] /
-  defl$defl[defl$year == year_of_cost & defl$`Country Name` == 'Uganda'] /
-  exch$exch[exch$`Country Name` == 'Uganda' & exch$year == max(exch$year)] *
-  (hhcm_costs$ppp[hhcm_costs$unit_cost == 'c.sample.transport.shared'] /
-    hhcm_costs$ppp[hhcm_costs$country == 'Uganda'][1])
 
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c.sample.transport.shared'] <-
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c.sample.transport.shared"] <-
+  (unit_costs$`unit cost`[
+    unit_costs$`cost parameter` == "c.sample.transport.shared" &
+      unit_costs$setting == "Uganda"
+  ]) *
+    exch$exch[exch$year == year_of_cost & exch$`Country Name` == "Uganda"] *
+    defl$defl[defl$year == "2020" & defl$`Country Name` == "Uganda"] /
+    defl$defl[defl$year == year_of_cost & defl$`Country Name` == "Uganda"] /
+    exch$exch[exch$`Country Name` == "Uganda" & exch$year == max(exch$year)] *
+    (hhcm_costs$ppp[hhcm_costs$unit_cost == "c.sample.transport.shared"] /
+      hhcm_costs$ppp[hhcm_costs$country == "Uganda"][1])
+
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c.sample.transport.shared"] <-
   unit_costs$parm1[
-    unit_costs$`cost parameter` == 'c.sample.transport.shared' &
-      unit_costs$setting == 'Uganda'
+    unit_costs$`cost parameter` == "c.sample.transport.shared" &
+      unit_costs$setting == "Uganda"
   ] *
-  exch$exch[exch$year == year_of_cost & exch$`Country Name` == 'Uganda'] *
-  defl$defl[defl$year == '2020' & defl$`Country Name` == 'Uganda'] /
-  defl$defl[defl$year == year_of_cost & defl$`Country Name` == 'Uganda'] /
-  exch$exch[exch$`Country Name` == 'Uganda' & exch$year == max(exch$year)] *
-  (hhcm_costs$ppp[hhcm_costs$unit_cost == 'c.sample.transport.shared'] /
-    hhcm_costs$ppp[hhcm_costs$country == 'Uganda'][1])
+    exch$exch[exch$year == year_of_cost & exch$`Country Name` == "Uganda"] *
+    defl$defl[defl$year == "2020" & defl$`Country Name` == "Uganda"] /
+    defl$defl[defl$year == year_of_cost & defl$`Country Name` == "Uganda"] /
+    exch$exch[exch$`Country Name` == "Uganda" & exch$year == max(exch$year)] *
+    (hhcm_costs$ppp[hhcm_costs$unit_cost == "c.sample.transport.shared"] /
+      hhcm_costs$ppp[hhcm_costs$country == "Uganda"][1])
+
 
 # Sample transportation exclusive to the TB program
 year_of_cost <- unit_costs$Year[
-  unit_costs$`cost parameter` == 'c.sample.transport.exclusive' &
-    unit_costs$setting == 'Uganda'
+  unit_costs$`cost parameter` == "c.sample.transport.exclusive" &
+    unit_costs$setting == "Uganda"
 ]
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c.sample.transport.exclusive'] <-
-  (unit_costs$`unit cost`[
-    unit_costs$`cost parameter` == 'c.sample.transport.exclusive' &
-      unit_costs$setting == 'Uganda'
-  ]) *
-  exch$exch[exch$year == year_of_cost & exch$`Country Name` == 'Uganda'] *
-  defl$defl[defl$year == '2020' & defl$`Country Name` == 'Uganda'] /
-  defl$defl[defl$year == year_of_cost & defl$`Country Name` == 'Uganda'] /
-  exch$exch[exch$`Country Name` == 'Uganda' & exch$year == max(exch$year)] *
-  (hhcm_costs$ppp[hhcm_costs$unit_cost == 'c.sample.transport.exclusive'] /
-    hhcm_costs$ppp[hhcm_costs$country == 'Uganda'][1])
 
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c.sample.transport.exclusive'] <-
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c.sample.transport.exclusive"] <-
+  (unit_costs$`unit cost`[
+    unit_costs$`cost parameter` == "c.sample.transport.exclusive" &
+      unit_costs$setting == "Uganda"
+  ]) *
+    exch$exch[exch$year == year_of_cost & exch$`Country Name` == "Uganda"] *
+    defl$defl[defl$year == "2020" & defl$`Country Name` == "Uganda"] /
+    defl$defl[defl$year == year_of_cost & defl$`Country Name` == "Uganda"] /
+    exch$exch[exch$`Country Name` == "Uganda" & exch$year == max(exch$year)] *
+    (hhcm_costs$ppp[hhcm_costs$unit_cost == "c.sample.transport.exclusive"] /
+      hhcm_costs$ppp[hhcm_costs$country == "Uganda"][1])
+
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c.sample.transport.exclusive"] <-
   unit_costs$parm1[
-    unit_costs$`cost parameter` == 'c.sample.transport.exclusive' &
-      unit_costs$setting == 'Uganda'
+    unit_costs$`cost parameter` == "c.sample.transport.exclusive" &
+      unit_costs$setting == "Uganda"
   ] *
-  exch$exch[exch$year == year_of_cost & exch$`Country Name` == 'Uganda'] *
-  defl$defl[defl$year == '2020' & defl$`Country Name` == 'Uganda'] /
-  defl$defl[defl$year == year_of_cost & defl$`Country Name` == 'Uganda'] /
-  exch$exch[exch$`Country Name` == 'Uganda' & exch$year == max(exch$year)] *
-  (hhcm_costs$ppp[hhcm_costs$unit_cost == 'c.sample.transport.exclusive'] /
-    hhcm_costs$ppp[hhcm_costs$country == 'Uganda'][1])
+    exch$exch[exch$year == year_of_cost & exch$`Country Name` == "Uganda"] *
+    defl$defl[defl$year == "2020" & defl$`Country Name` == "Uganda"] /
+    defl$defl[defl$year == year_of_cost & defl$`Country Name` == "Uganda"] /
+    exch$exch[exch$`Country Name` == "Uganda" & exch$year == max(exch$year)] *
+    (hhcm_costs$ppp[hhcm_costs$unit_cost == "c.sample.transport.exclusive"] /
+      hhcm_costs$ppp[hhcm_costs$country == "Uganda"][1])
+
 
 # Xpert test
 year_of_cost <- unit_costs$Year[
-  unit_costs$`cost parameter` == 'c.xpert' & unit_costs$setting == 'India'
+  unit_costs$`cost parameter` == "c.xpert" & unit_costs$setting == "India"
 ]
-year_of_cost <- max(year_of_cost)
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c.xpert'] <-
-  (unit_costs$`unit cost`[
-    unit_costs$`cost parameter` == 'c.xpert' & unit_costs$setting == 'India'
-  ])[1] *
-  exch$exch[exch$year == year_of_cost & exch$`Country Name` == 'India'] *
-  defl$defl[defl$year == '2020' & defl$`Country Name` == 'India'] /
-  defl$defl[defl$year == year_of_cost & defl$`Country Name` == 'India'] /
-  exch$exch[exch$`Country Name` == 'India' & exch$year == max(exch$year)] *
-  (hhcm_costs$ppp[hhcm_costs$unit_cost == 'c.xpert'] /
-    hhcm_costs$ppp[hhcm_costs$country == 'India'][1])
 
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c.xpert'] <-
+year_of_cost <- max(year_of_cost)
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c.xpert"] <-
+  (unit_costs$`unit cost`[
+    unit_costs$`cost parameter` == "c.xpert" & unit_costs$setting == "India"
+  ])[1] *
+    exch$exch[exch$year == year_of_cost & exch$`Country Name` == "India"] *
+    defl$defl[defl$year == "2020" & defl$`Country Name` == "India"] /
+    defl$defl[defl$year == year_of_cost & defl$`Country Name` == "India"] /
+    exch$exch[exch$`Country Name` == "India" & exch$year == max(exch$year)] *
+    (hhcm_costs$ppp[hhcm_costs$unit_cost == "c.xpert"] /
+      hhcm_costs$ppp[hhcm_costs$country == "India"][1])
+
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c.xpert"] <-
   (unit_costs$parm2[
-    unit_costs$`cost parameter` == 'c.xpert' & unit_costs$setting == 'India'
+    unit_costs$`cost parameter` == "c.xpert" & unit_costs$setting == "India"
   ][1] -
     unit_costs$parm1[
-      unit_costs$`cost parameter` == 'c.xpert' & unit_costs$setting == 'India'
+      unit_costs$`cost parameter` == "c.xpert" & unit_costs$setting == "India"
     ][1]) /
-  4 *
-  exch$exch[exch$year == year_of_cost & exch$`Country Name` == 'India'] *
-  defl$defl[defl$year == '2020' & defl$`Country Name` == 'India'] /
-  defl$defl[defl$year == year_of_cost & defl$`Country Name` == 'India'] /
-  exch$exch[exch$`Country Name` == 'India' & exch$year == max(exch$year)] *
-  (hhcm_costs$ppp[hhcm_costs$unit_cost == 'c.xpert'] /
-    hhcm_costs$ppp[hhcm_costs$country == 'India'][1])
+    4 *
+    exch$exch[exch$year == year_of_cost & exch$`Country Name` == "India"] *
+    defl$defl[defl$year == "2020" & defl$`Country Name` == "India"] /
+    defl$defl[defl$year == year_of_cost & defl$`Country Name` == "India"] /
+    exch$exch[exch$`Country Name` == "India" & exch$year == max(exch$year)] *
+    (hhcm_costs$ppp[hhcm_costs$unit_cost == "c.xpert"] /
+      hhcm_costs$ppp[hhcm_costs$country == "India"][1])
+
 
 # iss + xpert
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_xpert_test.04'] <-
-  hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c.xpert'] +
-  hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c.iss.collection']
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_xpert_test.04"] <-
+  hhcm_costs$cost.m[hhcm_costs$unit_cost == "c.xpert"] +
+  hhcm_costs$cost.m[hhcm_costs$unit_cost == "c.iss.collection"]
 
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_xpert_test.04'] <-
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_xpert_test.04"] <-
   sqrt(
-    hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c.xpert']^2 +
-      hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c.iss.collection']^2
+    hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c.xpert"]^2 +
+      hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c.iss.collection"]^2
   )
 
 # sess + xpert
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_xpert_test.514'] <-
-  hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c.xpert'] +
-  hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c.ess.collection']
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_xpert_test.514"] <-
+  hhcm_costs$cost.m[hhcm_costs$unit_cost == "c.xpert"] +
+  hhcm_costs$cost.m[hhcm_costs$unit_cost == "c.ess.collection"]
 
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_xpert_test.514'] <-
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_xpert_test.514"] <-
   sqrt(
-    hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c.xpert']^2 +
-      hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c.ess.collection']^2
+    hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c.xpert"]^2 +
+      hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c.ess.collection"]^2
   )
+
 
 # lfts
 year_of_cost <- unit_costs$Year[
-  unit_costs$`cost parameter` == 'c.lft' & unit_costs$setting == 'Brazil'
+  unit_costs$`cost parameter` == "c.lft" & unit_costs$setting == "Brazil"
 ]
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c.lft'] <-
-  (unit_costs$`unit cost`[
-    unit_costs$`cost parameter` == 'c.lft' & unit_costs$setting == 'Brazil'
-  ]) *
-  exch$exch[exch$year == year_of_cost & exch$`Country Name` == 'Brazil'] *
-  defl$defl[defl$year == '2020' & defl$`Country Name` == 'Brazil'] /
-  defl$defl[defl$year == year_of_cost & defl$`Country Name` == 'Brazil'] /
-  exch$exch[exch$`Country Name` == 'Brazil' & exch$year == max(exch$year)] *
-  (hhcm_costs$ppp[hhcm_costs$unit_cost == 'c.lft'] /
-    hhcm_costs$ppp[hhcm_costs$country == 'Brazil'][1])
 
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c.lft'] <-
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c.lft"] <-
+  (unit_costs$`unit cost`[
+    unit_costs$`cost parameter` == "c.lft" & unit_costs$setting == "Brazil"
+  ]) *
+    exch$exch[exch$year == year_of_cost & exch$`Country Name` == "Brazil"] *
+    defl$defl[defl$year == "2020" & defl$`Country Name` == "Brazil"] /
+    defl$defl[defl$year == year_of_cost & defl$`Country Name` == "Brazil"] /
+    exch$exch[exch$`Country Name` == "Brazil" & exch$year == max(exch$year)] *
+    (hhcm_costs$ppp[hhcm_costs$unit_cost == "c.lft"] /
+      hhcm_costs$ppp[hhcm_costs$country == "Brazil"][1])
+
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c.lft"] <-
   (unit_costs$parm2[
-    unit_costs$`cost parameter` == 'c.lft' & unit_costs$setting == 'Brazil'
+    unit_costs$`cost parameter` == "c.lft" & unit_costs$setting == "Brazil"
   ] -
     unit_costs$parm1[
-      unit_costs$`cost parameter` == 'c.lft' & unit_costs$setting == 'Brazil'
+      unit_costs$`cost parameter` == "c.lft" & unit_costs$setting == "Brazil"
     ]) /
-  4 *
-  exch$exch[exch$year == year_of_cost & exch$`Country Name` == 'Brazil'] *
-  defl$defl[defl$year == '2020' & defl$`Country Name` == 'Brazil'] /
-  defl$defl[defl$year == year_of_cost & defl$`Country Name` == 'Brazil'] /
-  exch$exch[exch$`Country Name` == 'Brazil' & exch$year == max(exch$year)] *
-  (hhcm_costs$ppp[hhcm_costs$unit_cost == 'c.lft'] /
-    hhcm_costs$ppp[hhcm_costs$country == 'Brazil'][1])
+    4 *
+    exch$exch[exch$year == year_of_cost & exch$`Country Name` == "Brazil"] *
+    defl$defl[defl$year == "2020" & defl$`Country Name` == "Brazil"] /
+    defl$defl[defl$year == year_of_cost & defl$`Country Name` == "Brazil"] /
+    exch$exch[exch$`Country Name` == "Brazil" & exch$year == max(exch$year)] *
+    (hhcm_costs$ppp[hhcm_costs$unit_cost == "c.lft"] /
+      hhcm_costs$ppp[hhcm_costs$country == "Brazil"][1])
+
 
 # cbc
 year_of_cost <- unit_costs$Year[
-  unit_costs$`cost parameter` == 'c.cbc' & unit_costs$setting == 'Brazil'
+  unit_costs$`cost parameter` == "c.cbc" & unit_costs$setting == "Brazil"
 ]
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c.cbc'] <-
-  (unit_costs$`unit cost`[
-    unit_costs$`cost parameter` == 'c.cbc' & unit_costs$setting == 'Brazil'
-  ]) *
-  exch$exch[exch$year == year_of_cost & exch$`Country Name` == 'Brazil'] *
-  defl$defl[defl$year == '2020' & defl$`Country Name` == 'Brazil'] /
-  defl$defl[defl$year == year_of_cost & defl$`Country Name` == 'Brazil'] /
-  exch$exch[exch$`Country Name` == 'Brazil' & exch$year == max(exch$year)] *
-  (hhcm_costs$ppp[hhcm_costs$unit_cost == 'c.cbc'] /
-    hhcm_costs$ppp[hhcm_costs$country == 'Brazil'][1])
 
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c.cbc'] <-
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c.cbc"] <-
+  (unit_costs$`unit cost`[
+    unit_costs$`cost parameter` == "c.cbc" & unit_costs$setting == "Brazil"
+  ]) *
+    exch$exch[exch$year == year_of_cost & exch$`Country Name` == "Brazil"] *
+    defl$defl[defl$year == "2020" & defl$`Country Name` == "Brazil"] /
+    defl$defl[defl$year == year_of_cost & defl$`Country Name` == "Brazil"] /
+    exch$exch[exch$`Country Name` == "Brazil" & exch$year == max(exch$year)] *
+    (hhcm_costs$ppp[hhcm_costs$unit_cost == "c.cbc"] /
+      hhcm_costs$ppp[hhcm_costs$country == "Brazil"][1])
+
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c.cbc"] <-
   (unit_costs$parm2[
-    unit_costs$`cost parameter` == 'c.cbc' & unit_costs$setting == 'Brazil'
+    unit_costs$`cost parameter` == "c.cbc" & unit_costs$setting == "Brazil"
   ] -
     unit_costs$parm1[
-      unit_costs$`cost parameter` == 'c.cbc' & unit_costs$setting == 'Brazil'
+      unit_costs$`cost parameter` == "c.cbc" & unit_costs$setting == "Brazil"
     ]) /
-  4 *
-  exch$exch[exch$year == year_of_cost & exch$`Country Name` == 'Brazil'] *
-  defl$defl[defl$year == '2020' & defl$`Country Name` == 'Brazil'] /
-  defl$defl[defl$year == year_of_cost & defl$`Country Name` == 'Brazil'] /
-  exch$exch[exch$`Country Name` == 'Brazil' & exch$year == max(exch$year)] *
-  (hhcm_costs$ppp[hhcm_costs$unit_cost == 'c.cbc'] /
-    hhcm_costs$ppp[hhcm_costs$country == 'Brazil'][1])
+    4 *
+    exch$exch[exch$year == year_of_cost & exch$`Country Name` == "Brazil"] *
+    defl$defl[defl$year == "2020" & defl$`Country Name` == "Brazil"] /
+    defl$defl[defl$year == year_of_cost & defl$`Country Name` == "Brazil"] /
+    exch$exch[exch$`Country Name` == "Brazil" & exch$year == max(exch$year)] *
+    (hhcm_costs$ppp[hhcm_costs$unit_cost == "c.cbc"] /
+      hhcm_costs$ppp[hhcm_costs$country == "Brazil"][1])
+
 
 # dstb treatment
 # NTP programme expenditures - estimated based on WHO data. Imputed using regression for countries with no estimates
@@ -883,7 +927,7 @@ ntp.m <- ifelse(
   exp(predict(
     llr.ntpcst,
     data.frame(
-      log.gdp = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == 'c_dstb_tx014'])
+      log.gdp = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == "c_dstb_tx014"])
     )
   )),
   hhcm_costs$exp_dstb[unique(hhcm_costs$country)]
@@ -893,9 +937,9 @@ ntp.lo <- ifelse(
   exp(predict(
     llr.ntpcst,
     data.frame(
-      log.gdp = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == 'c_dstb_tx014'])
+      log.gdp = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == "c_dstb_tx014"])
     ),
-    interval = 'confidence'
+    interval = "confidence"
   ))[, 2],
   hhcm_costs$exp_dstb[unique(hhcm_costs$country)] * 0.5
 )
@@ -904,9 +948,9 @@ ntp.hi <- ifelse(
   exp(predict(
     llr.ntpcst,
     data.frame(
-      log.gdp = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == 'c_dstb_tx014'])
+      log.gdp = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == "c_dstb_tx014"])
     ),
-    interval = 'confidence'
+    interval = "confidence"
   ))[, 3],
   hhcm_costs$exp_dstb[unique(hhcm_costs$country)] * 1.5
 )
@@ -919,35 +963,38 @@ c.opd_dstb.m <- ifelse(
   exp(predict(
     llr.carecst.dstb.opd,
     data.frame(
-      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == 'c_dstb_tx014'])
+      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == "c_dstb_tx014"])
     )
   )),
   hhcm_costs$c.opd_dstb.m[unique(hhcm_costs$country)]
 )
+
 c.opd_dstb.lo <- ifelse(
   is.na(hhcm_costs$c.opd_dstb.hi[unique(hhcm_costs$country)]) |
     hhcm_costs$c.opd_dstb.lo[unique(hhcm_costs$country)] == 0,
   exp(predict(
     llr.carecst.dstb.opd,
     data.frame(
-      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == 'c_dstb_tx014'])
+      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == "c_dstb_tx014"])
     ),
-    interval = 'confidence'
+    interval = "confidence"
   ))[, 2],
   hhcm_costs$c.opd_dstb.lo
 )
+
 c.opd_dstb.hi <- ifelse(
   is.na(hhcm_costs$c.opd_dstb.hi[unique(hhcm_costs$country)]) |
     hhcm_costs$c.opd_dstb.hi[unique(hhcm_costs$country)] == 0,
   exp(predict(
     llr.carecst.dstb.opd,
     data.frame(
-      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == 'c_dstb_tx014'])
+      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == "c_dstb_tx014"])
     ),
-    interval = 'confidence'
+    interval = "confidence"
   ))[, 3],
   hhcm_costs$c.opd_dstb.hi
 )
+
 c.opd_dstb.sd <- (c.opd_dstb.hi - c.opd_dstb.lo) / 4
 
 # hospitalizations
@@ -959,35 +1006,38 @@ c.ipd_dstb.m <- ifelse(
   exp(predict(
     llr.carecst.dstb.ipd,
     data.frame(
-      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == 'c_dstb_tx014'])
+      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == "c_dstb_tx014"])
     )
   )),
   hhcm_costs$c.ipd_dstb.m
 )
+
 c.ipd_dstb.lo <- ifelse(
   is.na(hhcm_costs$c.ipd_dstb.lo[unique(hhcm_costs$country)]) |
     hhcm_costs$c.ipd_dstb.lo[unique(hhcm_costs$country)] == 0,
   exp(predict(
     llr.carecst.dstb.ipd,
     data.frame(
-      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == 'c_dstb_tx014'])
+      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == "c_dstb_tx014"])
     ),
-    interval = 'confidence'
+    interval = "confidence"
   ))[, 2],
   hhcm_costs$c.ipd_dstb.lo[unique(hhcm_costs$country)]
 )
+
 c.ipd_dstb.hi <- ifelse(
   is.na(hhcm_costs$c.ipd_dstb.hi[unique(hhcm_costs$country)]) |
     hhcm_costs$c.ipd_dstb.hi[unique(hhcm_costs$country)] == 0,
   exp(predict(
     llr.carecst.dstb.ipd,
     data.frame(
-      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == 'c_dstb_tx014'])
+      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == "c_dstb_tx014"])
     ),
-    interval = 'confidence'
+    interval = "confidence"
   ))[, 3],
   hhcm_costs$c.ipd_dstb.hi[unique(hhcm_costs$country)]
 )
+
 c.ipd_dstb.sd <- (c.ipd_dstb.hi - c.ipd_dstb.lo) / 4
 
 # Add visits & hospitalizations
@@ -1000,22 +1050,25 @@ prog_vh_dstb.sd <- sqrt(ntp.sd^2 + vh_dstb.sd^2)
 
 # Finally adding drug costs
 c.dstb.drugs.sd <- (unit_costs$parm2[
-  unit_costs$`cost parameter` == 'c.dstb.drugs' & unit_costs$setting == 'World'
+  unit_costs$`cost parameter` == "c.dstb.drugs" & unit_costs$setting == "World"
 ] -
   unit_costs$parm1[
-    unit_costs$`cost parameter` == 'c.dstb.drugs' &
-      unit_costs$setting == 'World'
+    unit_costs$`cost parameter` == "c.dstb.drugs" &
+      unit_costs$setting == "World"
   ]) /
   4
 
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_dstb_tx014'] <- (prog_vh_dstb +
+
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_dstb_tx014"] <- (prog_vh_dstb +
   unit_costs$`unit cost`[
-    unit_costs$`cost parameter` == 'c.dstb.drugs' &
-      unit_costs$setting == 'World'
+    unit_costs$`cost parameter` == "c.dstb.drugs" &
+      unit_costs$setting == "World"
   ])
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_dstb_tx014'] <- sqrt(
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_dstb_tx014"] <- sqrt(
   prog_vh_dstb.sd^2 + c.dstb.drugs.sd^2
 )
+
 
 # MDR TB treatment
 
@@ -1029,33 +1082,36 @@ ntp_mdrtb.m <- ifelse(
   exp(predict(
     llr.ntpcst.mdrtb,
     data.frame(
-      log.gdp = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == 'c_dstb_tx014'])
+      log.gdp = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == "c_dstb_tx014"])
     )
   )),
   (hhcm_costs$exp_mdrtb[unique(hhcm_costs$country)])
 )
+
 ntp_mdrtb.lo <- ifelse(
   is.na(hhcm_costs$exp_mdrtb[unique(hhcm_costs$country)]),
   exp(predict(
     llr.ntpcst.mdrtb,
     data.frame(
-      log.gdp = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == 'c_dstb_tx014'])
+      log.gdp = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == "c_dstb_tx014"])
     ),
-    interval = 'confidence'
+    interval = "confidence"
   ))[, 2],
   (hhcm_costs$exp_mdrtb[unique(hhcm_costs$country)]) * 0.5
 )
+
 ntp_mdrtb.hi <- ifelse(
   is.na((hhcm_costs$exp_mdrtb[unique(hhcm_costs$country)])),
   exp(predict(
     llr.ntpcst.mdrtb,
     data.frame(
-      log.gdp = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == 'c_dstb_tx014'])
+      log.gdp = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == "c_dstb_tx014"])
     ),
-    interval = 'confidence'
+    interval = "confidence"
   ))[, 3],
   (hhcm_costs$exp_mdrtb[unique(hhcm_costs$country)]) * 1.5
 )
+
 ntp_mdrtb.sd <- (ntp_mdrtb.hi - ntp_mdrtb.lo) / 4
 
 # visits
@@ -1065,35 +1121,38 @@ c.opd_mdrtb.m <- ifelse(
   exp(predict(
     llr.carecst.mdrtb.opd,
     data.frame(
-      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == 'c_dstb_tx014'])
+      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == "c_dstb_tx014"])
     )
   )),
   hhcm_costs$c.opd_mdrtb.m[unique(hhcm_costs$country)]
 )
+
 c.opd_mdrtb.lo <- ifelse(
   is.na(hhcm_costs$c.opd_mdrtb.lo[unique(hhcm_costs$country)]) |
     hhcm_costs$c.opd_mdrtb.lo[unique(hhcm_costs$country)] == 0,
   exp(predict(
     llr.carecst.mdrtb.opd,
     data.frame(
-      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == 'c_dstb_tx014'])
+      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == "c_dstb_tx014"])
     ),
-    interval = 'confidence'
+    interval = "confidence"
   ))[, 2],
   hhcm_costs$c.opd_mdrtb.lo[unique(hhcm_costs$country)]
 )
+
 c.opd_mdrtb.hi <- ifelse(
   is.na(hhcm_costs$c.opd_mdrtb.hi[unique(hhcm_costs$country)]) |
     hhcm_costs$c.opd_mdrtb.hi[unique(hhcm_costs$country)] == 0,
   exp(predict(
     llr.carecst.mdrtb.opd,
     data.frame(
-      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == 'c_dstb_tx014'])
+      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == "c_dstb_tx014"])
     ),
-    interval = 'confidence'
+    interval = "confidence"
   ))[, 3],
   hhcm_costs$c.opd_mdrtb.hi[unique(hhcm_costs$country)]
 )
+
 c.opd_mdrtb.sd <- (c.opd_mdrtb.hi - c.opd_mdrtb.lo) / 4
 
 # hospitalizations
@@ -1105,35 +1164,38 @@ c.ipd_mdrtb.m <- ifelse(
   exp(predict(
     llr.carecst.dstb.ipd,
     data.frame(
-      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == 'c_dstb_tx014'])
+      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == "c_dstb_tx014"])
     )
   )),
   hhcm_costs$c.ipd_mdrtb.m[unique(hhcm_costs$country)]
 )
+
 c.ipd_mdrtb.lo <- ifelse(
   is.na(hhcm_costs$c.ipd_mdrtb.lo[unique(hhcm_costs$country)]) |
     hhcm_costs$c.ipd_mdrtb.lo[unique(hhcm_costs$country)] == 0,
   exp(predict(
     llr.carecst.dstb.ipd,
     data.frame(
-      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == 'c_dstb_tx014'])
+      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == "c_dstb_tx014"])
     ),
-    interval = 'confidence'
+    interval = "confidence"
   ))[, 2],
   hhcm_costs$c.ipd_mdrtb.lo[unique(hhcm_costs$country)]
 )
+
 c.ipd_mdrtb.hi <- ifelse(
   is.na(hhcm_costs$c.ipd_mdrtb.hi[unique(hhcm_costs$country)]) |
     hhcm_costs$c.ipd_mdrtb.hi[unique(hhcm_costs$country)] == 0,
   exp(predict(
     llr.carecst.dstb.ipd,
     data.frame(
-      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == 'c_dstb_tx014'])
+      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == "c_dstb_tx014"])
     ),
-    interval = 'confidence'
+    interval = "confidence"
   ))[, 3],
   hhcm_costs$c.ipd_mdrtb.hi[unique(hhcm_costs$country)]
 )
+
 c.ipd_mdrtb.sd <- (c.ipd_mdrtb.hi - c.ipd_mdrtb.lo) / 4
 
 cpp.dstb <- ifelse(
@@ -1142,44 +1204,48 @@ cpp.dstb <- ifelse(
   exp(predict(
     llr.carecst.dstb.drugs,
     data.frame(
-      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == 'c_dstb_tx014'])
+      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == "c_dstb_tx014"])
     )
   )),
   hhcm_costs$cpp.dstb[unique(hhcm_costs$country)]
 )
+
 cpp.mdrtb <- ifelse(
   is.na(hhcm_costs$cpp.mdrtb[unique(hhcm_costs$country)]) |
     hhcm_costs$cpp.mdrtb[unique(hhcm_costs$country)] == 0,
   exp(predict(
     llr.carecst.mdrtb.drugs,
     data.frame(
-      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == 'c_dstb_tx014'])
+      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == "c_dstb_tx014"])
     )
   )),
   hhcm_costs$cpp.mdrtb[unique(hhcm_costs$country)]
 )
+
 cpp.xdrtb <- ifelse(
   is.na(hhcm_costs$cpp.xdrtb[unique(hhcm_costs$country)]) |
     hhcm_costs$cpp.xdrtb[unique(hhcm_costs$country)] == 0,
   exp(predict(
     llr.carecst.xdr.drugs,
     data.frame(
-      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == 'c_dstb_tx014'])
+      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == "c_dstb_tx014"])
     )
   )),
   hhcm_costs$cpp.xdrtb[unique(hhcm_costs$country)]
 )
+
 cpp.tpt <- ifelse(
   is.na(hhcm_costs$cpp.tpt[unique(hhcm_costs$country)]) |
     hhcm_costs$cpp.tpt[unique(hhcm_costs$country)] == 0,
   exp(predict(
     llr.carecst.tpt.drugs,
     data.frame(
-      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == 'c_dstb_tx014'])
+      gdp_log = log(hhcm_costs$gdp.pp[hhcm_costs$unit_cost == "c_dstb_tx014"])
     )
   )),
   hhcm_costs$cpp.tpt[unique(hhcm_costs$country)]
 )
+
 # Add visits & hospitalizations
 vh_mdrtb <- c.opd_mdrtb.m + c.ipd_mdrtb.m
 vh_mdrtb.sd <- sqrt(c.opd_mdrtb.sd^2 + c.ipd_mdrtb.sd^2)
@@ -1198,23 +1264,25 @@ tx.dur2 <- 15 * 30 # 12 months, 30 days per month
 # Regimen 1 for Children <5 years with fluoroquinolone resistant MDR/RR-TB: 12 months Bdq-Lzd-Cfz-Cs;
 c.bdq1 <- 14 /
   tx.dur1 *
-  unit_costs$`unit cost`[unit_costs$`cost parameter` == 'c.bdq1.2wks'] +
+  unit_costs$`unit cost`[unit_costs$`cost parameter` == "c.bdq1.2wks"] +
   (tx.dur1 - 14) /
     tx.dur1 *
-    unit_costs$`unit cost`[unit_costs$`cost parameter` == 'c.bdq1.2wks+']
+    unit_costs$`unit cost`[unit_costs$`cost parameter` == "c.bdq1.2wks+"]
+
 c.bdq1.sd <- (14 /
   tx.dur1 *
-  unit_costs$parm2[unit_costs$`cost parameter` == 'c.bdq1.2wks'] +
+  unit_costs$parm2[unit_costs$`cost parameter` == "c.bdq1.2wks"] +
   (tx.dur1 - 14) /
     tx.dur1 *
-    unit_costs$parm2[unit_costs$`cost parameter` == 'c.bdq1.2wks+'] -
+    unit_costs$parm2[unit_costs$`cost parameter` == "c.bdq1.2wks+"] -
   14 /
     tx.dur1 *
-    unit_costs$parm1[unit_costs$`cost parameter` == 'c.bdq1.2wks'] +
+    unit_costs$parm1[unit_costs$`cost parameter` == "c.bdq1.2wks"] +
   (tx.dur1 - 14) /
     tx.dur1 *
-    unit_costs$parm1[unit_costs$`cost parameter` == 'c.bdq1.2wks+']) /
+    unit_costs$parm1[unit_costs$`cost parameter` == "c.bdq1.2wks+"]) /
   4
+
 
 c.mdrtb.drugs1.04 <- tx.dur1 *
   (colSums(
@@ -1231,19 +1299,20 @@ c.mdrtb.drugs1.04.sd <- sqrt(
       (colSums(
         unit_costs %>%
           filter(
-            unit_costs$`cost parameter` %in% c('c.cs1', 'c.cfz1', 'c.lin1')
+            unit_costs$`cost parameter` %in% c("c.cs1", "c.cfz1", "c.lin1")
           ) %>%
           select(parm2)
       ) -
         colSums(
           unit_costs %>%
             filter(
-              unit_costs$`cost parameter` %in% c('c.cs1', 'c.cfz1', 'c.lin1')
+              unit_costs$`cost parameter` %in% c("c.cs1", "c.cfz1", "c.lin1")
             ) %>%
             select(parm1)
         )) /
       4)^2
 )
+
 
 # Regimen 2 for Children <5 years with fluoroquinolone susceptible MDR/RR-TB: 12 months Bdq-Lfx-Lzd-Cfz
 c.bdq2 <- 14 /
@@ -1254,17 +1323,18 @@ c.bdq2 <- 14 /
     unit_costs$`unit cost`[unit_costs$`cost parameter` == 'c.bdq2.2wks+']
 c.bdq2.sd <- (14 /
   tx.dur1 *
-  unit_costs$parm2[unit_costs$`cost parameter` == 'c.bdq2.2wks'] +
+  unit_costs$parm2[unit_costs$`cost parameter` == "c.bdq2.2wks"] +
   (tx.dur1 - 14) /
     tx.dur1 *
-    unit_costs$parm2[unit_costs$`cost parameter` == 'c.bdq2.2wks+'] -
+    unit_costs$parm2[unit_costs$`cost parameter` == "c.bdq2.2wks+"] -
   14 /
     tx.dur1 *
-    unit_costs$parm1[unit_costs$`cost parameter` == 'c.bdq2.2wks'] +
+    unit_costs$parm1[unit_costs$`cost parameter` == "c.bdq2.2wks"] +
   (tx.dur1 - 14) /
     tx.dur1 *
-    unit_costs$parm1[unit_costs$`cost parameter` == 'c.bdq2.2wks+']) /
+    unit_costs$parm1[unit_costs$`cost parameter` == "c.bdq2.2wks+"]) /
   4
+
 
 c.mdrtb.drugs2.04 <- tx.dur1 *
   (colSums(
@@ -1281,19 +1351,20 @@ c.mdrtb.drugs2.04.sd <- sqrt(
       (colSums(
         unit_costs %>%
           filter(
-            unit_costs$`cost parameter` %in% c('c.lvx1', 'c.cfz1', 'c.lin1')
+            unit_costs$`cost parameter` %in% c("c.lvx1", "c.cfz1", "c.lin1")
           ) %>%
           select(parm2)
       ) -
         colSums(
           unit_costs %>%
             filter(
-              unit_costs$`cost parameter` %in% c('c.lvx1', 'c.cfz1', 'c.lin1')
+              unit_costs$`cost parameter` %in% c("c.lvx1", "c.cfz1", "c.lin1")
             ) %>%
             select(parm1)
         )) /
       4)^2
 )
+
 
 # Regimen 3 for Children 5-15 years with fluoroquinolone resistant MDR/RR-TB: 15 months Bdq-Lzd-Cs-Cfz
 c.mdrtb.drugs1.514 <- tx.dur2 *
@@ -1311,19 +1382,20 @@ c.mdrtb.drugs1.514.sd <- sqrt(
       (colSums(
         unit_costs %>%
           filter(
-            unit_costs$`cost parameter` %in% c('c.cs2', 'c.cfz2', 'c.lin2')
+            unit_costs$`cost parameter` %in% c("c.cs2", "c.cfz2", "c.lin2")
           ) %>%
           select(parm2)
       ) -
         colSums(
           unit_costs %>%
             filter(
-              unit_costs$`cost parameter` %in% c('c.cs2', 'c.cfz2', 'c.lin2')
+              unit_costs$`cost parameter` %in% c("c.cs2", "c.cfz2", "c.lin2")
             ) %>%
             select(parm1)
         )) /
       4)^2
 )
+
 
 # Regimen 4 for Children 5-15 years with fluoroquinolone susceptible MDR/RR-TB: 15 months Bdq-Lzd-Lfx-Cfz
 c.mdrtb.drugs2.514 <- tx.dur2 *
@@ -1341,69 +1413,84 @@ c.mdrtb.drugs2.514.sd <- sqrt(
       (colSums(
         unit_costs %>%
           filter(
-            unit_costs$`cost parameter` %in% c('c.lvx2', 'c.cfz2', 'c.lin2')
+            unit_costs$`cost parameter` %in% c("c.lvx2", "c.cfz2", "c.lin2")
           ) %>%
           select(parm2)
       ) -
         colSums(
           unit_costs %>%
             filter(
-              unit_costs$`cost parameter` %in% c('c.lvx2', 'c.cfz2', 'c.lin2')
+              unit_costs$`cost parameter` %in% c("c.lvx2", "c.cfz2", "c.lin2")
             ) %>%
             select(parm1)
         )) /
       4)^2
 )
 
+
 # Finally adding drug costs
 # children <15 years
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_mdrtb_tx1.04'] <- (prog_vh_mdrtb +
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_mdrtb_tx1.04"] <- (prog_vh_mdrtb +
   c.mdrtb.drugs1.04)
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_mdrtb_tx1.04'] <- sqrt(
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_mdrtb_tx1.04"] <- sqrt(
   prog_vh_mdrtb.sd^2 + c.mdrtb.drugs1.04.sd^2
 )
 
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_mdrtb_tx2.04'] <- (prog_vh_mdrtb +
+
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_mdrtb_tx2.04"] <- (prog_vh_mdrtb +
   c.mdrtb.drugs2.04)
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_mdrtb_tx2.04'] <- sqrt(
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_mdrtb_tx2.04"] <- sqrt(
   prog_vh_mdrtb.sd^2 + c.mdrtb.drugs2.04.sd^2
 )
 
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_mdrtb_tx1.514'] <- (prog_vh_mdrtb +
+
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_mdrtb_tx1.514"] <- (prog_vh_mdrtb +
   c.mdrtb.drugs1.514)
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_mdrtb_tx1.514'] <- sqrt(
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_mdrtb_tx1.514"] <- sqrt(
   prog_vh_mdrtb.sd^2 + c.mdrtb.drugs1.514.sd^2
 )
 
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_mdrtb_tx2.514'] <- (prog_vh_mdrtb +
+
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_mdrtb_tx2.514"] <- (prog_vh_mdrtb +
   c.mdrtb.drugs2.514)
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_mdrtb_tx2.514'] <- sqrt(
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_mdrtb_tx2.514"] <- sqrt(
   prog_vh_mdrtb.sd^2 + c.mdrtb.drugs2.514.sd^2
 )
 
 # over 15 years
 as.character(unique(hhcm_costs$unit_cost)[grepl(
-  'O15',
+  "O15",
   unique(hhcm_costs$unit_cost)
 )])
 
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_dstb_txO15'] <- (prog_vh_mdrtb +
+
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_dstb_txO15"] <- (prog_vh_mdrtb +
   cpp.dstb)
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_dstb_txO15'] <- sqrt(
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_dstb_txO15"] <- sqrt(
   prog_vh_mdrtb.sd^2
 )
 
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_mdrtb_txO15'] <- (prog_vh_mdrtb +
+
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_mdrtb_txO15"] <- (prog_vh_mdrtb +
   cpp.mdrtb)
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_mdrtb_txO15'] <- sqrt(
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_mdrtb_txO15"] <- sqrt(
   prog_vh_mdrtb.sd^2
 )
 
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_xdrtb_txO15'] <- (prog_vh_mdrtb +
+
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_xdrtb_txO15"] <- (prog_vh_mdrtb +
   cpp.xdrtb)
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_xdrtb_txO15'] <- sqrt(
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_xdrtb_txO15"] <- sqrt(
   prog_vh_mdrtb.sd^2
 )
+
 
 # TPT
 # Drugs, monthly visits, monthly lfts, adverse events
@@ -1412,137 +1499,165 @@ tpt_dur <- 6 # 6 months
 tpt_days <- tpt_dur * 30 # 6 months of 30 days each
 
 # TPT INH
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_tpt_INH.04'] <- (tpt_days *
-  unit_costs$`unit cost`[unit_costs$`cost parameter` == 'c.inh1'])
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_tpt_INH.04'] <- (tpt_days *
-  (unit_costs$parm2[unit_costs$`cost parameter` == 'c.inh1'] -
-    unit_costs$parm1[unit_costs$`cost parameter` == 'c.inh1']) /
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_tpt_INH.04"] <- (tpt_days *
+  unit_costs$`unit cost`[unit_costs$`cost parameter` == "c.inh1"])
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_tpt_INH.04"] <- (tpt_days *
+  (unit_costs$parm2[unit_costs$`cost parameter` == "c.inh1"] -
+    unit_costs$parm1[unit_costs$`cost parameter` == "c.inh1"]) /
   4)
 
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_tpt_INH.514'] <- (tpt_days *
-  unit_costs$`unit cost`[unit_costs$`cost parameter` == 'c.inh2'])
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_tpt_INH.514'] <- (tpt_days *
-  (unit_costs$parm2[unit_costs$`cost parameter` == 'c.inh2'] -
-    unit_costs$parm1[unit_costs$`cost parameter` == 'c.inh2']) /
+
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_tpt_INH.514"] <- (tpt_days *
+  unit_costs$`unit cost`[unit_costs$`cost parameter` == "c.inh2"])
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_tpt_INH.514"] <- (tpt_days *
+  (unit_costs$parm2[unit_costs$`cost parameter` == "c.inh2"] -
+    unit_costs$parm1[unit_costs$`cost parameter` == "c.inh2"]) /
   4)
+
 
 # TPT follow-up
 # TODO: Check how to propagate uncertainty
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_tpt_fu'] <- (opd.mean * tpt_dur)
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_tpt_fu'] <- opd.sd * tpt_dur
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_tpt_fu"] <- (opd.mean * tpt_dur)
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_tpt_fu"] <- opd.sd * tpt_dur
+
 
 # TPT Bedaquiline
 hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_tpt_BDQ.04'] <- tpt_days * c.bdq1
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_tpt_BDQ.04'] <- c.bdq1.sd *
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_tpt_BDQ.04"] <- c.bdq1.sd *
   tpt_days
 
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_tpt_BDQ.514'] <- tpt_days * c.bdq2
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_tpt_BDQ.514'] <- c.bdq2.sd *
+
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_tpt_BDQ.514"] <- tpt_days * c.bdq2
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_tpt_BDQ.514"] <- c.bdq2.sd *
   tpt_days
+
 
 # TPT Delamanid
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_tpt_DLM.04'] <- tpt_days *
-  (unit_costs$`unit cost`[unit_costs$`cost parameter` == 'c.dlm1'])
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_tpt_DLM.04'] <- (tpt_days *
-  (unit_costs$parm2[unit_costs$`cost parameter` == 'c.dlm1'] -
-    unit_costs$parm1[unit_costs$`cost parameter` == 'c.dlm1']) /
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_tpt_DLM.04"] <- tpt_days *
+  (unit_costs$`unit cost`[unit_costs$`cost parameter` == "c.dlm1"])
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_tpt_DLM.04"] <- (tpt_days *
+  (unit_costs$parm2[unit_costs$`cost parameter` == "c.dlm1"] -
+    unit_costs$parm1[unit_costs$`cost parameter` == "c.dlm1"]) /
   4)
 
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_tpt_DLM.514'] <- tpt_days *
-  (unit_costs$`unit cost`[unit_costs$`cost parameter` == 'c.dlm2'])
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_tpt_DLM.514'] <- (tpt_days *
-  (unit_costs$parm2[unit_costs$`cost parameter` == 'c.dlm2'] -
-    unit_costs$parm1[unit_costs$`cost parameter` == 'c.dlm2']) /
+
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_tpt_DLM.514"] <- tpt_days *
+  (unit_costs$`unit cost`[unit_costs$`cost parameter` == "c.dlm2"])
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_tpt_DLM.514"] <- (tpt_days *
+  (unit_costs$parm2[unit_costs$`cost parameter` == "c.dlm2"] -
+    unit_costs$parm1[unit_costs$`cost parameter` == "c.dlm2"]) /
   4)
+
 
 # TPT Levofloxacin
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_tpt_LVX.04'] <- tpt_days *
-  (unit_costs$`unit cost`[unit_costs$`cost parameter` == 'c.lvx1'])
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_tpt_LVX.04'] <- (tpt_days *
-  (unit_costs$parm2[unit_costs$`cost parameter` == 'c.lvx1'] -
-    unit_costs$parm1[unit_costs$`cost parameter` == 'c.lvx1']) /
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_tpt_LVX.04"] <- tpt_days *
+  (unit_costs$`unit cost`[unit_costs$`cost parameter` == "c.lvx1"])
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_tpt_LVX.04"] <- (tpt_days *
+  (unit_costs$parm2[unit_costs$`cost parameter` == "c.lvx1"] -
+    unit_costs$parm1[unit_costs$`cost parameter` == "c.lvx1"]) /
   4)
 
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_tpt_LVX.514'] <- tpt_days *
-  (unit_costs$`unit cost`[unit_costs$`cost parameter` == 'c.lvx2'])
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_tpt_LVX.514'] <- (tpt_days *
-  (unit_costs$parm2[unit_costs$`cost parameter` == 'c.lvx2'] -
-    unit_costs$parm1[unit_costs$`cost parameter` == 'c.lvx2']) /
+
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_tpt_LVX.514"] <- tpt_days *
+  (unit_costs$`unit cost`[unit_costs$`cost parameter` == "c.lvx2"])
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_tpt_LVX.514"] <- (tpt_days *
+  (unit_costs$parm2[unit_costs$`cost parameter` == "c.lvx2"] -
+    unit_costs$parm1[unit_costs$`cost parameter` == "c.lvx2"]) /
   4)
+
 
 # TPT Moxifloxacin
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_tpt_MXF.04'] <- tpt_days *
-  (unit_costs$`unit cost`[unit_costs$`cost parameter` == 'c.mxf1'])
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_tpt_MXF.04'] <- (tpt_days *
-  (unit_costs$parm2[unit_costs$`cost parameter` == 'c.mxf1'] -
-    unit_costs$parm1[unit_costs$`cost parameter` == 'c.mxf1']) /
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_tpt_MXF.04"] <- tpt_days *
+  (unit_costs$`unit cost`[unit_costs$`cost parameter` == "c.mxf1"])
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_tpt_MXF.04"] <- (tpt_days *
+  (unit_costs$parm2[unit_costs$`cost parameter` == "c.mxf1"] -
+    unit_costs$parm1[unit_costs$`cost parameter` == "c.mxf1"]) /
   4)
 
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_tpt_MXF.514'] <- tpt_days *
-  (unit_costs$`unit cost`[unit_costs$`cost parameter` == 'c.mxf2'])
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_tpt_MXF.514'] <- (tpt_days *
-  (unit_costs$parm2[unit_costs$`cost parameter` == 'c.mxf2'] -
-    unit_costs$parm1[unit_costs$`cost parameter` == 'c.mxf2']) /
+
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_tpt_MXF.514"] <- tpt_days *
+  (unit_costs$`unit cost`[unit_costs$`cost parameter` == "c.mxf2"])
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_tpt_MXF.514"] <- (tpt_days *
+  (unit_costs$parm2[unit_costs$`cost parameter` == "c.mxf2"] -
+    unit_costs$parm1[unit_costs$`cost parameter` == "c.mxf2"]) /
   4)
+
 
 # TPT over 15 years
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_tpt_O15'] <- cpp.tpt
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_tpt_O15"] <- cpp.tpt
+
 
 # TPT monitoring
 # TODO: add ecg cost
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_monit_INH'] <- hhcm_costs$cost.m[
-  hhcm_costs$unit_cost == 'c_monit_FQ'
-] <- hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_monit_BDQ'] <- tpt_dur *
-  hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c.lft'] *
-  hhcm_costs$ppp[hhcm_costs$unit_cost == 'c.lft'] /
-  hhcm_costs$ppp[hhcm_costs$country == 'Brazil'][1]
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_monit_INH"] <- hhcm_costs$cost.m[
+  hhcm_costs$unit_cost == "c_monit_FQ"
+] <- hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_monit_BDQ"] <- tpt_dur *
+  hhcm_costs$cost.m[hhcm_costs$unit_cost == "c.lft"] *
+  hhcm_costs$ppp[hhcm_costs$unit_cost == "c.lft"] /
+  hhcm_costs$ppp[hhcm_costs$country == "Brazil"][1]
 
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_monit_INH'] <- hhcm_costs$cost.sd[
-  hhcm_costs$unit_cost == 'c_monit_FQ'
-] <- hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_monit_BDQ'] <- tpt_dur *
-  hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c.lft'] *
-  hhcm_costs$ppp[hhcm_costs$unit_cost == 'c.lft'] /
-  hhcm_costs$ppp[hhcm_costs$country == 'Brazil'][1]
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_monit_INH"] <- hhcm_costs$cost.sd[
+  hhcm_costs$unit_cost == "c_monit_FQ"
+] <- hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_monit_BDQ"] <- tpt_dur *
+  hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c.lft"] *
+  hhcm_costs$ppp[hhcm_costs$unit_cost == "c.lft"] /
+  hhcm_costs$ppp[hhcm_costs$country == "Brazil"][1]
+
 
 # TPT adverse effects
 
 # mild - one‐time outpatient visit and laboratory testing (complete blood count, electrolyte panel, urinalysis and liver function tests)
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_aes_INH'] <- hhcm_costs$cost.m[
-  hhcm_costs$unit_cost == 'c_aes_FQ'
-] <- hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_aes_BDQ'] <- (opd.mean +
-  hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c.lft'] +
-  hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c.cbc'])
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_aes_INH"] <- hhcm_costs$cost.m[
+  hhcm_costs$unit_cost == "c_aes_FQ"
+] <- hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_aes_BDQ"] <- (opd.mean +
+  hhcm_costs$cost.m[hhcm_costs$unit_cost == "c.lft"] +
+  hhcm_costs$cost.m[hhcm_costs$unit_cost == "c.cbc"])
 
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_aes_INH'] <- hhcm_costs$cost.sd[
-  hhcm_costs$unit_cost == 'c_aes_FQ'
-] <- hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_aes_BDQ'] <- sqrt(
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_aes_INH"] <- hhcm_costs$cost.sd[
+  hhcm_costs$unit_cost == "c_aes_FQ"
+] <- hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_aes_BDQ"] <- sqrt(
   opd.sd^2 +
-    hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c.lft']^2 +
-    hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c.cbc']^2
+    hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c.lft"]^2 +
+    hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c.cbc"]^2
 )
+
 
 # serious - seven days of hospitalization +  and laboratory testing (complete blood count, electrolyte panel, urinalysis and liver function tests)
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_saes_INH'] <- hhcm_costs$cost.m[
-  hhcm_costs$unit_cost == 'c_saes_FQ'
-] <- hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_saes_BDQ'] <- (7 *
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_saes_INH"] <- hhcm_costs$cost.m[
+  hhcm_costs$unit_cost == "c_saes_FQ"
+] <- hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_saes_BDQ"] <- (7 *
   ipd.mean +
-  hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c.lft'] +
-  hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c.cbc'])
+  hhcm_costs$cost.m[hhcm_costs$unit_cost == "c.lft"] +
+  hhcm_costs$cost.m[hhcm_costs$unit_cost == "c.cbc"])
 
-hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_saes_INH'] <- hhcm_costs$cost.sd[
-  hhcm_costs$unit_cost == 'c_saes_FQ'
-] <- hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c_saes_BDQ'] <- sqrt(
+
+hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_saes_INH"] <- hhcm_costs$cost.sd[
+  hhcm_costs$unit_cost == "c_saes_FQ"
+] <- hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c_saes_BDQ"] <- sqrt(
   ipd.sd^2 +
-    hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c.lft']^2 +
-    hhcm_costs$cost.sd[hhcm_costs$unit_cost == 'c.cbc']^2
+    hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c.lft"]^2 +
+    hhcm_costs$cost.sd[hhcm_costs$unit_cost == "c.cbc"]^2
 )
 
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_monit_O15'] <- hhcm_costs$cost.m[
-  hhcm_costs$unit_cost == 'c_monit_INH'
+
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_monit_O15"] <- hhcm_costs$cost.m[
+  hhcm_costs$unit_cost == "c_monit_INH"
 ]
-hhcm_costs$cost.m[hhcm_costs$unit_cost == 'c_saes_O15'] <- hhcm_costs$cost.m[
-  hhcm_costs$unit_cost == 'c_saes_INH'
+
+hhcm_costs$cost.m[hhcm_costs$unit_cost == "c_saes_O15"] <- hhcm_costs$cost.m[
+  hhcm_costs$unit_cost == "c_saes_INH"
 ]
+
 
 # unit cost summaries
 country_costs <- hhcm_costs %>%
@@ -1553,5 +1668,7 @@ country_costs <- hhcm_costs %>%
     cost.sd = round(as.numeric(cost.sd), 2)
   )
 
+
 ## NOTE uncomment below to save data
-fwrite(country_costs, file = here('outdata/country_unit_costs.csv'))
+fwrite(country_costs, file = here("data/country_unit_costs.csv"))
+

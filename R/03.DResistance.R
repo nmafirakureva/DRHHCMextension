@@ -436,30 +436,30 @@ PSA[
   hivprop := hivprop * PZ$HHhivprev514$r(nrow(PSA) / 8)
 ] # child infection risk
 
-# TODO: Change this to adult infection risk
+# adult HIV infection risk
 PSA[
   acat == "[15,25)",
-  hivprop := hivprop * PZ$HHhivprev514$r(nrow(PSA) / 8)
+  hivprop := hivprop * PZ$HHhivprev15plus$r(nrow(PSA) / 8)
 ] # placeholder infection risk
 PSA[
   acat == "[25,35)",
-  hivprop := hivprop * PZ$HHhivprev514$r(nrow(PSA) / 8)
+  hivprop := hivprop * PZ$HHhivprev15plus$r(nrow(PSA) / 8)
 ]
 PSA[
   acat == "[35,45)",
-  hivprop := hivprop * PZ$HHhivprev514$r(nrow(PSA) / 8)
+  hivprop := hivprop * 1.5 * PZ$HHhivprev15plus$r(nrow(PSA) / 8)
 ]
 PSA[
   acat == "[45,55)",
-  hivprop := hivprop * PZ$HHhivprev514$r(nrow(PSA) / 8)
+  hivprop := hivprop * 1.5 * PZ$HHhivprev15plus$r(nrow(PSA) / 8)
 ]
 PSA[
   acat == "[55,65)",
-  hivprop := hivprop * PZ$HHhivprev514$r(nrow(PSA) / 8)
+  hivprop := hivprop * 1.5 * PZ$HHhivprev15plus$r(nrow(PSA) / 8)
 ]
 PSA[
   acat == "[65,Inf)",
-  hivprop := hivprop * PZ$HHhivprev514$r(nrow(PSA) / 8)
+  hivprop := hivprop * 1.5 * PZ$HHhivprev15plus$r(nrow(PSA) / 8)
 ]
 
 
