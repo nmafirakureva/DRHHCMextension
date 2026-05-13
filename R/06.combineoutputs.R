@@ -487,6 +487,13 @@ rollw[
   )
 ]
 
+## labels & positions
+rollw[, icrtxt := ifelse(!is.na(icer), paste0("$", round(icer)), NA_character_)]
+rollw[, hj := ifelse(strategy == "notest", 5e2, -5e3)]
+rollw[strategy == "notest" & acat == "[65,Inf)", hj := -1.3e3]
+rollw[, vj := ifelse(strategy == "notest", 0, -1)]
+
+
 ## expansion
 ggplot(
   rollw,
@@ -497,8 +504,19 @@ ggplot(
 ) +
   geom_path() +
   geom_point(size = 3) +
+  geom_text_repel(
+    aes(x = -clys, y = ccost,
+        col = acat, label = acat),
+    size = 3,
+    fontface = "italic",
+    show.legend = FALSE
+  ) +
   scale_shape_discrete(solid = FALSE) +
-  geom_text(aes(-clys2, ccost2, label = round(icer)), col = 1) +
+  geom_text(aes(-clys2 + hj,
+                ccost2 + vj,
+                label = icrtxt),
+    col = 1, vjust = 0, hjust = 0, fontface = "bold"
+  ) +
   scale_x_continuous(label = comma) +
   xlab("DALYs averted") +
   ylab("Incremental costs (M US$)") +
@@ -508,6 +526,7 @@ ggplot(
 
 
 ggsave(file = gh("outdata/upload/expansion_global.png"), w = 7, h = 5)
+ggsave(file = gh("outdata/upload/Figure4.pdf"), w = 7, h = 5)
 
 
 
