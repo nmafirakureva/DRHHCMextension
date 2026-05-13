@@ -292,6 +292,7 @@ BMR$intervention2 <- factor(
 
 BMR$`PT regimen` <- factor(BMR$`PT regimen`, levels = c("Fq"), ordered = TRUE)
 
+## jj
 ## === data for FQR figures
 ## NNT vs prop RR that are FQR (by country)
 IVC <- IV[,

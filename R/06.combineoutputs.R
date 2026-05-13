@@ -55,14 +55,14 @@ agz <- c(
 F3_ICERdata <- table_resources <- table_outcomes <- AEests <- etable_NN <- tabzHE <- list()
 HED <- list()
 for (ag in agz) {
-  ## NOTE TODO CHECK if this includes no HHCM as baseline
+  ## NOTE this includes no HHCM as baseline
   tmp <- fread(gh("outdata/table_HE_{ag}.csv"))
   tabzHE[[ag]] <- tmp
-  ## NOTE this data is relative to HHCM, no TPT TODO CHECK
+  ## NOTE this data is relative to no HHCM, for TPT versions only
   tmp <- fread(gh("outdata/etable_NN_{ag}.csv"))
   tmp[, acat := ag]
   etable_NN[[ag]] <- tmp
-  ## NOTE TODO CHECK unsure of baseline
+  ## NOTE TODO CHECK unsure w/ or w/o test
   tmp <- fread(gh("outdata/AEests_{ag}.csv"))
   AEests[[ag]] <- tmp
   ## NOTE this data incnludes no HHCM
@@ -71,21 +71,19 @@ for (ag in agz) {
   ## NOTE this data includes no HHCM
   tmp <- fread(gh("outdata/table_resources_{ag}.csv"))
   table_resources[[ag]] <- tmp
-  ## NOTE these data include ICERs for HHCM relative to none; TODO CHECK rest
+  ## NOTE these data include ICERs for HHCM relative to no HHCM
   tmp <- fread(gh("outdata/F3_ICERdata_{ag}.csv"))
   F3_ICERdata[[ag]] <- tmp
-  ## NOTE this data is relative to HHCM, no TPT TODO CHECK
+  ## NOTE this data is relative to no HHCM
   load(gh("outdata/HEdata_{ag}.Rdata"))
   HED[[ag]] <- CEC
 }
 tabzHE <- rbindlist(tabzHE)
 etable_NN <- rbindlist(etable_NN)
-
 AEests <- rbindlist(AEests)
 table_outcomes <- rbindlist(table_outcomes)
 table_resources <- rbindlist(table_resources)
 F3_ICERdata <- rbindlist(F3_ICERdata)
-
 tabzHE$acat <- factor(tabzHE$acat, levels = agz, ordered = TRUE)
 etable_NN$acat <- factor(etable_NN$acat, levels = agz, ordered = TRUE)
 names(AEests)[2] <- "acat"
@@ -97,7 +95,6 @@ table_resources$acat <- factor(
   ordered = TRUE
 )
 F3_ICERdata$acat <- factor(F3_ICERdata$acat, levels = agz, ordered = TRUE)
-
 HED <- rbindlist(HED)
 
 ## NNT:
@@ -136,7 +133,7 @@ fwrite(TO, file = gh("outdata/upload/age_inc_outcomes.csv"))
 ## resources: save
 ## NOTE does not include include no HHCM
 TR <- melt(
-  table_outcomes[rtype == "incremental"],
+  table_resources[rtype == "incremental"],
   id = c("acat", "variable", "rtype")
 )
 TR <- TR[variable.1 != "No HHCM_None"]
@@ -144,11 +141,10 @@ TR <- dcast(TR, acat + variable.1 ~ variable, value.var = "value")
 TR <- TR[, .(
   acat,
   intervention = variable.1,
-  inctb,
-  rsinctb,
-  rrinctb,
-  incdeaths,
-  prevdeaths
+  hhc,
+  ptc,
+  rratt,
+  rsatt
 )]
 
 fwrite(TR, file = gh("outdata/upload/age_inc_resources.csv"))
@@ -625,8 +621,6 @@ GP <- ggplot(tmp, aes(-DL, DC, label = acat, col = acat)) +
 ggsave(GP, file = gh("outdata/upload/age_CE_30hbc.png"), w = 14, h = 7)
 
 
-## TODO more on ICERs
-
 ## exploration
 tmp <- dcast(
   them[variable != "none" & qty %in% c("Ddeaths", "Dlys")],
@@ -640,7 +634,6 @@ tmp <- melt(tmp[, .(acat, rat_ACF, rat_TPT)], id = "acat")
 ggplot(tmp, aes(acat, value, fill = variable, group = variable)) +
   geom_bar(stat = "identity", position = "dodge")
 ## broadly as expected
-
 
 ## NOTE this whole section is as with the above expansion
 ## i.e. the ICERs are of adding TPT on top of ACF, within each acat, by country
