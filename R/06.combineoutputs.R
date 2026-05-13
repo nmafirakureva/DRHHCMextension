@@ -252,8 +252,6 @@ ggsave(GP,
 
 
 ## NOTE this can only be about maximal PT in group
-## TODO CHECK whether with or without test
-## AE look TODO needs splitting by intervention type
 AEL <- AEests
 AEL[, MSAE := getmidz(`Adverse Events`)]
 AEL[, G2pMSAE := getmidz(`Serious Adverse Events`)]

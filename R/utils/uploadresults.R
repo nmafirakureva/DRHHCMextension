@@ -32,4 +32,5 @@ upload.to.sheets("../../data/DRHHCMparms.csv", shid, pulmsa)
 ## read & upload relevant data
 upload.to.sheets("age_inc_outcomes.csv", shid, pulmsa)
 upload.to.sheets("age_inc_resources.csv", shid, pulmsa)
+upload.to.sheets("age_reg_AE.csv", shid, pulmsa)
 ## upload.to.sheets("table_HE.csv",shid,pulmsa)
