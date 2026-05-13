@@ -62,7 +62,7 @@ for (ag in agz) {
   tmp <- fread(gh("outdata/etable_NN_{ag}.csv"))
   tmp[, acat := ag]
   etable_NN[[ag]] <- tmp
-  ## NOTE TODO CHECK unsure w/ or w/o test
+  ## NOTE now stratified w/ or w/o test
   tmp <- fread(gh("outdata/AEests_{ag}.csv"))
   AEests[[ag]] <- tmp
   ## NOTE this data incnludes no HHCM
@@ -258,46 +258,62 @@ AEL <- AEests
 AEL[, MSAE := getmidz(`Adverse Events`)]
 AEL[, G2pMSAE := getmidz(`Serious Adverse Events`)]
 AEL$acat <- factor(AEL$acat, levels = agz, ordered = TRUE)
-AES <- AEL[, .(MSAE = sum(MSAE), G2pMSAE = sum(G2pMSAE)), by = acat]
-AESM <- melt(AES, id = "acat")
+AES <- AEL[, .(MSAE = sum(MSAE), G2pMSAE = sum(G2pMSAE)), by = .(acat, intervention)]
+AESM <- melt(AES, id = c("acat", "intervention"))
 AELM <- melt(
   AEL,
-  id = c("acat", "WHO region"),
+  id = c("acat", "intervention", "WHO region"),
   measure.vars = c("MSAE", "G2pMSAE")
 )
+AESM[, varlong := ifelse(variable == "MSAE",
+  "Adverse Events", "Serious Adverse Events (Grade 2+)"
+)]
+AELM[, varlong := ifelse(variable == "MSAE",
+  "Adverse Events", "Serious Adverse Events (Grade 2+)"
+)]
 
-ggplot(AESM, aes(acat, value, fill = variable)) +
+
+ggplot(AESM, aes(acat, value, fill = intervention)) +
   geom_bar(stat = "identity", position = "dodge") +
+  facet_wrap(~varlong) +
   scale_y_continuous(label = comma) +
   xlab("Age") +
-  ylab("Number of AEs") +
-  theme_classic() +
-  ggpubr::grids()
+  ylab("Number of Adverse Events") +
+  theme_linedraw() +
+  theme(
+    legend.position = "top",
+    legend.title = element_blank(),
+    axis.text.x = element_text(angle = 45, hjust = 1)
+  )
 
 ggsave(file = gh("outdata/upload/age_AE.png"), w = 7, h = 5)
 
 ggplot(
   AELM,
-  aes(acat, value, col = `WHO region`, group = paste(`WHO region`, variable))
+  aes(acat, value,
+    col = `WHO region`,
+    group = paste(`WHO region`, variable, intervention)
+  )
 ) +
-  facet_wrap(~variable) +
+  facet_grid(varlong ~ intervention) +
   geom_line() +
   geom_point() +
   scale_y_continuous(label = comma) +
   xlab("Age") +
-  ylab("Number of AEs") +
-  theme_linedraw()
+  ylab("Number of Adverse Events") +
+  theme_linedraw() +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1)
+  )
 
-ggsave(file = gh("outdata/upload/age_AEreg.png"), w = 10, h = 5)
+ggsave(file = gh("outdata/upload/age_AEreg.png"), w = 8, h = 6)
 
 
-tmp <- melt(
-  AEests,
-  id.vars = c("WHO region", "acat"),
-  measure.vars = c("Adverse Events", "Serious Adverse Events")
-)
-tmp <- dcast(tmp, variable + acat ~ `WHO region`, value.var = "value")
-
+tmp <- AEests[, .(
+  `WHO region`,
+  acat, intervention,
+  `Adverse Events`, `Serious Adverse Events`
+)]
 fwrite(tmp, file = gh("outdata/upload/age_reg_AE.csv"))
 
 ## reformat
@@ -309,7 +325,6 @@ tabzHE[,
     getmidz(`TPT for eligible (w/o test)_Lfx`)
   )
 ]
-
 
 them <- melt(
   tabzHE[, .(acat, qty = variable, none, ACF, TPT_test, TPT_notest)],

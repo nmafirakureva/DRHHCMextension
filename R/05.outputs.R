@@ -134,11 +134,11 @@ if (drx == "") {
 ## === AE outdata
 AE <- IV[
   `PT regimen` == "FQ",
-  .(iso3, repn, acat, ptc, fracAE0, fracSAE0, intervention)
+  .(iso3, repn, acat, ptc, fracAE, fracSAE, intervention)
 ]
 AE <- merge(AE, WK[, .(iso3, g_whoregion)], by = "iso3")
 AE <- AE[,
-  .(ae = sum(fracAE0), sae = sum(fracSAE0)),
+  .(ae = sum(fracAE), sae = sum(fracSAE)),
   by = .(acat, g_whoregion, intervention, repn)
 ]
 AE <- AE[,

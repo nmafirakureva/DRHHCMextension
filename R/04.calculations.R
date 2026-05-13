@@ -129,6 +129,12 @@ PSA[, PTcov := 0.0]
 setCosts(PSA, intervention = intname, regimen = regname)
 PSA <- runallfuns(PSA)
 I0 <- resultnoHIV(PSA)
+## NOTE correction on AEs:
+## multiply by ptc not hhc:
+I0[, c("fracAE", "fracSAE") := .(
+  fracAE * ptc / (hhc + 1e-9),
+  fracSAE * ptc / (hhc + 1e-9)
+)]
 ## PT coverage & regimen
 I0[, intervention := intname]
 I0[, `PT regimen` := regname]
@@ -137,7 +143,7 @@ I0[, hhc := 0.0]
 PSA[, summary(progn)]
 PSA[, summary(coprev)]
 I0[, sum(hhc) / 1e3]
-I0[iso3 == "ZWE" & repn == 1, ]
+I0[iso3 == "ZWE" & repn == 1]
 
 ## ====== INTERVENTIONS
 ## NOTE all intervention scenarios include finding all coprev & appropriate ATT:
@@ -153,9 +159,15 @@ PSA[, RR := 1.0] # set PT efficacy
 setCosts(PSA, intervention = intname, regimen = regname)
 PSA <- runallfuns(PSA) # calculate
 I10 <- resultnoHIV(PSA)
+## NOTE correction on AEs:
+## multiply by ptc not hhc:
+I10[, c("fracAE", "fracSAE") := .(
+  fracAE * ptc / (hhc + 1e-9),
+  fracSAE * ptc / (hhc + 1e-9)
+)]
 I10[, intervention := intname]
 I10[, `PT regimen` := regname]
-I10[iso3 == "ZWE" & repn == 1, ]
+I10[iso3 == "ZWE" & repn == 1]
 
 ## === PT to eligible (ie with test)
 cat("=== PT to eligible w/test\n")
@@ -180,6 +192,12 @@ setCosts(
 )
 PSA <- runallfuns(PSA)
 I1F <- resultnoHIV(PSA)
+## NOTE correction on AEs:
+## multiply by ptc not hhc:
+I1F[, c("fracAE", "fracSAE") := .(
+  fracAE * ptc / (hhc + 1e-9),
+  fracSAE * ptc / (hhc + 1e-9)
+)]
 I1F[, intervention := paste0(intname, " (w/ test)")]
 I1F[, `PT regimen` := regname]
 I1F[iso3 == "ZWE" & repn == 1]
@@ -208,6 +226,12 @@ setCosts(
 )
 PSA <- runallfuns(PSA)
 I1G <- resultnoHIV(PSA)
+## NOTE correction on AEs:
+## multiply by ptc not hhc:
+I1G[, c("fracAE", "fracSAE") := .(
+  fracAE * ptc / (hhc + 1e-9),
+  fracSAE * ptc / (hhc + 1e-9)
+)]
 I1G[, intervention := paste0(intname, " (w/o test)")]
 I1G[, `PT regimen` := regname]
 I1G[iso3 == "ZWE" & repn == 1]
