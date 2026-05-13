@@ -795,26 +795,85 @@ library(wbmapdata) ## https://github.com/petedodd/wbmapdata
 
 ## NOTE these are relative to no HHCM within age group
 ## prepare data
-mpd <- HED[
+mpd1 <- HED[
   intervention == "TPT for eligible (w/o test)" &
     `PT regimen` == "Lfx"
 ]
-okacat <- c("[0,5)", "[5,15)", "[15,25)", "[25,35)", "[35,45)")
+mpd2 <- HED[
+  intervention == "HHCM, no TPT" &
+    `PT regimen` == "None"
+]
 
-## mpd[1:10][, .((cost - cost0) / (lys0 - lys), cpda)] #check
-mpd <- mpd[acat %in% okacat]
-mpd <- mpd[,
+## restrict to 15-45 only
+okacat <- c("[15,25)", "[25,35)", "[35,45)")
+mpd1 <- mpd1[acat %in% okacat]
+mpd2 <- mpd2[acat %in% okacat]
+
+## sum and merge
+mpd1 <- mpd1[,
   .(
-    cost = sum(cost), cost0 = sum(cost0),
-    lys = sum(lys), lys0 = sum(lys0),
+    cost1 = sum(cost), cost10 = sum(cost0),
+    lys1 = sum(lys), lys10 = sum(lys0),
     gpd = unique(gdp)
   ),
   by = iso3
 ]
-## BUG this is looking at  discounted vs undiscounted, not incremental v no HHCM; TODO CHECK
-mpd[, cpda := (cost - cost0) / (lys0 - lys + 1e-9)]
+mpd2 <- mpd2[,
+  .(
+    cost2 = sum(cost), cost20 = sum(cost0),
+    lys2 = sum(lys), lys20 = sum(lys0),
+    gpd = unique(gdp)
+  ),
+  by = iso3
+]
+mpd <- merge(mpd1, mpd2, by = c("iso3", "gpd"), all = TRUE)
+
+## CE of adding TPT on top of ACF, average 15-45, by country
+mpd[, cpda := (cost1 - cost2) / (lys2 - lys1 + 1e-9)]
 mpd[, cpda_over_gdp := 100 * cpda / gpd]
 
+## using forcats to order by cpda_over_gdp
+ggplot(mpd, aes(
+  forcats::fct_reorder(iso3, cpda_over_gdp),
+  cpda_over_gdp
+)) +
+  geom_point() +
+  coord_flip() +
+  geom_hline(yintercept = 0, lty = 2, col = "red") +
+  theme_minimal()
+
+ggsave(file = gh("outdata/age_ICER_ordered.pdf"), w = 7, h = 20)
+
+
+## do as categorical colors
+## use cost saving as darkest etc
+mpd[, cpda_cat := cut(
+  cpda_over_gdp,
+  breaks = c(-Inf, 0, 25, 50, 100, 250, 500, Inf),
+  labels = c(
+    "Cost-saving",
+    "<30%",
+    "30-50%",
+    "50-100%",
+    "100-300%",
+    "300-500%",
+    ">500%"
+  )
+)]
+
+mpd[, table(cpda_cat)]
+## Cost-saving        <30%      30-50%     50-100%    100-300%    300-500%       >500% 
+## 60                  90          17           3           3           2           2 
+
+clz <- c(
+  "Cost-saving" = "#1B7837FF",
+  "<30%" = "#007FFFFF",
+  "30-50%" = "#4CC3FFFF",
+  "50-100%" = "#99EDFFFF",
+  "100-300%" = "#CCFFFFFF",
+  "300-500%" = "#FFEE99FF",
+  ">500%" = "#FF7F00FF"
+)
 
 ## merge in
 mpdata <- sp::merge(mpd, world, by = "iso3", all.y = TRUE)
@@ -822,28 +881,17 @@ mpdata <- sp::merge(mpd, world, by = "iso3", all.y = TRUE)
 ## convert & add mid-coords
 mp <- st_as_sf(mpdata)
 
-## library(colorspace)
+## choose a projection
+mpt <- st_transform(mp, 4326)
 
 ##  version without points
-p <- ggplot(data = mp) +
-  geom_sf(aes(fill = cpda_over_gdp)) +
-  scale_fill_fermenter(
+p <- ggplot(data = mpt) +
+  geom_sf(aes(fill = cpda_cat)) +
+  scale_fill_manual(
     name = "ICER / pcGDP (%)",
-    type = "div", 
-    na.value = "grey",
-    breaks = c(0, 10, 30, 50,
-               100,
-               200, 300, 400, 500),
-    palette = "RdBu", direction = -1,
-    trans = "sqrt"
+    values = clz,
+    na.value = "grey"
   ) +
-    ## scale_fill_fermenter(
-  ##   name = "ICER / pcGDP (%)",
-  ##   na.value = "grey",
-  ##   breaks = c(0,10, 30, 50, 100, 250, 500),
-  ##   palette = "Greens", direction = 1,
-  ##   trans = "sqrt"
-  ## ) +
   theme_minimal() +
   theme(
     legend.position = "right",
@@ -852,10 +900,6 @@ p <- ggplot(data = mp) +
     axis.text.y = element_blank(),
     legend.key.width = unit(2, "lines"),
     legend.key.height = unit(1, "lines")
-  ) +
-  guides(
-    fill = guide_colourbar(order = 1, position = "top") ## ,
-    ## size = guide_legend(order = 2, position = "bottom")
   )
 p
 
@@ -864,17 +908,3 @@ ggsave(p,
   w = 12, h = 10
 )
 
-
-
-## ## version with points
-## p2 <- p +
-##   geom_sf(
-##     aes(
-##       geometry = mid,
-##       size = as.numeric(redn * tb / 1e3)
-##     ),
-##     show.legend = "point",
-##     shape = 1
-##   ) +
-##   scale_size_continuous(name = sznm)
-## p2
