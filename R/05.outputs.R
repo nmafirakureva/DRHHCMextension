@@ -2,7 +2,8 @@
 rm(list = ls())
 
 ## flags for sensitivity analyses
-shell <- TRUE # whether running from shell script or not NOTE needs changing before using shell script!
+## NOTE needs changing before using shell script!
+shell <- TRUE # whether running from shell script or not
 if (shell) {
   ## running from shell:
   ## R --slave --vanilla --args < 04.calculations.R "[0,5)"
@@ -109,7 +110,9 @@ WB <- fread(here("data/WBIL.csv")) # income
 GDP <- gdp[, .(iso3 = `Country Code`, gdp = `2023`)]
 
 ## ## parameters for AE outdata only
-## PZ <- HEdtree::parse.parmtable(data = read.csv(here('data/DRHHCMparms.csv'))) #build parameter object no test
+## PZ <- HEdtree::parse.parmtable(
+##   data = read.csv(here("data/DRHHCMparms.csv"))
+## ) # build parameter object no test
 
 load(gh("tmpdata/IV_{ACAT}.Rdata"))
 # IV <- IV
@@ -136,11 +139,13 @@ AE <- IV[
 AE <- merge(AE, WK[, .(iso3, g_whoregion)], by = "iso3")
 AE <- AE[,
   .(ae = sum(fracAE0), sae = sum(fracSAE0)),
-  by = .(acat, g_whoregion, repn)
+  by = .(acat, g_whoregion, intervention, repn)
 ]
 AE <- AE[,
   .(`Adverse Events` = seehere(ae), `Serious Adverse Events` = seehere(sae)),
-  by = .(`WHO region` = g_whoregion, `Age cateogory (years)` = acat)
+  by = .(`WHO region` = g_whoregion,
+         `Age cateogory (years)` = acat,
+         intervention)
 ]
 
 if (drx == "") {
@@ -196,8 +201,6 @@ KKR$intervention <- factor(
   ordered = TRUE
 )
 KKR[iso3 == "ZWE"]
-
-## BUG TODO: should have different levels of coverage?
 
 ## === rename FQR
 DX <- FRF[, .(prop = mean(fqr)), by = iso3]
@@ -340,7 +343,6 @@ IV[, c("lys0", "lys1") := .(lys * deaths0, lys * deaths)] #dLY lost by deaths
 ## post-TB extras:
 ## add on dQoL lost in survivors
 ## NOTE not worrying about post-TB in prevalent TB (cancels)
-## TODO check consistent with other reporting
 if (posttb) {
   IV[,
     c("lys0", "lys1") := .(
@@ -353,7 +355,6 @@ if (posttb) {
 
 ## regional global numbers
 IV <- merge(IV, WK, by = "iso3", all.x = TRUE)
-
 
 ## restrict to LVX for CEACs
 unique(IV$`PT regimen`)

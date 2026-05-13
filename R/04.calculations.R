@@ -215,12 +215,15 @@ I1G[iso3 == "ZWE" & repn == 1]
 
 ## join
 IV <- rbindlist(list(I10, I1F, I1G))
+IV[, table(intervention)] #only HHCMs
 
+## no HHCM
 I0[, `PT regimen` := NULL]
 I0[, intervention := NULL]
 
 ## distinguish baseline names
 ne <- (length(tosave) - 1)
+## adding 0 to distinguish from intervention scenarios
 tojoin <- paste0(tosave[5:ne], 0)
 names(I0)[5:ne] <- tojoin
 tojoin <- names(I0)[1:ne]
