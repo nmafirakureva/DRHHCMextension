@@ -245,6 +245,10 @@ ggsave(GP,
   filename = gh("outdata/upload/age_outcomes_resources.png"),
   w = 10, h = 15
 )
+ggsave(GP,
+  filename = gh("outdata/upload/Figure3.pdf"),
+  w = 10, h = 15
+)
 
 
 ## NOTE this can only be about maximal PT in group
@@ -917,6 +921,11 @@ p
 
 ggsave(p,
   file = gh("outdata/upload/map_ICER.png"),
+  w = 12, h = 10
+)
+
+ggsave(p,
+  file = gh("outdata/upload/Figure5.pdf"),
   w = 12, h = 10
 )
 
