@@ -403,10 +403,10 @@ PSA[iso3 == "IND"]
 PSA[, summary(hhc)]
 PSA[repn == 1, sum(rrmdr_15plus_tx) / 6e5] # 170K
 PSA[repn == 1 & az == 1, sum(rrmdr_15plus_tx)] # 170K
+if (!file.exists(here("tmpdata"))) dir.create(here("tmpdata"))
+save(PSA, file = here("tmpdata/PSA.Rdata"))
 
-save(PSA, file = here("data/PSA.Rdata"))
-
-load(file = here("data/PSA.Rdata"))
+load(file = here("tmpdata/PSA.Rdata"))
 
 
 ## === HIV splits
@@ -462,4 +462,5 @@ PSA[
   hivprop := hivprop * 1.5 * PZ$HHhivprev15plus$r(nrow(PSA) / 8)
 ]
 
-save(PSA, file = here("data/PSA.Rdata"))
+
+save(PSA, file = here("tmpdata/PSA.Rdata"))

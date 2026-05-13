@@ -22,7 +22,7 @@ source(here("R/utils/maketree.R")) # tree structure & functions
 source(here("R/utils/ModelFuns.R")) # parametrization & tree labeller
 
 ## data from previous analyses
-load(here("data/PSA.Rdata"))
+load(here("tmpdata/PSA.Rdata"))
 PSA[, value := rrmdr_15plus_tx * hhc] # index cases
 PSA[repn == 1, sum(value)] / 1e3 # number of hhcs
 
@@ -53,6 +53,7 @@ C0 <- fread(here("data/country_unit_costs.csv"))
 C2 <- MakeCostData(C0[, .(iso3, unit_cost, cost.m, cost.sd)], max(PSA$repn))
 C2 <- dcast(C2, iso3 + repn ~ unit_cost, value.var = "value")
 (miss <- setdiff(PSA$iso3, C2$iso3)) # missing iso3 in cost data
+
 cat(miss, file = here("outdata/costs_missing_iso3.txt"))
 
 
@@ -128,6 +129,12 @@ PSA[, PTcov := 0.0]
 setCosts(PSA, intervention = intname, regimen = regname)
 PSA <- runallfuns(PSA)
 I0 <- resultnoHIV(PSA)
+## NOTE correction on AEs:
+## multiply by ptc not hhc:
+I0[, c("fracAE", "fracSAE") := .(
+  fracAE * ptc / (hhc + 1e-9),
+  fracSAE * ptc / (hhc + 1e-9)
+)]
 ## PT coverage & regimen
 I0[, intervention := intname]
 I0[, `PT regimen` := regname]
@@ -136,7 +143,7 @@ I0[, hhc := 0.0]
 PSA[, summary(progn)]
 PSA[, summary(coprev)]
 I0[, sum(hhc) / 1e3]
-I0[iso3 == "ZWE" & repn == 1, ]
+I0[iso3 == "ZWE" & repn == 1]
 
 ## ====== INTERVENTIONS
 ## NOTE all intervention scenarios include finding all coprev & appropriate ATT:
@@ -152,9 +159,15 @@ PSA[, RR := 1.0] # set PT efficacy
 setCosts(PSA, intervention = intname, regimen = regname)
 PSA <- runallfuns(PSA) # calculate
 I10 <- resultnoHIV(PSA)
+## NOTE correction on AEs:
+## multiply by ptc not hhc:
+I10[, c("fracAE", "fracSAE") := .(
+  fracAE * ptc / (hhc + 1e-9),
+  fracSAE * ptc / (hhc + 1e-9)
+)]
 I10[, intervention := intname]
 I10[, `PT regimen` := regname]
-I10[iso3 == "ZWE" & repn == 1, ]
+I10[iso3 == "ZWE" & repn == 1]
 
 ## === PT to eligible (ie with test)
 cat("=== PT to eligible w/test\n")
@@ -179,6 +192,12 @@ setCosts(
 )
 PSA <- runallfuns(PSA)
 I1F <- resultnoHIV(PSA)
+## NOTE correction on AEs:
+## multiply by ptc not hhc:
+I1F[, c("fracAE", "fracSAE") := .(
+  fracAE * ptc / (hhc + 1e-9),
+  fracSAE * ptc / (hhc + 1e-9)
+)]
 I1F[, intervention := paste0(intname, " (w/ test)")]
 I1F[, `PT regimen` := regname]
 I1F[iso3 == "ZWE" & repn == 1]
@@ -207,6 +226,12 @@ setCosts(
 )
 PSA <- runallfuns(PSA)
 I1G <- resultnoHIV(PSA)
+## NOTE correction on AEs:
+## multiply by ptc not hhc:
+I1G[, c("fracAE", "fracSAE") := .(
+  fracAE * ptc / (hhc + 1e-9),
+  fracSAE * ptc / (hhc + 1e-9)
+)]
 I1G[, intervention := paste0(intname, " (w/o test)")]
 I1G[, `PT regimen` := regname]
 I1G[iso3 == "ZWE" & repn == 1]
@@ -214,12 +239,15 @@ I1G[iso3 == "ZWE" & repn == 1]
 
 ## join
 IV <- rbindlist(list(I10, I1F, I1G))
+IV[, table(intervention)] #only HHCMs
 
+## no HHCM
 I0[, `PT regimen` := NULL]
 I0[, intervention := NULL]
 
 ## distinguish baseline names
 ne <- (length(tosave) - 1)
+## adding 0 to distinguish from intervention scenarios
 tojoin <- paste0(tosave[5:ne], 0)
 names(I0)[5:ne] <- tojoin
 tojoin <- names(I0)[1:ne]

@@ -55,30 +55,35 @@ agz <- c(
 F3_ICERdata <- table_resources <- table_outcomes <- AEests <- etable_NN <- tabzHE <- list()
 HED <- list()
 for (ag in agz) {
+  ## NOTE this includes no HHCM as baseline
   tmp <- fread(gh("outdata/table_HE_{ag}.csv"))
   tabzHE[[ag]] <- tmp
+  ## NOTE this data is relative to no HHCM, for TPT versions only
   tmp <- fread(gh("outdata/etable_NN_{ag}.csv"))
   tmp[, acat := ag]
   etable_NN[[ag]] <- tmp
+  ## NOTE now stratified w/ or w/o test
   tmp <- fread(gh("outdata/AEests_{ag}.csv"))
   AEests[[ag]] <- tmp
+  ## NOTE this data incnludes no HHCM
   tmp <- fread(gh("outdata/table_outcomes_{ag}.csv"))
   table_outcomes[[ag]] <- tmp
+  ## NOTE this data includes no HHCM
   tmp <- fread(gh("outdata/table_resources_{ag}.csv"))
   table_resources[[ag]] <- tmp
+  ## NOTE these data include ICERs for HHCM relative to no HHCM
   tmp <- fread(gh("outdata/F3_ICERdata_{ag}.csv"))
   F3_ICERdata[[ag]] <- tmp
+  ## NOTE this data is relative to no HHCM
   load(gh("outdata/HEdata_{ag}.Rdata"))
   HED[[ag]] <- CEC
 }
 tabzHE <- rbindlist(tabzHE)
 etable_NN <- rbindlist(etable_NN)
-
 AEests <- rbindlist(AEests)
 table_outcomes <- rbindlist(table_outcomes)
 table_resources <- rbindlist(table_resources)
 F3_ICERdata <- rbindlist(F3_ICERdata)
-
 tabzHE$acat <- factor(tabzHE$acat, levels = agz, ordered = TRUE)
 etable_NN$acat <- factor(etable_NN$acat, levels = agz, ordered = TRUE)
 names(AEests)[2] <- "acat"
@@ -90,10 +95,9 @@ table_resources$acat <- factor(
   ordered = TRUE
 )
 F3_ICERdata$acat <- factor(F3_ICERdata$acat, levels = agz, ordered = TRUE)
-
 HED <- rbindlist(HED)
 
-## NNT: save
+## NNT:
 ggplot(etable_NN, aes(acat, value, fill = quantity)) +
   facet_grid(variable ~ intervention) +
   geom_bar(stat = "identity", position = "dodge") +
@@ -107,6 +111,7 @@ ggsave(file = gh("outdata/upload/age_NNT.png"), w = 10, h = 10)
 
 ## --- tables
 ## outcomes: save
+## NOTE does not include include no HHCM
 TO <- melt(
   table_outcomes[rtype == "incremental"],
   id = c("acat", "variable", "rtype")
@@ -126,8 +131,9 @@ TO <- TO[, .(
 fwrite(TO, file = gh("outdata/upload/age_inc_outcomes.csv"))
 
 ## resources: save
+## NOTE does not include include no HHCM
 TR <- melt(
-  table_outcomes[rtype == "incremental"],
+  table_resources[rtype == "incremental"],
   id = c("acat", "variable", "rtype")
 )
 TR <- TR[variable.1 != "No HHCM_None"]
@@ -135,11 +141,10 @@ TR <- dcast(TR, acat + variable.1 ~ variable, value.var = "value")
 TR <- TR[, .(
   acat,
   intervention = variable.1,
-  inctb,
-  rsinctb,
-  rrinctb,
-  incdeaths,
-  prevdeaths
+  hhc,
+  ptc,
+  rratt,
+  rsatt
 )]
 
 fwrite(TR, file = gh("outdata/upload/age_inc_resources.csv"))
@@ -204,6 +209,7 @@ paneldat <- data.table(
 ## c) RS, RR inc
 ## d) inc deaths, prev deaths
 
+## NOTE these outputs are relative to no HHCM
 ## make graph
 GPL <- list()
 for (v in paneldat$var) {
@@ -234,56 +240,80 @@ GP <- ggarrange(
   common.legend = TRUE, legend = "top",
   labels = paneldat$lbs
 )
+
 ggsave(GP,
   filename = gh("outdata/upload/age_outcomes_resources.png"),
   w = 10, h = 15
 )
+ggsave(GP,
+  filename = gh("outdata/upload/Figure3.pdf"),
+  w = 10, h = 15
+)
 
 
+## NOTE this can only be about maximal PT in group
+## TODO CHECK whether with or without test
 ## AE look TODO needs splitting by intervention type
 AEL <- AEests
 AEL[, MSAE := getmidz(`Adverse Events`)]
 AEL[, G2pMSAE := getmidz(`Serious Adverse Events`)]
 AEL$acat <- factor(AEL$acat, levels = agz, ordered = TRUE)
-AES <- AEL[, .(MSAE = sum(MSAE), G2pMSAE = sum(G2pMSAE)), by = acat]
-AESM <- melt(AES, id = "acat")
+AES <- AEL[, .(MSAE = sum(MSAE), G2pMSAE = sum(G2pMSAE)), by = .(acat, intervention)]
+AESM <- melt(AES, id = c("acat", "intervention"))
 AELM <- melt(
   AEL,
-  id = c("acat", "WHO region"),
+  id = c("acat", "intervention", "WHO region"),
   measure.vars = c("MSAE", "G2pMSAE")
 )
+AESM[, varlong := ifelse(variable == "MSAE",
+  "Adverse Events", "Serious Adverse Events (Grade 2+)"
+)]
+AELM[, varlong := ifelse(variable == "MSAE",
+  "Adverse Events", "Serious Adverse Events (Grade 2+)"
+)]
 
-ggplot(AESM, aes(acat, value, fill = variable)) +
+
+ggplot(AESM, aes(acat, value, fill = intervention)) +
   geom_bar(stat = "identity", position = "dodge") +
+  facet_wrap(~varlong) +
   scale_y_continuous(label = comma) +
   xlab("Age") +
-  ylab("Number of AEs") +
-  theme_classic() +
-  ggpubr::grids()
+  ylab("Number of Adverse Events") +
+  theme_linedraw() +
+  theme(
+    legend.position = "top",
+    legend.title = element_blank(),
+    axis.text.x = element_text(angle = 45, hjust = 1)
+  )
 
 ggsave(file = gh("outdata/upload/age_AE.png"), w = 7, h = 5)
 
 ggplot(
   AELM,
-  aes(acat, value, col = `WHO region`, group = paste(`WHO region`, variable))
+  aes(acat, value,
+    col = `WHO region`,
+    group = paste(`WHO region`, variable, intervention)
+  )
 ) +
-  facet_wrap(~variable) +
+  facet_grid(varlong ~ intervention) +
   geom_line() +
   geom_point() +
   scale_y_continuous(label = comma) +
   xlab("Age") +
-  ylab("Number of AEs") +
-  theme_linedraw()
+  ylab("Number of Adverse Events") +
+  theme_linedraw() +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1)
+  )
 
-ggsave(file = gh("outdata/upload/age_AEreg.png"), w = 10, h = 5)
+ggsave(file = gh("outdata/upload/age_AEreg.png"), w = 8, h = 6)
 
 
-tmp <- melt(
-  AEests,
-  id.vars = c("WHO region", "acat"),
-  measure.vars = c("Adverse Events", "Serious Adverse Events")
-)
-tmp <- dcast(tmp, variable + acat ~ `WHO region`, value.var = "value")
+tmp <- AEests[, .(
+  `WHO region`,
+  acat, intervention,
+  `Adverse Events`, `Serious Adverse Events`
+)]
 fwrite(tmp, file = gh("outdata/upload/age_reg_AE.csv"))
 
 ## reformat
@@ -295,7 +325,6 @@ tabzHE[,
     getmidz(`TPT for eligible (w/o test)_Lfx`)
   )
 ]
-
 
 them <- melt(
   tabzHE[, .(acat, qty = variable, none, ACF, TPT_test, TPT_notest)],
@@ -309,7 +338,7 @@ them$variable <- factor(
   ordered = TRUE
 )
 
-
+## NOTE includes no HHCM
 ggplot(them, aes(acat, value, col = variable, group = paste(qty, variable))) +
   geom_line() +
   facet_grid(qty ~ ., scales = "free_y")
@@ -318,6 +347,8 @@ ggplot(them, aes(acat, value, col = variable, group = paste(qty, variable))) +
 ## ggplot(them[qty=="ICER"],aes(acat,value,fill=variable,group=variable))+
 ##   geom_bar(stat="identity",position="dodge")
 
+## NOTE ICERs relative to no HHCM
+them[qty == "ICER"]
 tmp <- them[qty == "ICER" & grepl("TPT", variable)]
 tmp[,
   var := ifelse(
@@ -351,6 +382,7 @@ ggplot(
 ggsave(file = gh("outdata/upload/age_ICER.png"), w = 7, h = 5)
 
 
+## NOTE includes no HHCM
 ## costs: save
 ggplot(
   them[qty == "cost"],
@@ -365,7 +397,7 @@ ggplot(
 
 ggsave(file = gh("outdata/upload/age_costs.png"), w = 7, h = 5)
 
-
+## NOTE includes no HHCM
 ## deaths: save
 ggplot(
   them[qty == "deaths"],
@@ -382,6 +414,9 @@ ggplot(
 ggsave(file = gh("outdata/upload/age_deaths.png"), w = 7, h = 5)
 
 
+## NOTE these cumulators are by age, cumulating across age
+## the increments **relative to no HHCM**
+
 ## cumulators
 tmp <- them[qty == "Dcost"]
 tmp[, cc := cumsum(value), by = variable]
@@ -396,11 +431,11 @@ ggplot(tmp, aes(acat, cc, col = variable, group = variable)) +
   geom_line() +
   ggtitle("Deaths")
 
+## NOTE in each acat the increment relative to no HHCM
 ## --- new thinking on PT rollout on top of intervention
 roll <- them[!acat %in% c("[0,5)", "[5,15)")]
 roll <- roll[qty %in% c("cost", "lys")]
 roll <- roll[variable != "none"]
-
 roll <- dcast(roll, acat + variable ~ qty, value.var = "value")
 
 ggplot(roll, aes(lys, cost, col = acat, shape = variable)) +
@@ -408,6 +443,7 @@ ggplot(roll, aes(lys, cost, col = acat, shape = variable)) +
   theme_linedraw() +
   expand_limits(x = c(0, NA), y = c(0, NA))
 
+## NOTE this version is incremental against ACF within each acat
 ## relative to ACF
 rollw <- dcast(roll, acat ~ variable, value.var = c("cost", "lys"))
 rollw[
@@ -434,9 +470,10 @@ ggplot(rollw, aes(-lys, cost, col = acat, shape = strategy)) +
   theme_linedraw() +
   expand_limits(x = c(0, NA), y = c(0, NA))
 
-
+## NOTE ICER of adding TPT on top of ACF, within each acat
 rollw[, icer := 1e6 * cost / -lys]
 
+## extra
 rollw <- rbind(
   data.table(
     acat = rep("[0,15)", 2),
@@ -449,37 +486,72 @@ rollw <- rbind(
 )
 rollw$acat <- factor(rollw$acat, levels = unique(rollw$acat), ordered = TRUE)
 
-
+## cumulatives are of adding in acats for TPT on top of ACF, within each strategy
 rollw[, rnk := rank(icer), by = strategy]
 rollw[, ccost := cumsum(cost), by = strategy]
 rollw[, clys := cumsum(lys), by = strategy]
 rollw <- rollw[order(strategy, rnk)]
+## for annotation
 rollw[, ccost2 := c(0, rev(rev(ccost)[-1])), by = strategy]
 rollw[, clys2 := c(0, rev(rev(clys)[-1])), by = strategy]
 rollw[, ccost2 := (ccost2 + ccost) / 2]
 rollw[, clys2 := (clys2 + clys) / 2]
 rollw[icer == 0, icer := NA]
 rollw[, ccost2 := ccost2 + ifelse(strategy == "notest", -1, +1)]
+rollw[
+  ,
+  `PT strategy` := ifelse(strategy == "notest",
+    "without TBI test",
+    "with TBI test"
+  )
+]
+
+## labels & positions
+rollw[, icrtxt := ifelse(!is.na(icer), paste0("$", round(icer)), NA_character_)]
+rollw[, hj := ifelse(strategy == "notest", 5e2, -5e3)]
+rollw[strategy == "notest" & acat == "[65,Inf)", hj := -1.3e3]
+rollw[, vj := ifelse(strategy == "notest", 0, -1)]
 
 
+## expansion
 ggplot(
   rollw,
-  aes(x = -clys, y = ccost, col = acat, group = strategy, shape = strategy)
+  aes(
+    x = -clys, y = ccost, col = acat,
+    group = strategy, shape = `PT strategy`
+  )
 ) +
-  geom_point() +
   geom_path() +
-  geom_text(aes(-clys2, ccost2, label = round(icer)), col = 1) +
+  geom_point(size = 3) +
+  geom_text_repel(
+    aes(x = -clys, y = ccost,
+        col = acat, label = acat),
+    size = 3,
+    fontface = "italic",
+    show.legend = FALSE
+  ) +
+  scale_shape_discrete(solid = FALSE) +
+  geom_text(aes(-clys2 + hj,
+                ccost2 + vj,
+                label = icrtxt),
+    col = 1, vjust = 0, hjust = 0, fontface = "bold"
+  ) +
+  scale_x_continuous(label = comma) +
   xlab("DALYs averted") +
   ylab("Incremental costs (M US$)") +
-  theme_linedraw() +
-  guides(colour = guide_legend("Age"))
+  theme_classic() +
+  guides(colour = guide_legend("Ages additionally\nreceiving PT")) +
+  ggpubr::grids()
+
 
 ggsave(file = gh("outdata/upload/expansion_global.png"), w = 7, h = 5)
+ggsave(file = gh("outdata/upload/Figure4.pdf"), w = 7, h = 5)
 
 
 
 ## ------- CEA plane
 
+## NOTE compared to no HHCM
 ## this has comparison: do nothing
 tmp <- dcast(
   them[qty %in% c("Dcost", "Ddeaths")],
@@ -499,7 +571,7 @@ ggplot(
   theme_classic() +
   ggpubr::grids()
 
-## this has comparison: TPT vs ACF only
+## NOTEthis has comparison: TPT vs ACF only
 tmp <- dcast(
   them[variable != "none" & qty %in% c("Dcost", "Ddeaths")],
   acat ~ qty + variable,
@@ -526,12 +598,12 @@ tmp <- dcast(
   value.var = "value"
 )
 
-
+## NOTE this has comparison: TPT vs ACF only
 ## global CE
 tmp[
   ,
   icer := (Dcost_TPT_notest - Dcost_ACF) / (Dlys_TPT_notest - Dlys_ACF)
-] # TODO check
+]
 tmp[, 1e6 * icer]
 
 
@@ -557,6 +629,7 @@ ggplot(
 ggsave(file = gh("outdata/upload/age_CE_global.png"), w = 7, h = 5)
 
 
+## NOTE CE plane of TPT (no test) vs ACF, in each acat, by country
 ## 30 HCB list:
 HEDR <- HED[iso3 %in% HBC[g.hbc == TRUE, iso3]]
 tmp <- dcast(
@@ -568,7 +641,6 @@ tmp[, DC := `cost_TPT for eligible (w/o test)_Lfx` - `cost_HHCM, no TPT_None`]
 tmp[, DL := `lys_TPT for eligible (w/o test)_Lfx` - `lys_HHCM, no TPT_None`]
 tmp$iso3 <- factor(tmp$iso3, levels = sort(unique(tmp$iso3)), ordered = TRUE)
 tmp$acat <- factor(tmp$acat, levels = agz, ordered = TRUE)
-
 
 GP <- ggplot(tmp, aes(-DL, DC, label = acat, col = acat)) +
   geom_point() +
@@ -587,9 +659,7 @@ GP <- ggplot(tmp, aes(-DL, DC, label = acat, col = acat)) +
 ggsave(GP, file = gh("outdata/upload/age_CE_30hbc.png"), w = 14, h = 7)
 
 
-## TODO more on ICERs
-
-## CHECK
+## exploration
 tmp <- dcast(
   them[variable != "none" & qty %in% c("Ddeaths", "Dlys")],
   acat ~ qty + variable,
@@ -601,11 +671,11 @@ tmp <- melt(tmp[, .(acat, rat_ACF, rat_TPT)], id = "acat")
 
 ggplot(tmp, aes(acat, value, fill = variable, group = variable)) +
   geom_bar(stat = "identity", position = "dodge")
-## broadly as expected; but why does TPT one go up before coming down? TODO
+## broadly as expected
 
-
+## NOTE this whole section is as with the above expansion
+## i.e. the ICERs are of adding TPT on top of ACF, within each acat, by country
 ## --------- expansion for countries
-
 tmp <- dcast(
   HEDR,
   iso3 + acat + gdp ~ intervention + `PT regimen`,
@@ -681,7 +751,7 @@ tmp[, `CE @ GDP/2` := ifelse(icer / 1e6 < gdp / 2, "yes", "no")]
 tmp[, `CE @ GDP` := ifelse(icer / 1e6 < gdp / 1, "yes", "no")]
 tmp
 
-tmp <- tmp[iso3 != "PNG"] # BUG
+tmp <- tmp[iso3 != "PNG"] # BUG TODO 
 
 
 ## cuts
@@ -754,26 +824,87 @@ ggsave(file = gh("outdata/upload/expansion_HBC.png"), w = 18, h = 10)
 library(sf)
 library(wbmapdata) ## https://github.com/petedodd/wbmapdata
 
+## NOTE these are relative to no HHCM within age group
 ## prepare data
-mpd <- HED[
+mpd1 <- HED[
   intervention == "TPT for eligible (w/o test)" &
     `PT regimen` == "Lfx"
 ]
-okacat <- c("[0,5)", "[5,15)", "[15,25)", "[25,35)", "[35,45)")
+mpd2 <- HED[
+  intervention == "HHCM, no TPT" &
+    `PT regimen` == "None"
+]
 
-## mpd[1:10][, .((cost - cost0) / (lys0 - lys), cpda)] #check
-mpd <- mpd[acat %in% okacat]
-mpd <- mpd[,
+## restrict to 15-45 only
+okacat <- c("[15,25)", "[25,35)", "[35,45)")
+mpd1 <- mpd1[acat %in% okacat]
+mpd2 <- mpd2[acat %in% okacat]
+
+## sum and merge
+mpd1 <- mpd1[,
   .(
-    cost = sum(cost), cost0 = sum(cost0),
-    lys = sum(lys), lys0 = sum(lys0),
+    cost1 = sum(cost), cost10 = sum(cost0),
+    lys1 = sum(lys), lys10 = sum(lys0),
     gpd = unique(gdp)
   ),
   by = iso3
 ]
-mpd[, cpda := (cost - cost0) / (lys0 - lys + 1e-9)]
+mpd2 <- mpd2[,
+  .(
+    cost2 = sum(cost), cost20 = sum(cost0),
+    lys2 = sum(lys), lys20 = sum(lys0),
+    gpd = unique(gdp)
+  ),
+  by = iso3
+]
+mpd <- merge(mpd1, mpd2, by = c("iso3", "gpd"), all = TRUE)
+
+## CE of adding TPT on top of ACF, average 15-45, by country
+mpd[, cpda := (cost1 - cost2) / (lys2 - lys1 + 1e-9)]
 mpd[, cpda_over_gdp := 100 * cpda / gpd]
 
+## using forcats to order by cpda_over_gdp
+ggplot(mpd, aes(
+  forcats::fct_reorder(iso3, cpda_over_gdp),
+  cpda_over_gdp
+)) +
+  geom_point() +
+  coord_flip() +
+  geom_hline(yintercept = 0, lty = 2, col = "red") +
+  theme_minimal()
+
+ggsave(file = gh("outdata/age_ICER_ordered.pdf"), w = 7, h = 20)
+
+
+## do as categorical colors
+## use cost saving as darkest etc
+mpd[, cpda_cat := cut(
+  cpda_over_gdp,
+  breaks = c(-Inf, 0, 25, 50, 100, 250, 500, Inf),
+  labels = c(
+    "Cost-saving",
+    "<30%",
+    "30-50%",
+    "50-100%",
+    "100-300%",
+    "300-500%",
+    ">500%"
+  )
+)]
+
+mpd[, table(cpda_cat)]
+## Cost-saving        <30%      30-50%     50-100%    100-300%    300-500%       >500% 
+## 60                  90          17           3           3           2           2 
+
+clz <- c(
+  "Cost-saving" = "#1B7837FF",
+  "<30%" = "#007FFFFF",
+  "30-50%" = "#4CC3FFFF",
+  "50-100%" = "#99EDFFFF",
+  "100-300%" = "#CCFFFFFF",
+  "300-500%" = "#FFEE99FF",
+  ">500%" = "#FF7F00FF"
+)
 
 ## merge in
 mpdata <- sp::merge(mpd, world, by = "iso3", all.y = TRUE)
@@ -781,28 +912,17 @@ mpdata <- sp::merge(mpd, world, by = "iso3", all.y = TRUE)
 ## convert & add mid-coords
 mp <- st_as_sf(mpdata)
 
-## library(colorspace)
+## choose a projection
+mpt <- st_transform(mp, 4326)
 
 ##  version without points
-p <- ggplot(data = mp) +
-  geom_sf(aes(fill = cpda_over_gdp)) +
-  scale_fill_fermenter(
+p <- ggplot(data = mpt) +
+  geom_sf(aes(fill = cpda_cat)) +
+  scale_fill_manual(
     name = "ICER / pcGDP (%)",
-    type = "div", 
-    na.value = "grey",
-    breaks = c(0, 10, 30, 50,
-               100,
-               200, 300, 400, 500),
-    palette = "RdBu", direction = -1,
-    trans = "sqrt"
+    values = clz,
+    na.value = "grey"
   ) +
-    ## scale_fill_fermenter(
-  ##   name = "ICER / pcGDP (%)",
-  ##   na.value = "grey",
-  ##   breaks = c(0,10, 30, 50, 100, 250, 500),
-  ##   palette = "Greens", direction = 1,
-  ##   trans = "sqrt"
-  ## ) +
   theme_minimal() +
   theme(
     legend.position = "right",
@@ -811,10 +931,6 @@ p <- ggplot(data = mp) +
     axis.text.y = element_blank(),
     legend.key.width = unit(2, "lines"),
     legend.key.height = unit(1, "lines")
-  ) +
-  guides(
-    fill = guide_colourbar(order = 1, position = "top") ## ,
-    ## size = guide_legend(order = 2, position = "bottom")
   )
 p
 
@@ -823,17 +939,8 @@ ggsave(p,
   w = 12, h = 10
 )
 
+ggsave(p,
+  file = gh("outdata/upload/Figure5.pdf"),
+  w = 12, h = 10
+)
 
-
-## ## version with points
-## p2 <- p +
-##   geom_sf(
-##     aes(
-##       geometry = mid,
-##       size = as.numeric(redn * tb / 1e3)
-##     ),
-##     show.legend = "point",
-##     shape = 1
-##   ) +
-##   scale_size_continuous(name = sznm)
-## p2
