@@ -240,14 +240,133 @@ GP <- ggarrange(
   common.legend = TRUE, legend = "top",
   labels = paneldat$lbs
 )
+GP
 
 ggsave(GP,
   filename = gh("outdata/upload/age_outcomes_resources.png"),
   w = 10, h = 15
 )
+
+## === AE data
+## first trying to reformat above with aggregation & unc
+AEG <- copy(AEests)
+AEG[, c("MSAE", "MSAE.lo", "MSAE.hi") := xyz_to_mlh(`Adverse Events`)]
+AEG[
+  ,
+  c(
+    "G2pSAE",
+    "G2pSAE.lo",
+    "G2pSAE.hi"
+  ) := xyz_to_mlh(`Serious Adverse Events`)
+]
+AEG <- melt(
+  AEG[, .(
+    g_whoregion = `WHO region`,
+    acat, intervention,
+    MSAE, MSAE.S = abs(MSAE.lo - MSAE.hi) / 3.92,
+    G2pSAE, G2pSAE.S = abs(G2pSAE.lo - G2pSAE.hi) / 3.92
+  )],
+  id = c("g_whoregion", "acat", "intervention")
+)
+AEG[, type := ifelse(grepl("\\.S", variable), "S", "m")]
+AEG[, variable := gsub("\\.S", "", variable)]
+AEG <- dcast(AEG,
+  acat + intervention + g_whoregion + variable ~ type,
+  value.var = "value"
+)
+AEG <- AEG[,
+  .(m = sum(m), S = sqrt(sum(S^2))),
+  by = .(acat, intervention, variable)
+]
+AEG <- AEG[, .(acat,
+  qty = variable,
+  h = m + 1.96 * S, l = m - 1.96 * S, m, Intervention = intervention
+)]
+AEG <- merge(AEG,
+  unique(tmp[, intervention, Intervention]),
+  by = "Intervention", all.x = TRUE
+)
+xtra <- unique(AEG[, .(acat, qty)])
+xtra[
+  ,
+  c("h", "l", "m", "intervention") := .(
+    0, 0, 0, "A"
+  )
+]
+xtra <- merge(xtra, unique(tmp[, intervention, Intervention]),
+  by = "intervention", all.x = TRUE
+)
+AEG <- rbind(AEG, xtra)
+
+## add on to main data
+tmp2 <- rbind(tmp, AEG)
+
+## graph
+paneldat <- data.table(
+  var = c(
+    "hhc", "ptc",
+    "rsatt", "rratt",
+    "rsinctb", "rrinctb",
+    "incdeaths", "prevdeaths",
+    "MSAE", "G2pSAE"
+  ),
+  ttl = c(
+    "Household contacts",
+    "Preventive therapy courses",
+    "Rifampicin-sensitive ATT courses",
+    "Rifampicin-resistant ATT courses",
+    "Rifampicin-sensitive incident tuberculosis",
+    "Rifampicin-resistant incident tuberculosis",
+    "Incidence tuberculosis deaths",
+    "Prevalence tuberculosis deaths",
+    "Adverse Events",
+    "Serious Adverse Events"
+  ),
+  lbs = c("A", "", "", "", "B", "", "", "", "C", "")
+)
+
+
+## NOTE these outputs are relative to no HHCM
+## make graph
+GPL <- list()
+for (v in paneldat$var) {
+  pd <- position_dodge(width = 0.2)
+  GPL[[v]] <- ggplot(
+    tmp2[qty == v],
+    aes(acat, m,
+      ymin = l, ymax = h,
+      col = Intervention, group = Intervention, shape = Intervention
+    )
+  ) +
+    geom_line() +
+    scale_colour_paletteer_d("ltc::trio1") +
+    geom_hline(yintercept = 0, lty = 2) +
+    geom_point(position = pd) +
+    scale_shape(solid = FALSE) +
+    scale_y_continuous(label = comma) +
+    geom_errorbar(width = 0.2, position = pd) +
+    theme_linedraw() +
+    labs(
+      x = "Age (years)", y = "Incremental value",
+      title = paneldat[var == v, ttl]
+    )
+}
+
+GP <- ggarrange(
+  plotlist = GPL,
+  nrow = 5, ncol = 2,
+  common.legend = TRUE, legend = "top",
+  labels = paneldat$lbs
+)
+GP
+
+ggsave(GP,
+  filename = gh("outdata/upload/age_outcomes_resources_long.png"),
+  w = 10, h = 16
+)
 ggsave(GP,
   filename = gh("outdata/upload/Figure3.pdf"),
-  w = 10, h = 15
+  w = 10, h = 16
 )
 
 
@@ -256,7 +375,10 @@ AEL <- AEests
 AEL[, MSAE := getmidz(`Adverse Events`)]
 AEL[, G2pMSAE := getmidz(`Serious Adverse Events`)]
 AEL$acat <- factor(AEL$acat, levels = agz, ordered = TRUE)
-AES <- AEL[, .(MSAE = sum(MSAE), G2pMSAE = sum(G2pMSAE)), by = .(acat, intervention)]
+AES <- AEL[,
+  .(MSAE = sum(MSAE), G2pMSAE = sum(G2pMSAE)),
+  by = .(acat, intervention)
+]
 AESM <- melt(AES, id = c("acat", "intervention"))
 AELM <- melt(
   AEL,
