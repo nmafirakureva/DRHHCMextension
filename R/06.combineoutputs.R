@@ -149,6 +149,46 @@ TR <- TR[, .(
 
 fwrite(TR, file = gh("outdata/upload/age_inc_resources.csv"))
 
+## rolling/cumulative versions of the above
+TOR <- copy(TO)
+TOR <- melt(TOR, id = c("acat", "intervention"))
+TOR[, c("m", "l", "h") := xyz_to_mlh(value)]
+TOR[, s := abs(l - h) / 3.92]
+TOR[, v := s^2]
+TOR[, cm := cumsum(m), by = .(intervention, variable)]
+TOR[, cv := cumsum(v), by = .(intervention, variable)]
+TOR[, c("cl", "ch") := .(cm - 1.96 * sqrt(cv), cm + 1.96 * sqrt(cv))]
+TOR[, txt := paste0(see(cm), " (", see(cl), " to ", see(ch), ")")]
+TOR <- dcast(
+  TOR[, .(acat, intervention, variable, txt)],
+  acat + intervention ~ variable,
+  value.var = "txt"
+)
+
+fwrite(TOR, file = gh("outdata/upload/age_inc_outcomes_cumulative.csv"))
+
+TRR <- copy(TR)
+TRR <- melt(TRR, id = c("acat", "intervention"))
+TRR[, c("m", "l", "h") := xyz_to_mlh(value)]
+TRR[, s := abs(l - h) / 3.92]
+TRR[, v := s^2]
+TRR[, cm := cumsum(m), by = .(intervention, variable)]
+TRR[, cv := cumsum(v), by = .(intervention, variable)]
+TRR[, c("cl", "ch") := .(cm - 1.96 * sqrt(cv), cm + 1.96 * sqrt(cv))]
+TRR[
+  cm < 0,
+  txt := paste0("-", see(-cm), " (-", see(-cl), " to -", see(-ch), ")")
+]
+TRR[cm >= 0, txt := paste0(see(cm), " (", see(cl), " to ", see(ch), ")")]
+TRR <- dcast(TRR[, .(acat, intervention, variable, txt)],
+  acat + intervention ~ variable,
+  value.var = "txt"
+)
+
+fwrite(TRR, file = gh("outdata/upload/age_inc_resources_cumulative.csv"))
+
+
+
 ## graphical version data
 tmpo <- table_outcomes[rtype == "incremental"]
 tmpr <- table_resources[rtype == "incremental"]

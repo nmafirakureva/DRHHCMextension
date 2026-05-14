@@ -34,3 +34,6 @@ upload.to.sheets("age_inc_outcomes.csv", shid, pulmsa)
 upload.to.sheets("age_inc_resources.csv", shid, pulmsa)
 upload.to.sheets("age_reg_AE.csv", shid, pulmsa)
 ## upload.to.sheets("table_HE.csv",shid,pulmsa)
+
+upload.to.sheets("age_inc_outcomes_cumulative.csv", shid, pulmsa)
+upload.to.sheets("age_inc_resources_cumulative.csv", shid, pulmsa)
