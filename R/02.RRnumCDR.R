@@ -107,6 +107,36 @@ NR <- N[, .(
   rrmdr_15plus_tx = conf_rrmdr_tx + unconf_rrmdr_tx - rrmdr_014_tx
 )]
 
+# PNG & USA are missing unconf_rrmdr_tx so have NA for rrmdr_15plus_tx
+(missing <- NR[is.na(rrmdr_15plus_tx),])
+N[iso3 %in% missing$iso3 & conf_rrmdr_tx>0,.(country, iso3, rrmdr_014_tx, conf_rrmdr_tx, unconf_rrmdr_tx)] 
+
+# Impute missing unconf values using regional proportions
+# Step 1: compute regional proportions
+N[, prop_unconf_region := 
+    sum(unconf_rrmdr_tx, na.rm = TRUE) /
+    sum(conf_rrmdr_tx + unconf_rrmdr_tx, na.rm = TRUE),
+  by = g_whoregion]
+
+N[, .(mean(prop_unconf_region, na.rm = TRUE)
+), by = g_whoregion]
+
+# Step 2: impute missing unconf values
+N[, unconf_rrmdr_tx := fifelse(
+  is.na(unconf_rrmdr_tx) & !is.na(conf_rrmdr_tx),
+  (prop_unconf_region / (1 - prop_unconf_region)) * conf_rrmdr_tx,
+  unconf_rrmdr_tx
+)]
+
+N[iso3 %in% c("PNG", "USA"),.(conf_rrmdr_tx, unconf_rrmdr_tx, prop_unconf_region)] 
+
+# re-calculate rrmdr_15plus_tx with imputed unconf values
+NR <- N[, .(
+  iso3,
+  rrmdr_014_tx,
+  rrmdr_15plus_tx = conf_rrmdr_tx + unconf_rrmdr_tx - rrmdr_014_tx
+)]
+
 ## RR notifications by age
 rrn_by_age <- merge(
   NMF[, .(iso3, age_group, fn.kids, fn.adlt)],
