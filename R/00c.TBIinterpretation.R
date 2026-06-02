@@ -98,3 +98,14 @@ ggplot(D, aes(age, TBIat30, fill = pr, z = pr * 1e2, group = phz)) +
 ggsave(here("graphs/PR_by_LTBI_age_cor.png"), h = 5, w = 9)
 ggsave(here("outdata/upload/Figure2.pdf"), h = 5, w = 9)
 
+## additional text outputs:
+txto1 <- data.table(
+  qty= "PR at age 15, TBI at 30 = 10%, pH = 0.3",
+  value = PR2(15, -log(1 - 0.1) / 30, 0.3)
+)
+txto2 <- data.table(
+  qty = "PR at age 30, TBI at 30 = 40%, pH = 0.3",
+  value = PR2(30, -log(1 - 0.4) / 30, 0.3)
+)
+txto_pr <- rbind(txto1, txto2)
+fwrite(txto_pr, here("outdata/upload/txto_pr.csv"))
