@@ -87,7 +87,7 @@ tmp <- melt(cum_resources,
 )
 tmp[, c("metric", "stat") := tstrsplit(variable, "_", fixed = TRUE)]
 tmp <- dcast(tmp, intervention + acat + metric ~ stat, value.var = "value")
-tmp[, txt := paste0(see(m), " (", see(l), " - ", see(h), ")")]
+tmp[, txt := paste0(see(m), " (", see(l), " to ", see(h), ")")]
 TOR <- dcast(tmp, intervention + acat ~ metric, value.var = "txt")
 
 nmz <- intersect(vkey$variable, names(TOR))
@@ -148,7 +148,7 @@ tmp <- melt(cum_outcomes,
 )
 tmp[, c("metric", "stat") := tstrsplit(variable, "_", fixed = TRUE)]
 tmp <- dcast(tmp, intervention + acat + metric ~ stat, value.var = "value")
-tmp[, txt := paste0(see(m), " (", see(l), " - ", see(h), ")")]
+tmp[, txt := paste0(see(m), " (", see(l), " to ", see(h), ")")]
 TRR <- dcast(tmp, intervention + acat ~ metric, value.var = "txt")
 
 nmz <- intersect(vkey$variable, names(TRR))
