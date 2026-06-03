@@ -13,10 +13,12 @@ params=(
 )
 
 # Loop through each parameter and execute the R script
+# R --slave --vanilla --args "[5,15)" < 05.outputs.R
 for param in "${params[@]}"; do
     echo "$param";
-    R --slave --vanilla --args "$param" < 05.outputs.R
+    R --slave --vanilla --args "$param" < 05a.outputs.R
 done
 
-# R --slave --vanilla --args "[5,15)" < 05.outputs.R
+R --slave --vanilla < 05b.outputs_allage.R
+
 
