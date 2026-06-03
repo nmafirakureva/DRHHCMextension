@@ -29,11 +29,10 @@ upload.to.sheets <- function(filename, sheetid, sap) {
 ## parameter sheet
 upload.to.sheets("../../data/DRHHCMparms.csv", shid, pulmsa)
 
-## read & upload relevant data
-upload.to.sheets("age_inc_outcomes.csv", shid, pulmsa)
-upload.to.sheets("age_inc_resources.csv", shid, pulmsa)
-upload.to.sheets("age_reg_AE.csv", shid, pulmsa)
-## upload.to.sheets("table_HE.csv",shid,pulmsa)
+flz <- dir(path = "outdata/upload", pattern = "*.csv")
 
-upload.to.sheets("age_inc_outcomes_cumulative.csv", shid, pulmsa)
-upload.to.sheets("age_inc_resources_cumulative.csv", shid, pulmsa)
+## read & upload relevant data
+for( i in seq_along(flz) ) {
+  if(!i %% 4) Sys.sleep(10) #to avoid annoying google sheets API limits
+  upload.to.sheets(flz[i], shid, pulmsa)
+}

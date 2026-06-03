@@ -1,0 +1,13 @@
+intervention,Region,Cost,DALYs
+TPT for eligible (w/ test),AFR,5.7 (3.75 to 8.28),12.1 (8.67 to 15.5)
+TPT for eligible (w/ test),AMR,3.29 (2.1 to 5.01),2.44 (2.02 to 2.96)
+TPT for eligible (w/ test),EMR,1.9 (1.1 to 3.13),2.69 (2.06 to 3.42)
+TPT for eligible (w/ test),EUR,56.6 (38.7 to 71.8),29.2 (22.8 to 35.9)
+TPT for eligible (w/ test),SEA,19.6 (13 to 28.8),38.6 (30.8 to 45.8)
+TPT for eligible (w/ test),WPR,12.9 (3.23 to 31.2),15 (6.14 to 29.9)
+TPT for eligible (w/o test),AFR,5.96 (3.88 to 8.51),12 (8.57 to 15.5)
+TPT for eligible (w/o test),AMR,3.35 (2.16 to 5.07),2.49 (2.05 to 2.98)
+TPT for eligible (w/o test),EMR,2.18 (1.22 to 3.65),2.65 (2.01 to 3.4)
+TPT for eligible (w/o test),EUR,54.9 (36.9 to 70.6),30 (23.5 to 36.8)
+TPT for eligible (w/o test),SEA,20.2 (13.3 to 29.9),37.9 (30.3 to 45.4)
+TPT for eligible (w/o test),WPR,13.4 (3.44 to 31.9),15 (6.04 to 29.7)

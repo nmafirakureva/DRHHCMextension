@@ -42,7 +42,7 @@ PSA <- rbindlist(PSA)
 PSA[, `PT regimen` := NULL]
 PSA$acat <- factor(PSA$acat, levels = agz, ordered = TRUE)
 
-## cumulative resources
+## === cumulative resources
 PSA <- PSA[order(intervention, repn, acat)]
 
 cum_resource <- PSA[
@@ -101,7 +101,7 @@ setnames(TOR, nmz2)
 fwrite(TOR, file = gh("outdata/upload/age_inc_resources_cumulative.csv"))
 
 
-## cumulative outcomes
+## === cumulative outcomes
 cum_outcome <- PSA[
   g_whoregion == "Global", .(
       inctb  = cumsum(Dinctb),
@@ -274,5 +274,51 @@ fwrite(tmp_incremental,
 )
 
 
-## TODO check lys are actually DALYs
-## TODO ICERs for what? could do age x region table?
+## --- reg totals pc
+pc_total <- allage[
+  intervention != "HHCM, no PT" &
+    variable %in% c("Dcost", "Dlys")
+]
+pc_total <- dcast(pc_total,
+  repn + intervention + variable ~ g_whoregion,
+  value.var = "value"
+)
+pc_total[,
+  c("AFR", "AMR", "EMR", "EUR", "SEA", "WPR") :=
+    lapply(.SD, function(x) 100 * x / `Global`),
+  .SDcols = c("AFR", "AMR", "EMR", "EUR", "SEA", "WPR")
+]
+pc_total[, quantity := fifelse(variable == "Dcost", "Cost", "DALYs")]
+pc_total[, c("Global","variable") := NULL]
+pc_total <- melt(pc_total, id.vars = c("repn", "intervention", "quantity"))
+pc_total <- pc_total[,
+  .(m = mean(value), l = lo(value), h = hi(value)),
+  by = .(intervention, quantity, variable)
+]
+pc_total[, txt := paste0(see(m), " (", see(l), " to ", see(h), ")")]
+pc_total[, c("m", "l", "h") := NULL]
+pc_total <- dcast(pc_total,
+  intervention + variable ~ quantity,
+  value.var = "txt"
+)
+pc_total <- pc_total[order(intervention, variable)]
+names(pc_total)[names(pc_total) == "variable"] <- "Region"
+
+fwrite(pc_total,
+  file = gh("outdata/upload/all_age_regional_pc_total.csv")
+)
+
+## --- ICERs
+ICER <- PSA[
+  intervention != "HHCM, no PT",
+  .(repn, g_whoregion, acat, intervention, Dcost, Dlys)
+]
+ICER <- ICER[
+  , .(icer = see(-mean(Dcost) / mean(Dlys))),
+  by = .(g_whoregion, acat, intervention)
+]
+
+ICER <- dcast(ICER, intervention + g_whoregion ~ acat, value.var = "icer")
+names(ICER)[names(ICER) == "g_whoregion"] <- "Region"
+
+fwrite(ICER, file = gh("outdata/upload/icers_v_nohhcm_by_ageregion.csv"))

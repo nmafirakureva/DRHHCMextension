@@ -1,0 +1,15 @@
+intervention,Region,"[0,5)","[5,15)","[15,25)","[25,35)","[35,45)","[45,55)","[55,65)","[65,Inf)"
+TPT for eligible (w/ test),AFR,236,382,450,444,492,555,645,"1,030"
+TPT for eligible (w/ test),AMR,"1,410","1,580",732,805,903,"1,020","1,180","1,790"
+TPT for eligible (w/ test),EMR,192,345,899,809,848,941,"1,070","1,560"
+TPT for eligible (w/ test),EUR,"1,700","2,220","1,610","1,480","1,580","1,730","1,950","2,770"
+TPT for eligible (w/ test),SEA,368,532,433,404,435,465,518,776
+TPT for eligible (w/ test),WPR,560,646,940,830,901,978,"1,080","1,670"
+TPT for eligible (w/ test),Global,779,"1,040",873,802,864,949,"1,080","1,590"
+TPT for eligible (w/o test),AFR,236,447,395,404,458,527,623,"1,010"
+TPT for eligible (w/o test),AMR,"1,410","1,530",631,758,872,994,"1,160","1,800"
+TPT for eligible (w/o test),EMR,192,421,992,908,942,"1,030","1,160","1,670"
+TPT for eligible (w/o test),EUR,"1,700","2,130","1,260","1,200","1,340","1,520","1,770","2,600"
+TPT for eligible (w/o test),SEA,368,605,383,373,408,442,498,749
+TPT for eligible (w/o test),WPR,560,729,841,782,871,960,"1,070","1,660"
+TPT for eligible (w/o test),Global,779,"1,060",739,709,790,888,"1,030","1,540"
