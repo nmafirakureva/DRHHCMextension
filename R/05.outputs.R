@@ -140,7 +140,7 @@ AE <- merge(AE, WK[, .(iso3, g_whoregion)], by = "iso3")
 AE <- AE[,
   .(ae = sum(fracAE), sae = sum(fracSAE)),
   by = .(acat, g_whoregion, intervention, repn)
-]
+  ]
 AE <- AE[,
   .(`Adverse Events` = seehere(ae), `Serious Adverse Events` = seehere(sae)),
   by = .(`WHO region` = g_whoregion,
@@ -153,6 +153,7 @@ if (drx == "") {
 }
 
 
+
 ## === cost x country data for appendix
 KK <- IV[,
   .(
@@ -163,6 +164,8 @@ KK <- IV[,
   ),
   by = .(repn, iso3, acat, intervention, `PT regimen`)
 ]
+
+
 
 KK <- KK[,
   .(
@@ -295,7 +298,7 @@ BMR$intervention2 <- factor(
 
 BMR$`PT regimen` <- factor(BMR$`PT regimen`, levels = c("Fq"), ordered = TRUE)
 
-## jj
+
 ## === data for FQR figures
 ## NNT vs prop RR that are FQR (by country)
 IVC <- IV[,
@@ -761,52 +764,6 @@ if (drx == "") {
     ggsave(GP, file = gh("outdata/Sfigure_costs_{ACAT}.png"), w = 25, h = 15)
   }
 
-  ## ## --- understanding odd cost countries
-  ## unique(KK$intervention)
-  ## oddcs <- c("RUS", "KAZ", "PER", "BLR")
-  ## KK[
-  ##   `PT regimen` %in% "Lfx" &
-  ##     intervention == "TPT for eligible",
-  ##   attfrac := `ATT-related` / total
-  ## ]
-  ## tmp <- KK[
-  ##   is.finite(attfrac) &
-  ##     iso3 %in% HBC[g.hbmdr == 1, iso3],
-  ##   .(iso3, attfrac)
-  ## ]
-  ## tmp[, odd := ifelse(iso3 %in% oddcs, TRUE, FALSE)]
-  ## tmp <- merge(tmp, DX, by = "iso3", all.x = TRUE, all.y = FALSE)
-  ## tmp[, cl := ifelse(odd, "red", "black")]
-
-  ## GP <- ggplot(
-  ##   tmp,
-  ##   aes(prop, attfrac,
-  ##     col = I(cl), label = iso3
-  ##   )
-  ## ) +
-  ##   geom_point() +
-  ##   scale_y_continuous(label = percent) +
-  ##   scale_x_continuous(label = percent) +
-  ##   geom_text_repel() +
-  ##   xlab("Proportion of MDR/RR-TB that is FQR") +
-  ##   ylab("Proportion of costs that are ATT-related") +
-  ##   theme_classic() +
-  ##   ggpubr::grids()
-  ## ## GP
-
-  ## if (plt) {
-  ##   ggsave(GP, file = gh("outdata/Sfigure_cost_explore_{ACAT}.png"),
-  ##          w = 10, h = 10)
-  ## }
-
-  ## ## look at unit costs
-  ## C0 <- fread(here("outdata/country_unit_costs.csv"))
-  ## CM <- C0[, .(cost.m = mean(cost.m), cost.me = median(cost.m)), by = unit_cost]
-  ## Codd <- C0[iso3 %in% oddcs, .(iso3, unit_cost, cost.m)]
-  ## Codd <- dcast(Codd, unit_cost ~ iso3, value.var = "cost.m")
-  ## CM <- merge(CM, Codd, by = "unit_cost")
-  ## names(CM)[2:3] <- c("mean", "median")
-  ## fwrite(CM, file = here("outdata/tmp_uc.csv"))
 } # end SA exclusion
 
 
@@ -1162,11 +1119,13 @@ Wo <- makehilo(W, qtys)
 Wo <- merge(
   Wo,
   W[,
-    .(ICER = paste0(round(1e6 * mean(Dcost) / mean(Dlys)))), # NOTE including 1 mln due to scaling above
+    .(ICER = paste0(round(1e6 * mean(Dcost) /
+      mean(Dlys)))), # NOTE including 1 mln due to scaling above
     by = .(acat, `PT regimen`, intervention)
   ],
   by = c("PT regimen", "intervention")
 )
+
 
 ## reformat
 qtys <- c("PT regimen", "intervention", "ICER", qtys)
@@ -1355,3 +1314,65 @@ ALL[`No HHCM_None` == "", `No HHCM_None` := "0"]
 ALL[, variable := gsub("D", "", variable)]
 
 fwrite(ALL, file = gh("outdata/AppendixTable_{ACAT}.csv"))
+
+## ============================================
+## other all age outputs for gathering
+
+## === outcomes table
+IVS <- IV[,
+  .(
+    ## absolute
+    deaths = sum(deaths),
+    AEs = sum(fracAE),
+    SAEs = sum(fracSAE),
+    lys = sum(lys1),
+    incdeaths = sum(incdeaths),
+    prevdeaths = sum(prevdeaths),
+    inctb = sum(inctb),
+    rsatt = sum(rsatt),
+    rratt = sum(rratt),
+    ptc = sum(ptc),
+    hhc = sum(hhc),
+    cost = sum(cost)
+  ),
+  by = .(repn, acat, intervention, `PT regimen`, g_whoregion)
+]
+
+DIVS <- IV[,
+  .(
+    ## increments
+    Ddeaths = sum(deaths - deaths0),
+    DAEs = sum(fracAE - fracAE0),
+    DSAEs = sum(fracSAE - fracSAE0),
+    Dlys = sum(lys1 - lys0),
+    Dincdeaths = sum(incdeaths - incdeaths0),
+    Dprevdeaths = sum(prevdeaths - prevdeaths0),
+    Dinctb = sum(inctb - inctb0),
+    Drsatt = sum(rsatt - rsatt0),
+    Drratt = sum(rratt - rratt0),
+    Dptc = sum(ptc - ptc0),
+    Dhhc = sum(hhc),
+    Dcost = sum(cost - cost0)
+  ),
+  by = .(repn, acat, intervention, `PT regimen`, g_whoregion)
+]
+
+psa <- merge(IVS,
+  DIVS,
+  by = c("repn", "acat", "intervention", "PT regimen", "g_whoregion")
+)
+
+## aggregate over regions for columns
+keepcols <- setdiff(names(psa), c("repn", "acat", "intervention", "PT regimen", "g_whoregion"))
+global <- psa[, lapply(.SD, sum),
+  by = .(repn, acat, intervention, `PT regimen`),
+  .SDcols = keepcols
+]
+global[, g_whoregion := "Global"]
+
+psa <- rbind(psa, global)
+psa$g_whoregion <- factor(psa$g_whoregion,
+  levels = c(sort(unique(WK$g_whoregion)), "Global"), ordered = TRUE
+)
+
+save(psa, file = gh("tmpdata/psa_{ACAT}.Rdata"))

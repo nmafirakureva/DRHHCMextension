@@ -2,41 +2,12 @@
 ## first ICERs
 library(here)
 library(data.table)
-library(ggplot2)
-library(glue)
 library(ggrepel)
 library(ggpubr)
 library(paletteer)
 library(scales)
 
-gh <- function(x) glue(here(x))
-
-getmidz <- function(x) {
-  x <- gsub("\\(.+\\)", "", x)
-  x <- gsub(",", "", x)
-  x <- gsub("\\s+", "", x)
-  as.numeric(x)
-}
-
-## function to extract numbers from "x (y-z)" format
-xyz_to_mlh <- function(x) {
-  x <- gsub(" - ", "to", x)
-  x <- gsub("\\s+", "", x)
-  x <- gsub(",", "", x)
-  m <- as.numeric(gsub("\\(.+\\)", "", x))
-  y <- gsub(".*\\((.+)\\)", "\\1", x)
-  yl <- strsplit(y, split = "to")
-  l <- unlist(lapply(yl, function(x) as.numeric(x[1])))
-  h <- unlist(lapply(yl, function(x) as.numeric(x[2])))
-  return(list(m = m, l = l, h = h))
-}
-
-## test
-test_item <- rep("1,234 (567 to -890)", 2)
-test_item2 <- "-608 (-819 - -437)"
-xyz_to_mlh(test_item)
-xyz_to_mlh(test_item2)
-
+source(here("R/utils/packages_and_commonfuns.R"))
 
 load(here("data/HBC.Rdata"))
 
@@ -148,46 +119,6 @@ TR <- TR[, .(
 )]
 
 fwrite(TR, file = gh("outdata/upload/age_inc_resources.csv"))
-
-## rolling/cumulative versions of the above
-TOR <- copy(TO)
-TOR <- melt(TOR, id = c("acat", "intervention"))
-TOR[, c("m", "l", "h") := xyz_to_mlh(value)]
-TOR[, s := abs(l - h) / 3.92]
-TOR[, v := s^2]
-TOR[, cm := cumsum(m), by = .(intervention, variable)]
-TOR[, cv := cumsum(v), by = .(intervention, variable)]
-TOR[, c("cl", "ch") := .(cm - 1.96 * sqrt(cv), cm + 1.96 * sqrt(cv))]
-TOR[, txt := paste0(see(cm), " (", see(cl), " to ", see(ch), ")")]
-TOR <- dcast(
-  TOR[, .(acat, intervention, variable, txt)],
-  acat + intervention ~ variable,
-  value.var = "txt"
-)
-
-fwrite(TOR, file = gh("outdata/upload/age_inc_outcomes_cumulative.csv"))
-
-TRR <- copy(TR)
-TRR <- melt(TRR, id = c("acat", "intervention"))
-TRR[, c("m", "l", "h") := xyz_to_mlh(value)]
-TRR[, s := abs(l - h) / 3.92]
-TRR[, v := s^2]
-TRR[, cm := cumsum(m), by = .(intervention, variable)]
-TRR[, cv := cumsum(v), by = .(intervention, variable)]
-TRR[, c("cl", "ch") := .(cm - 1.96 * sqrt(cv), cm + 1.96 * sqrt(cv))]
-TRR[
-  cm < 0,
-  txt := paste0("-", see(-cm), " (-", see(-cl), " to -", see(-ch), ")")
-]
-TRR[cm >= 0, txt := paste0(see(cm), " (", see(cl), " to ", see(ch), ")")]
-TRR <- dcast(TRR[, .(acat, intervention, variable, txt)],
-  acat + intervention ~ variable,
-  value.var = "txt"
-)
-
-fwrite(TRR, file = gh("outdata/upload/age_inc_resources_cumulative.csv"))
-
-
 
 ## graphical version data
 tmpo <- table_outcomes[rtype == "incremental"]
@@ -409,6 +340,8 @@ ggsave(GP,
   w = 10, h = 16
 )
 
+## jj
+
 
 ## NOTE this can only be about maximal PT in group
 AEL <- AEests
@@ -474,6 +407,7 @@ tmp <- AEests[, .(
   acat, intervention,
   `Adverse Events`, `Serious Adverse Events`
 )]
+
 fwrite(tmp, file = gh("outdata/upload/age_reg_AE.csv"))
 
 ## reformat

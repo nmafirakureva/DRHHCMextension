@@ -3,7 +3,8 @@ library(data.table)
 library(glue)
 library(ggplot2)
 
-gh <- function(x) glue(here(x))
+gh <- function(x) glue(here::here(x))
+
 ssum <- function(x) sqrt(sum(x^2))
 
 ## other formatters:
@@ -48,6 +49,32 @@ seehere <- function(x) {
     ")"
   )
 }
+
+getmidz <- function(x) {
+  x <- gsub("\\(.+\\)", "", x)
+  x <- gsub(",", "", x)
+  x <- gsub("\\s+", "", x)
+  as.numeric(x)
+}
+
+## function to extract numbers from "x (y-z)" format
+xyz_to_mlh <- function(x) {
+  x <- gsub(" - ", "to", x)
+  x <- gsub("\\s+", "", x)
+  x <- gsub(",", "", x)
+  m <- as.numeric(gsub("\\(.+\\)", "", x))
+  y <- gsub(".*\\((.+)\\)", "\\1", x)
+  yl <- strsplit(y, split = "to")
+  l <- unlist(lapply(yl, function(x) as.numeric(x[1])))
+  h <- unlist(lapply(yl, function(x) as.numeric(x[2])))
+  return(list(m = m, l = l, h = h))
+}
+
+## test
+test_item <- rep("1,234 (567 to -890)", 2)
+test_item2 <- "-608 (-819 - -437)"
+xyz_to_mlh(test_item)
+xyz_to_mlh(test_item2)
 
 
 ## NOTE costs: LVX < MXF; DLM < BDQ
@@ -105,3 +132,4 @@ reformatDdeath <- function(x) {
   front[front != "0"] <- paste0(front[front != "0"], " ", oversplit)
   front
 }
+
