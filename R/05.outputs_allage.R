@@ -4,6 +4,7 @@ library(data.table)
 
 source(here("R/utils/packages_and_commonfuns.R"))
 
+## age categories
 agz <- c(
   "[0,5)",
   "[5,15)",
@@ -13,6 +14,21 @@ agz <- c(
   "[45,55)",
   "[55,65)",
   "[65,Inf)"
+)
+
+## key for variable names
+vkey <- data.table(
+  variable = c(
+    "hhc", "ptc", "rratt", "rsatt", "cost",
+    "AEs", "SAEs",
+    "inctb", "incdeaths", "prevdeaths", "deaths", "lys"
+  ),
+  varname = c(
+    "Household contacts", "PT courses", "RR-ATT", "RS-ATT", "Cost",
+    "Adverse Events", "Serious Adverse Events",
+    "Incident TB episodes", "Incident TB deaths",
+    "Prevalent TB deaths", "Total TB deaths", "DALYs"
+  )
 )
 
 
@@ -44,7 +60,7 @@ cum_resource$acat <- factor(cum_resource$acat, levels = agz, ordered = TRUE)
 
 ## summarize
 cum_resources <- cum_resource[, .(
-  hh_m = mean(hhc), hh_l = lo(hhc), hh_h = hi(hhc),
+  hhc_m = mean(hhc), hhc_l = lo(hhc), hhc_h = hi(hhc),
   ptc_m = mean(ptc), ptc_l = lo(ptc), ptc_h = hi(ptc),
   rsatt_m = mean(rsatt), rsatt_l = lo(rsatt), rsatt_h = hi(rsatt),
   rratt_m = mean(rratt), rratt_l = lo(rratt), rratt_h = hi(rratt),
@@ -73,6 +89,14 @@ tmp[, c("metric", "stat") := tstrsplit(variable, "_", fixed = TRUE)]
 tmp <- dcast(tmp, intervention + acat + metric ~ stat, value.var = "value")
 tmp[, txt := paste0(see(m), " (", see(l), " - ", see(h), ")")]
 TOR <- dcast(tmp, intervention + acat ~ metric, value.var = "txt")
+
+nmz <- intersect(vkey$variable, names(TOR))
+nmz2 <- vkey$varname[match(nmz, vkey$variable)]
+nmz <- c("intervention", "acat", nmz)
+nmz2 <- c("intervention", "acat", nmz2)
+
+setcolorder(TOR, nmz)
+setnames(TOR, nmz2)
 
 fwrite(TOR, file = gh("outdata/upload/age_inc_outcomes_resources.csv"))
 
@@ -127,9 +151,128 @@ tmp <- dcast(tmp, intervention + acat + metric ~ stat, value.var = "value")
 tmp[, txt := paste0(see(m), " (", see(l), " - ", see(h), ")")]
 TRR <- dcast(tmp, intervention + acat ~ metric, value.var = "txt")
 
+nmz <- intersect(vkey$variable, names(TRR))
+nmz2 <- vkey$varname[match(nmz, vkey$variable)]
+nmz <- c("intervention", "acat", nmz)
+nmz2 <- c("intervention", "acat", nmz2)
+
+setcolorder(TRR, nmz)
+setnames(TRR, nmz2)
+
 fwrite(TRR, file = gh("outdata/upload/age_inc_outcomes_cumulative.csv"))
+
+## === regional all-age combo
+
+keepcols <- setdiff(
+  names(PSA),
+  c("repn", "intervention", "g_whoregion", "acat")
+)
+
+allage <- PSA[,
+  lapply(.SD, sum),
+  by = .(repn, intervention, g_whoregion),
+  .SDcols = keepcols
+]
+allage <- melt(allage,
+  id.vars = c("repn", "intervention", "g_whoregion")
+)
+
+## --- for pc diff
+allagepc <- allage[intervention != "HHCM, no PT"]
+allagepc <- dcast(allagepc,
+  repn + g_whoregion + variable ~ intervention,
+  value.var = "value"
+)[, pc := 100 * `TPT for eligible (w/ test)` / `TPT for eligible (w/o test)`]
+allagepc <- allagepc[,
+  .(m = mean(pc), l = lo(pc), h = hi(pc)),
+  by = .(g_whoregion, variable)
+]
+allagepc[, pc := paste0(see(m), " (", see(l), " to ", see(h), ")")]
+allagepc[
+  ,
+  metric := fifelse(substr(variable, 1, 1) == "D", "incremental", "total")
+]
+allagepc[, variable := gsub("^D", "", variable)]
+allagepc <- merge(
+  allagepc,
+  vkey,
+  by = "variable",
+  all.x = TRUE
+)
+allagepc <- dcast(allagepc,
+  g_whoregion + metric ~ varname,
+  value.var = "pc"
+)
+setcolorder(allagepc, vkey$varname)
+
+## NOTE Household contacts and Prevalent TB deaths are unaffected
+allagepc[, c("Household contacts", "Prevalent TB deaths") := NULL]
+
+fwrite(allagepc,
+  file = gh("outdata/upload/all_age_regional_ptpc.csv")
+)
+
+## --- summaries
+allages <- allage[,
+  .(m = mean(value), l = lo(value), h = hi(value)),
+  by = .(intervention, g_whoregion, variable)
+]
+allages[, txt := paste0(see(m), " (", see(l), " to ", see(h), ")")]
+## if first letter of variable is D, then it's incremental
+allages[
+  ,
+  metric := fifelse(substr(variable, 1, 1) == "D", "incremental", "total")
+]
+allages[,variable := gsub("^D", "", variable)]
+allages <- dcast(allages,
+  intervention + g_whoregion + variable ~ metric,
+  value.var = "txt"
+)
+
+allages <- merge(allages,
+  vkey,
+  by.x = "variable",
+  by.y = "variable",
+  all.x = TRUE
+)
+
+allages$varname <- factor(allages$varname,
+  levels = vkey$varname, ordered = TRUE
+)
+allages$g_whoregion <- factor(allages$g_whoregion,
+  levels = c("AFR", "AMR", "EMR", "EUR", "SEA", "WPR", "Global"),
+  ordered = TRUE
+)
+allages$intervention <- factor(allages$intervention,
+  levels = c(
+    "HHCM, no PT",
+    "TPT for eligible (w/ test)",
+    "TPT for eligible (w/o test)"
+  ),
+  ordered = TRUE
+)
+
+## two separate:
+tmp_total <- dcast(
+  allages[, .(g_whoregion, intervention, varname, total)],
+  g_whoregion + intervention ~ varname,
+  value.var = "total"
+)
+
+tmp_incremental <- dcast(
+  allages[, .(g_whoregion, intervention, varname, incremental)],
+  g_whoregion + intervention ~ varname,
+  value.var = "incremental"
+)
+
+## save out
+fwrite(tmp_total,
+  file = gh("outdata/upload/all_age_regional_total.csv")
+)
+fwrite(tmp_incremental,
+  file = gh("outdata/upload/all_age_regional_incremental.csv")
+)
 
 
 ## TODO check lys are actually DALYs
-## TODO better column names
-## TODO regional global all-age combo
+## TODO ICERs for what? could do age x region table?
