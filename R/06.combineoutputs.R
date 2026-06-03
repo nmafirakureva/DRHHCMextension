@@ -6,11 +6,11 @@ library(ggrepel)
 library(ggpubr)
 library(paletteer)
 library(scales)
-
 source(here("R/utils/packages_and_commonfuns.R"))
 
 load(here("data/HBC.Rdata"))
 
+## age categories
 agz <- c(
   "[0,5)",
   "[5,15)",
@@ -21,6 +21,7 @@ agz <- c(
   "[55,65)",
   "[65,Inf)"
 )
+
 
 ## read in
 F3_ICERdata <- table_resources <- table_outcomes <- AEests <- etable_NN <- tabzHE <- list()
@@ -75,7 +76,11 @@ ggplot(etable_NN, aes(acat, value, fill = quantity)) +
   xlab("Age") +
   ylab("NNT") +
   theme_linedraw() +
-  theme(legend.title = element_blank(), legend.position = "top")
+  theme(
+    legend.title = element_blank(),
+    legend.position = "top",
+    axis.text.x = element_text(angle = 45, hjust = 1)
+  )
 
 
 ggsave(file = gh("outdata/upload/age_NNT.png"), w = 10, h = 10)
@@ -339,8 +344,6 @@ ggsave(GP,
   filename = gh("outdata/upload/Figure3.pdf"),
   w = 10, h = 16
 )
-
-## jj
 
 
 ## NOTE this can only be about maximal PT in group
@@ -749,6 +752,7 @@ GP <- ggplot(tmp, aes(-DL, DC, label = acat, col = acat)) +
   xlab("DALYs averted") +
   ylab("Cost") +
   facet_wrap(~iso3, scales = "free")
+GP
 
 ggsave(GP, file = gh("outdata/upload/age_CE_30hbc.png"), w = 14, h = 7)
 
@@ -845,6 +849,7 @@ tmp[, `CE @ GDP/2` := ifelse(icer / 1e6 < gdp / 2, "yes", "no")]
 tmp[, `CE @ GDP` := ifelse(icer / 1e6 < gdp / 1, "yes", "no")]
 tmp
 
+tmp[iso3 == "PNG"]
 tmp <- tmp[iso3 != "PNG"] # BUG TODO 
 
 
@@ -913,83 +918,27 @@ ggplot(
 
 ggsave(file = gh("outdata/upload/expansion_HBC.png"), w = 18, h = 10)
 
+## counts CE
+length(unique(tmp$iso3))
+txto_HBC30 <- tmp[acat != "[0,15)",
+  .(
+    ce_1_o_3 = sum(`CE @ GDP/3` == "yes"),
+    ce_1_o_2 = sum(`CE @ GDP/2` == "yes"),
+    ce_1_o_1 = sum(`CE @ GDP` == "yes")
+  ),
+  by = .(acat, strategy)
+]
+
+fwrite(txto_HBC30, file = gh("outdata/upload/txto_HBC30.csv"))
+
 
 ## ===== map version of figure
 library(sf)
 library(wbmapdata) ## https://github.com/petedodd/wbmapdata
 
 ## NOTE these are relative to no HHCM within age group
-## prepare data
-mpd1 <- HED[
-  intervention == "TPT for eligible (w/o test)" &
-    `PT regimen` == "Lfx"
-]
-mpd2 <- HED[
-  intervention == "HHCM, no TPT" &
-    `PT regimen` == "None"
-]
 
-## restrict to 15-45 only
-okacat <- c("[15,25)", "[25,35)", "[35,45)")
-mpd1 <- mpd1[acat %in% okacat]
-mpd2 <- mpd2[acat %in% okacat]
-
-## sum and merge
-mpd1 <- mpd1[,
-  .(
-    cost1 = sum(cost), cost10 = sum(cost0),
-    lys1 = sum(lys), lys10 = sum(lys0),
-    gpd = unique(gdp)
-  ),
-  by = iso3
-]
-mpd2 <- mpd2[,
-  .(
-    cost2 = sum(cost), cost20 = sum(cost0),
-    lys2 = sum(lys), lys20 = sum(lys0),
-    gpd = unique(gdp)
-  ),
-  by = iso3
-]
-mpd <- merge(mpd1, mpd2, by = c("iso3", "gpd"), all = TRUE)
-
-## CE of adding TPT on top of ACF, average 15-45, by country
-mpd[, cpda := (cost1 - cost2) / (lys2 - lys1 + 1e-9)]
-mpd[, cpda_over_gdp := 100 * cpda / gpd]
-
-## using forcats to order by cpda_over_gdp
-ggplot(mpd, aes(
-  forcats::fct_reorder(iso3, cpda_over_gdp),
-  cpda_over_gdp
-)) +
-  geom_point() +
-  coord_flip() +
-  geom_hline(yintercept = 0, lty = 2, col = "red") +
-  theme_minimal()
-
-ggsave(file = gh("outdata/age_ICER_ordered.pdf"), w = 7, h = 20)
-
-
-## do as categorical colors
-## use cost saving as darkest etc
-mpd[, cpda_cat := cut(
-  cpda_over_gdp,
-  breaks = c(-Inf, 0, 25, 50, 100, 250, 500, Inf),
-  labels = c(
-    "Cost-saving",
-    "<30%",
-    "30-50%",
-    "50-100%",
-    "100-300%",
-    "300-500%",
-    ">500%"
-  )
-)]
-
-mpd[, table(cpda_cat)]
-## Cost-saving        <30%      30-50%     50-100%    100-300%    300-500%       >500% 
-## 60                  90          17           3           3           2           2 
-
+## ---- loop
 clz <- c(
   "Cost-saving" = "#1B7837FF",
   "<30%" = "#007FFFFF",
@@ -999,42 +948,141 @@ clz <- c(
   "300-500%" = "#FFEE99FF",
   ">500%" = "#FF7F00FF"
 )
+agzr <- agz[-c(1, 2)]
+count_tab <- list()
+for (a in seq_along(agzr)) {
+  ## prepare data
+  mpd1 <- HED[
+    intervention == "TPT for eligible (w/o test)" &
+      `PT regimen` == "Lfx"
+  ]
+  mpd2 <- HED[
+    intervention == "HHCM, no TPT" &
+      `PT regimen` == "None"
+  ]
 
-## merge in
-mpdata <- sp::merge(mpd, world, by = "iso3", all.y = TRUE)
+  ## restrict to ages
+  cat("Including up to age group:", agzr[a], "\n")
+  okacat <- agzr[1:a]
+  mpd1 <- mpd1[acat %in% okacat]
+  mpd2 <- mpd2[acat %in% okacat]
 
-## convert & add mid-coords
-mp <- st_as_sf(mpdata)
+  ## sum and merge
+  mpd1 <- mpd1[,
+    .(
+      cost1 = sum(cost), cost10 = sum(cost0),
+      lys1 = sum(lys), lys10 = sum(lys0),
+      gpd = unique(gdp)
+    ),
+    by = iso3
+  ]
+  mpd2 <- mpd2[,
+    .(
+      cost2 = sum(cost), cost20 = sum(cost0),
+      lys2 = sum(lys), lys20 = sum(lys0),
+      gpd = unique(gdp)
+    ),
+    by = iso3
+  ]
+  mpd <- merge(mpd1, mpd2, by = c("iso3", "gpd"), all = TRUE)
 
-## choose a projection
-mpt <- st_transform(mp, 4326)
+  ## CE of adding TPT on top of ACF, average 15-45, by country
+  mpd[, cpda := (cost1 - cost2) / (lys2 - lys1 + 1e-9)]
+  mpd[, cpda_over_gdp := 100 * cpda / gpd]
 
-##  version without points
-p <- ggplot(data = mpt) +
-  geom_sf(aes(fill = cpda_cat)) +
-  scale_fill_manual(
-    name = "ICER / pcGDP (%)",
-    values = clz,
-    na.value = "grey"
-  ) +
-  theme_minimal() +
-  theme(
-    legend.position = "right",
-    legend.title = element_text(hjust = 0.5),
-    axis.text.x = element_blank(),
-    axis.text.y = element_blank(),
-    legend.key.width = unit(2, "lines"),
-    legend.key.height = unit(1, "lines")
+  ## using forcats to order by cpda_over_gdp
+  ggplot(mpd, aes(
+    forcats::fct_reorder(iso3, cpda_over_gdp),
+    cpda_over_gdp
+  )) +
+    geom_point() +
+    coord_flip() +
+    geom_hline(yintercept = 0, lty = 2, col = "red") +
+    theme_minimal()
+
+  ## do as categorical colors
+  ## use cost saving as darkest etc
+  mpd[, cpda_cat := cut(
+    cpda_over_gdp,
+    breaks = c(-Inf, 0, 25, 50, 100, 250, 500, Inf),
+    labels = c(
+      "Cost-saving",
+      "<30%",
+      "30-50%",
+      "50-100%",
+      "100-300%",
+      "300-500%",
+      ">500%"
+    )
+  )]
+
+  tmpc <- mpd[, table(cpda_cat)]
+  tmpc <- as.data.table(tmpc)
+  tmpc[, acat := agzr[a]]
+  count_tab[[a]] <- tmpc
+
+  ## merge in
+  mpdata <- sp::merge(mpd, world, by = "iso3", all.y = TRUE)
+
+  ## convert & add mid-coords
+  mp <- st_as_sf(mpdata)
+
+  ## choose a projection
+  mpt <- st_transform(mp, 4326)
+
+  ##  version without points
+  p <- ggplot(data = mpt) +
+    geom_sf(aes(fill = cpda_cat)) +
+    scale_fill_manual(
+      name = "ICER / pcGDP (%)",
+      values = clz,
+      na.value = "grey"
+    ) +
+    theme_minimal() +
+    theme(
+      legend.position = "right",
+      legend.title = element_text(hjust = 0.5),
+      axis.text.x = element_blank(),
+      axis.text.y = element_blank(),
+      legend.key.width = unit(2, "lines"),
+      legend.key.height = unit(1, "lines")
+    )
+  p
+
+  ## save out
+  ggsave(p,
+    file = gh("outdata/map_ICER_{agzr[a]}.png"),
+    w = 12, h = 10
   )
-p
 
-ggsave(p,
-  file = gh("outdata/upload/map_ICER.png"),
-  w = 12, h = 10
+  if (a == 3) {
+    ggsave(p,
+      file = gh("outdata/upload/Figure5.pdf"),
+      w = 12, h = 10
+    )
+  }
+} # end map loop
+
+count_tab <- rbindlist(count_tab)
+tot <- count_tab[acat == agzr[1], sum(N)]
+count_tab[, pc := round(1e2 * N / tot, 1)]
+count_tab <- dcast(count_tab, cpda_cat ~ acat, value.var = c("N", "pc"))
+count_tab$cpda_cat <- factor(
+  count_tab$cpda_cat,
+  levels = names(clz),
+  ordered = TRUE
 )
+setkey(count_tab, cpda_cat)
+nmz <- c(outer(c("N_", "pc_"), agzr, paste0))
+nmz <- c("cpda_cat", nmz)
+setcolorder(count_tab, nmz)
+names(count_tab)[1] <- "ICER / pcGDP (%)"
+names(count_tab) <- gsub("N_", "N, ", names(count_tab))
+names(count_tab) <- gsub("pc_", "%, ", names(count_tab))
 
-ggsave(p,
-  file = gh("outdata/upload/Figure5.pdf"),
-  w = 12, h = 10
-)
+fwrite(count_tab, file = gh("outdata/upload/txto_map_ICER_counts.csv"))
 
+
+## TODO
+## need to add into appendix and choose what are best from above - now overlap
+## PNG still?
