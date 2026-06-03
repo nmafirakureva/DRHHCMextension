@@ -98,7 +98,7 @@ nmz2 <- c("intervention", "acat", nmz2)
 setcolorder(TOR, nmz)
 setnames(TOR, nmz2)
 
-fwrite(TOR, file = gh("outdata/upload/age_inc_outcomes_resources.csv"))
+fwrite(TOR, file = gh("outdata/upload/age_inc_resources_cumulative.csv"))
 
 
 ## cumulative outcomes
