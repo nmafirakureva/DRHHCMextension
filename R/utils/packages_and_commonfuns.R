@@ -3,6 +3,36 @@ library(data.table)
 library(glue)
 library(ggplot2)
 
+## age categories
+agz <- c(
+  "[0,5)",
+  "[5,15)",
+  "[15,25)",
+  "[25,35)",
+  "[35,45)",
+  "[45,55)",
+  "[55,65)",
+  "[65,Inf)"
+)
+
+## key for variable names
+vkey <- data.table(
+  variable = c(
+    "hhc", "ptc", "rratt", "rsatt", "cost",
+    "AEs", "SAEs",
+    "inctb", "rsinctb", "rrinctb",
+    "incdeaths", "prevdeaths", "deaths", "lys"
+  ),
+  varname = c(
+    "Household contacts", "PT courses", "RR-ATT", "RS-ATT", "Cost",
+    "Adverse Events", "Serious Adverse Events",
+    "Incident TB episodes",
+    "Incident RS-TB episodes", "Incident RR-TB episodes",
+    "Incident TB deaths",
+    "Prevalent TB deaths", "Total TB deaths", "DALYs"
+  )
+)
+
 gh <- function(x) glue(here::here(x))
 
 ssum <- function(x) sqrt(sum(x^2))

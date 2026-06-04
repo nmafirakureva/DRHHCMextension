@@ -1,4 +1,4 @@
-acat,intervention,hhc,ptc,rratt,rsatt
+Age,Intervention,Household contacts,PT courses,RR-ATT,RS-ATT
 "[0,5)","HHCM, no PT_None","74,200 (58,400 - 92,200)",0 (0 - 0),"4,140 (3,090 - 5,350)","-1,080 (-1,830 - -440)"
 "[0,5)",TPT for eligible (w/ test)_Lfx,"74,200 (58,400 - 92,200)","68,400 (53,800 - 84,800)","3,900 (2,840 - 5,120)","-1,920 (-2,790 - -1,130)"
 "[0,5)",TPT for eligible (w/o test)_Lfx,"74,200 (58,400 - 92,200)","68,400 (53,800 - 84,800)","3,900 (2,840 - 5,120)","-1,920 (-2,790 - -1,130)"

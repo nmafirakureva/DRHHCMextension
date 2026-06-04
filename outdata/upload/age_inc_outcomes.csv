@@ -1,4 +1,4 @@
-acat,intervention,inctb,rsinctb,rrinctb,incdeaths,prevdeaths
+Age,Intervention,Incident TB episodes,Incident RS-TB episodes,Incident RR-TB episodes,Incident TB deaths,Prevalent TB deaths
 "[0,5)","HHCM, no PT_None",0 (0 - 0),0 (0 - 0),0 (0 - 0),0 (0 - 0),-608 (-828 - -437)
 "[0,5)",TPT for eligible (w/ test)_Lfx,"-2,300 (-3,250 - -1,590)",-507 (-812 - -306),"-1,790 (-2,620 - -1,150)",-387 (-566 - -250),-608 (-828 - -437)
 "[0,5)",TPT for eligible (w/o test)_Lfx,"-2,300 (-3,250 - -1,590)",-507 (-812 - -306),"-1,790 (-2,620 - -1,150)",-387 (-566 - -250),-608 (-828 - -437)

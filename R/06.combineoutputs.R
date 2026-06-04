@@ -10,19 +10,6 @@ source(here("R/utils/packages_and_commonfuns.R"))
 
 load(here("data/HBC.Rdata"))
 
-## age categories
-agz <- c(
-  "[0,5)",
-  "[5,15)",
-  "[15,25)",
-  "[25,35)",
-  "[35,45)",
-  "[45,55)",
-  "[55,65)",
-  "[65,Inf)"
-)
-
-
 ## read in
 F3_ICERdata <- table_resources <- table_outcomes <- AEests <- etable_NN <- tabzHE <- list()
 HED <- list()
@@ -74,7 +61,7 @@ ggplot(etable_NN, aes(acat, value, fill = quantity)) +
   facet_grid(variable ~ intervention) +
   geom_bar(stat = "identity", position = "dodge") +
   xlab("Age") +
-  ylab("NNT") +
+  ylab("Number needed to prevent") +
   theme_linedraw() +
   theme(
     legend.title = element_blank(),
@@ -104,6 +91,12 @@ TO <- TO[, .(
   prevdeaths
 )]
 
+nmz <- intersect(vkey$variable, names(TO))
+nmz2 <- vkey$varname[match(nmz, vkey$variable)]
+nmz <- c("intervention", "acat", nmz)
+nmz2 <- c("Intervention", "Age", nmz2)
+setnames(TO, nmz, nmz2)
+
 fwrite(TO, file = gh("outdata/upload/age_inc_outcomes.csv"))
 
 ## resources: save
@@ -122,6 +115,12 @@ TR <- TR[, .(
   rratt,
   rsatt
 )]
+
+nmz <- intersect(vkey$variable, names(TR))
+nmz2 <- vkey$varname[match(nmz, vkey$variable)]
+nmz <- c("intervention", "acat", nmz)
+nmz2 <- c("Intervention", "Age", nmz2)
+setnames(TR, nmz, nmz2)
 
 fwrite(TR, file = gh("outdata/upload/age_inc_resources.csv"))
 
@@ -411,7 +410,14 @@ tmp <- AEests[, .(
   `Adverse Events`, `Serious Adverse Events`
 )]
 
-fwrite(tmp, file = gh("outdata/upload/age_reg_AE.csv"))
+tmp2 <- melt(tmp, id.vars = c("WHO region", "acat", "intervention"))
+names(tmp2)[names(tmp2) == "variable"] <- "Type"
+names(tmp2)[names(tmp2) == "acat"] <- "Age"
+names(tmp2)[names(tmp2) == "intervention"] <- "Intervention"
+
+tmp2 <- dcast(tmp2, `WHO region`+ Intervention + Type ~ Age)
+
+fwrite(tmp2, file = gh("outdata/upload/age_reg_AE.csv"))
 
 ## reformat
 tabzHE[,
@@ -694,6 +700,7 @@ tmp <- dcast(
   acat ~ qty + variable,
   value.var = "value"
 )
+
 
 ## NOTE this has comparison: TPT vs ACF only
 ## global CE

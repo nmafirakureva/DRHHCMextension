@@ -4,34 +4,6 @@ library(data.table)
 
 source(here("R/utils/packages_and_commonfuns.R"))
 
-## age categories
-agz <- c(
-  "[0,5)",
-  "[5,15)",
-  "[15,25)",
-  "[25,35)",
-  "[35,45)",
-  "[45,55)",
-  "[55,65)",
-  "[65,Inf)"
-)
-
-## key for variable names
-vkey <- data.table(
-  variable = c(
-    "hhc", "ptc", "rratt", "rsatt", "cost",
-    "AEs", "SAEs",
-    "inctb", "incdeaths", "prevdeaths", "deaths", "lys"
-  ),
-  varname = c(
-    "Household contacts", "PT courses", "RR-ATT", "RS-ATT", "Cost",
-    "Adverse Events", "Serious Adverse Events",
-    "Incident TB episodes", "Incident TB deaths",
-    "Prevalent TB deaths", "Total TB deaths", "DALYs"
-  )
-)
-
-
 ## read in
 PSA <- list()
 for (ag in agz) {
@@ -93,7 +65,7 @@ TOR <- dcast(tmp, intervention + acat ~ metric, value.var = "txt")
 nmz <- intersect(vkey$variable, names(TOR))
 nmz2 <- vkey$varname[match(nmz, vkey$variable)]
 nmz <- c("intervention", "acat", nmz)
-nmz2 <- c("intervention", "acat", nmz2)
+nmz2 <- c("Intervention", "Age", nmz2)
 
 setcolorder(TOR, nmz)
 setnames(TOR, nmz2)
@@ -154,7 +126,7 @@ TRR <- dcast(tmp, intervention + acat ~ metric, value.var = "txt")
 nmz <- intersect(vkey$variable, names(TRR))
 nmz2 <- vkey$varname[match(nmz, vkey$variable)]
 nmz <- c("intervention", "acat", nmz)
-nmz2 <- c("intervention", "acat", nmz2)
+nmz2 <- c("Intervention", "Age", nmz2)
 
 setcolorder(TRR, nmz)
 setnames(TRR, nmz2)
@@ -203,10 +175,14 @@ allagepc <- dcast(allagepc,
   g_whoregion + metric ~ varname,
   value.var = "pc"
 )
-setcolorder(allagepc, vkey$varname)
+setcolorder(allagepc, c("g_whoregion", "metric", vkey$varname))
+
 
 ## NOTE Household contacts and Prevalent TB deaths are unaffected
 allagepc[, c("Household contacts", "Prevalent TB deaths") := NULL]
+
+names(allagepc)[1:2] <- c("Region", "Metric")
+
 
 fwrite(allagepc,
   file = gh("outdata/upload/all_age_regional_ptpc.csv")
@@ -265,6 +241,9 @@ tmp_incremental <- dcast(
   value.var = "incremental"
 )
 
+names(tmp_total)[1:2] <- c("Region", "Intervention")
+names(tmp_incremental)[1:2] <- c("Region", "Intervention")
+
 ## save out
 fwrite(tmp_total,
   file = gh("outdata/upload/all_age_regional_total.csv")
@@ -303,6 +282,7 @@ pc_total <- dcast(pc_total,
 )
 pc_total <- pc_total[order(intervention, variable)]
 names(pc_total)[names(pc_total) == "variable"] <- "Region"
+names(pc_total)[names(pc_total) == "intervention"] <- "Intervention"
 
 fwrite(pc_total,
   file = gh("outdata/upload/all_age_regional_pc_total.csv")
@@ -320,5 +300,6 @@ ICER <- ICER[
 
 ICER <- dcast(ICER, intervention + g_whoregion ~ acat, value.var = "icer")
 names(ICER)[names(ICER) == "g_whoregion"] <- "Region"
+names(ICER)[names(ICER) == "intervention"] <- "Intervention"
 
 fwrite(ICER, file = gh("outdata/upload/icers_v_nohhcm_by_ageregion.csv"))
