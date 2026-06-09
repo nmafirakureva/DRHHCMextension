@@ -106,6 +106,20 @@ setkey(WK, iso3)
 load(here("data/HBC.Rdata")) # HBC lists NOTE copied in
 WB <- fread(here("data/WBIL.csv")) # income
 
+# A few countries do not have most recent GDP data
+# so we will fill forward to get a complete series for all countries
+gdp <- melt(gdp, id = c("Country Name", "Country Code", "Indicator Name", "Indicator Code"))
+setorder(gdp, `Country Code`, variable)
+
+gdp[, value := nafill(value, type = "locf"), by = `Country Code`]
+
+names(gdp)
+gdp <- dcast(
+  gdp,
+  `Country Name` + `Country Code` + `Indicator Name`+ `Indicator Code` ~ variable,
+  value.var = "value"
+) 
+
 ## NOTE creating from object in GDP.Rdata
 GDP <- gdp[, .(iso3 = `Country Code`, gdp = `2023`)]
 

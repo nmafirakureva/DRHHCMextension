@@ -857,7 +857,7 @@ tmp[, `CE @ GDP` := ifelse(icer / 1e6 < gdp / 1, "yes", "no")]
 tmp
 
 tmp[iso3 == "PNG"]
-tmp <- tmp[iso3 != "PNG"] # BUG TODO 
+# tmp <- tmp[iso3 != "PNG"] # BUG TODO 
 
 
 ## cuts
