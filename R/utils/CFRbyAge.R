@@ -85,6 +85,7 @@ ggsave(here("graphs/CFR_by_age.png"), h = 5, w = 6)
 
 
 ## === ORs for application on logit scale
+logit <- function(x) log(x / (1 - x))
 
 ## OR on logit scale
 ORmlh <- function(cfr1, cfr0) {
