@@ -19,6 +19,10 @@ for param in "${params[@]}"; do
     R --slave --vanilla --args "$param" < 05a.outputs.R
 done
 
+echo "All age groups completed. Now running the combined outputs script."
+
 R --slave --vanilla < 05b.outputs_allage.R
+
+echo "All outputs completed."
 
 

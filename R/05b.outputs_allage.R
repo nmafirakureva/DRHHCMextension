@@ -175,7 +175,10 @@ allagepc <- dcast(allagepc,
   g_whoregion + metric ~ varname,
   value.var = "pc"
 )
-setcolorder(allagepc, c("g_whoregion", "metric", vkey$varname))
+
+new_names <- c("g_whoregion", "metric", vkey$varname)
+new_names <- new_names[new_names %in% names(allagepc)]
+setcolorder(allagepc, new_names)
 
 
 ## NOTE Household contacts and Prevalent TB deaths are unaffected

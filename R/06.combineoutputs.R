@@ -340,7 +340,7 @@ ggsave(GP,
   w = 10, h = 16
 )
 ggsave(GP,
-  filename = gh("outdata/upload/Figure3.pdf"),
+  filename = gh("outdata/upload/Figure5.pdf"),
   w = 10, h = 16
 )
 
@@ -648,7 +648,7 @@ ggplot(
 
 
 ggsave(file = gh("outdata/upload/expansion_global.png"), w = 7, h = 5)
-ggsave(file = gh("outdata/upload/Figure4.pdf"), w = 7, h = 5)
+ggsave(file = gh("outdata/upload/Figure3.pdf"), w = 7, h = 5)
 
 
 
@@ -857,7 +857,6 @@ tmp[, `CE @ GDP` := ifelse(icer / 1e6 < gdp / 1, "yes", "no")]
 tmp
 
 tmp[iso3 == "PNG"]
-# tmp <- tmp[iso3 != "PNG"] # BUG TODO 
 
 
 ## cuts
@@ -1064,7 +1063,7 @@ for (a in seq_along(agzr)) {
 
   if (a == 3) {
     ggsave(p,
-      file = gh("outdata/upload/Figure5.pdf"),
+      file = gh("outdata/upload/Figure4.pdf"),
       w = 12, h = 10
     )
   }
@@ -1090,6 +1089,3 @@ names(count_tab) <- gsub("pc_", "%, ", names(count_tab))
 fwrite(count_tab, file = gh("outdata/upload/txto_map_ICER_counts.csv"))
 
 
-## TODO
-## need to add into appendix and choose what are best from above - now overlap
-## PNG still?
