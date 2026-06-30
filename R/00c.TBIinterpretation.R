@@ -95,7 +95,7 @@ ggplot(D, aes(age, TBIat30, fill = pr, z = pr * 1e2, group = phz)) +
   scale_y_continuous(label = percent) +
   theme_minimal() +
   ylab("Tuberculosis infection prevalence at age 30 years") +
-  xlab("Age") +
+  xlab("Age (years)") +
   theme(legend.position = "none")
 
 ggsave(here("graphs/PR_by_LTBI_age_cor.png"), h = 5, w = 9)
