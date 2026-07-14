@@ -112,7 +112,8 @@ indicators <- c(
   '2020',
   '2021',
   '2022',
-  '2023'
+  '2023',
+  '2024'
 )
 r.gdp <- r.gdp %>% select(indicators)
 
@@ -207,10 +208,15 @@ defl <- defl %>%
     `2020`,
     `2021`,
     `2022`,
-    `2023`
+    `2023`,
+    `2024`
   )
 
-un_gdp <- setDT(read_csv(here('data', 'ungdppc.csv')))
+# un_gdp1 <- setDT(read_csv(here('data', 'ungdppc.csv')))
+un_gdp <- setDT(read_csv(here('data', 'UNdata_Export_20260710_090816241.csv')))
+un_gdp <- un_gdp |> 
+  filter(Year == 2024)
+ 
 # un_gdppp <- setDT(read_csv(here('data', 'ungdppcpp.csv')))
 tb_budget <- setDT(df_bdg)
 df_exp <- setDT(df_exp)
@@ -218,42 +224,72 @@ df_exp <- setDT(df_exp)
 #  Replace Missing Values with previous year data
 # setnames(income_group, 'Economy', 'Country Name'); setnames(income_group, 'Code', 'Country Code');
 r.gdp <- r.gdp %>%
-  gather(year, r.gdp, 3:10) %>%
+  pivot_longer(
+    cols = matches("^\\d{4}$"),
+    names_to = "year",
+    values_to = "r.gdp"
+  ) %>%
+  mutate(year = as.integer(year)) %>%
   arrange(`Country Name`, `Country Code`) %>%
   fill(r.gdp)
 gdp <- gdp %>%
-  gather(year, gdp, 3:10) %>%
+  pivot_longer(
+    cols = matches("^\\d{4}$"),
+    names_to = "year",
+    values_to = "gdp"
+  ) %>%
+  mutate(year = as.integer(year)) %>%
   arrange(`Country Name`, `Country Code`) %>%
   fill(gdp)
 exch <- exch %>%
-  gather(year, exch, 3:10) %>%
+  pivot_longer(
+    cols = matches("^\\d{4}$"),
+    names_to = "year",
+    values_to = "exch"
+  ) %>%
+  mutate(year = as.integer(year)) %>%
   arrange(`Country Name`, `Country Code`) %>%
   fill(exch)
 ppp <- ppp %>%
-  gather(year, ppp, 3:10) %>%
+  pivot_longer(
+    cols = matches("^\\d{4}$"),
+    names_to = "year",
+    values_to = "ppp"
+  ) %>%
+  mutate(year = as.integer(year)) %>%
   arrange(`Country Name`, `Country Code`) %>%
   fill(ppp)
 exch_ppp <- exch_ppp %>%
-  gather(year, exch_ppp, 3:10) %>%
+  pivot_longer(
+    cols = matches("^\\d{4}$"),
+    names_to = "year",
+    values_to = "exch_ppp"
+  ) %>%
+  mutate(year = as.integer(year)) %>%
   arrange(`Country Name`, `Country Code`) %>%
   fill(exch_ppp)
 defl <- defl %>%
-  gather(year, defl, 3:16) %>%
+  pivot_longer(
+    cols = matches("^\\d{4}$"),
+    names_to = "year",
+    values_to = "defl"
+  ) %>%
+  mutate(year = as.integer(year)) %>%
   arrange(`Country Name`, `Country Code`) %>%
   fill(defl)
 
 gdp <- r.gdp %>%
-  select(c('Country Name', 'Country Code', year, r.gdp)) %>%
-  left_join(gdp, by = c('Country Name', 'Country Code', 'year'))
+  select(c('Country Code', year, r.gdp)) %>%
+  left_join(gdp, by = c('Country Code', 'year'))
 gdp <- exch %>%
-  select(c('Country Name', 'Country Code', year, exch)) %>%
-  left_join(gdp, by = c('Country Name', 'Country Code', 'year'))
+  select(c('Country Code', year, exch)) %>%
+  left_join(gdp, by = c('Country Code', 'year'))
 gdp <- ppp %>%
-  select(c('Country Name', 'Country Code', year, ppp)) %>%
-  left_join(gdp, by = c('Country Name', 'Country Code', 'year'))
+  select(c('Country Code', year, ppp)) %>%
+  left_join(gdp, by = c('Country Code', 'year'))
 gdp <- exch_ppp %>%
-  select(c('Country Name', 'Country Code', year, exch_ppp)) %>%
-  left_join(gdp, by = c('Country Name', 'Country Code', 'year'))
+  select(c('Country Code', year, exch_ppp)) %>%
+  left_join(gdp, by = c('Country Code', 'year'))
 # gdp <- gdp %>% select(`Country Name`, `Country Code`, year, r.gdp, gdp, exch, ppp)
 
 # TODO: Use UN GDP per capita - looks more complete
@@ -273,6 +309,8 @@ gdp <- gdp %>%
         "Channel Islands",
         "Early-demographic dividend",
         "East Asia & Pacific",
+        "Africa Eastern and Southern",
+        "Africa Western and Central",
         "East Asia & Pacific (excluding high income)",
         "East Asia & Pacific (IDA & IBRD countries)",
         "Euro area",
@@ -304,6 +342,7 @@ gdp <- gdp %>%
         "Middle East & North Africa",
         "Middle East & North Africa (excluding high income)",
         "Middle East & North Africa (IDA & IBRD countries)",
+        "Middle East, North Africa, Afghanistan & Pakistan (excluding high income)",
         "Middle income",
         "North America",
         "Not classified",
@@ -535,10 +574,10 @@ tb_exp <- df_exp[, .(
   exp_cpp_tpt
 )]
 
-tb_budget <- tb_budget[year == 2019]
-tb_exp <- tb_exp[year == 2019]
+tb_budget <- tb_budget[year == 2024]
+tb_exp <- tb_exp[year == 2024]
 gdp <- data.table(gdp)
-gdp <- gdp[year == 2020, ]
+gdp <- gdp[year == 2024, ]
 tb_exp <- tb_budget %>%
   select(iso3, tx_dstb, tx_mdr, tx_xdr) %>%
   left_join(tb_exp, by = "iso3")
@@ -557,11 +596,11 @@ tb_exp <- gdp %>%
   select(iso3, r.gdp, gdp, ppp, exch_ppp) %>%
   left_join(tb_exp, by = "iso3")
 tb_exp <- df %>%
-  filter(year == 2019) %>%
+  filter(year == 2024) %>%
   select(iso3, e_inc_num) %>%
   left_join(tb_exp, by = "iso3")
 tb_exp <- df_mdr %>%
-  filter(year == 2019) %>%
+  filter(year == 2024) %>%
   select(iso3, e_inc_rr_num) %>%
   left_join(tb_exp, by = "iso3")
 

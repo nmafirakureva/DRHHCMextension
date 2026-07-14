@@ -14,7 +14,7 @@ library(tidyverse)
 
 ## --- WHO data from
 ## http://www.who.int/tb/country/data/download/en/
-N <- fread(here('data/TB_notifications_2020-10-15.csv'))
+N <- fread(here("data/whotb/TB_notifications_2026-06-18.csv"))
 
 ## below introduces an analysis of the proportions pulmonary
 ## relevant variables
@@ -27,7 +27,7 @@ nmz <- c('iso3', 'year', nmz)
 ## NOTE need to aggregate 15-19 and 19-24
 
 ## reduce to relevant data
-NP <- N[year == 2019, ..nmz]
+NP <- N[year == 2024, ..nmz]
 NP <- melt(NP, id.vars = c('iso3', 'year'))
 NP[, sex := ifelse(grepl("f", variable), 'F', 'M')]
 NP[, age := gsub("[a-z]|_", "", variable)]
@@ -47,8 +47,8 @@ NP[, value := sum(value, na.rm = TRUE), by = .(iso3, sex, age)]
 NP
 
 ## estimations
-E <- fread(here('data/TB_burden_countries_2020-10-15.csv'))
-E <- E[year == 2019] #restrict
+E <- fread(here("data/whotb/TB_burden_countries_2026-06-18.csv"))
+E <- E[year == 2024] #restrict
 ## merge
 D <- merge(
   N,
@@ -57,10 +57,12 @@ D <- merge(
 )
 
 ## === load WHO age-specific incidence estimates
-A <- fread(here('data/TB_burden_age_sex_2020-10-15.csv'))
+# A <- fread(here('data/TB_burden_age_sex_2020-10-15.csv'))
+A <- fread(here("data/whotb/TB_burden_age_sex_2026-06-18.csv"))
+unique(A$year)
 ## keep only relevant categories
 A <- A[risk_factor == 'all']
-A <- A[year == 2019]
+A <- A[year == 2024]
 A <- A[sex != 'a']
 
 unique(A$age_group)
@@ -94,7 +96,6 @@ D[, n_f_35_44 := newrel_f3544]
 D[, n_f_45_54 := newrel_f4554]
 D[, n_f_55_64 := newrel_f5564]
 D[, n_f_65_Inf := newrel_f65]
-
 
 names(D)[(ncol(D) - 16 + 1):ncol(D)]
 

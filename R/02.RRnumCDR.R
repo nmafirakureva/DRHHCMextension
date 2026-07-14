@@ -15,11 +15,12 @@ library(here)
 
 ## read in and restrict data
 ## rr/mdr surveillance & estimates
-G <- fread(here("data/MDR_RR_TB_burden_estimates_2020-10-15.csv"))
-G <- G[year == 2019]
-N <- fread(here("data/TB_notifications_2020-10-15.csv"))
+G <- fread(here("data/whotb/MDR_RR_TB_burden_estimates_2026-06-18.csv"))
+G <- G[year == 2024]
+N <- fread(here("data/whotb/TB_notifications_2026-06-18.csv"))
 N <- N[year == 2019] # restrict to most recent for onward use
 Eage <- fread(here("data/TB_burden_age_sex_2020-10-15.csv"))
+# Eage <- fread(here("data/whotb/TB_burden_age_sex_2026-06-18.csv"))
 Eage <- Eage[risk_factor == "all"]
 
 
