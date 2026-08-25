@@ -85,14 +85,17 @@ ggplot(D, aes(age, TBIat30, fill = pr, z = pr * 1e2, group = phz)) +
   geom_tile() +
   facet_wrap(~phz, nrow = 1, labeller = my_labeller) +
   scale_fill_viridis() +
-  geom_textcontour(breaks = (1:9) * 10,
-                   upright = TRUE,
-                   straight = FALSE,
-                   hjust = 0.2) +
+  geom_textcontour(
+    breaks = (1:9) * 10,
+    upright = TRUE,
+    straight = FALSE,
+    hjust = 0.2,
+    aes(label = paste0(after_stat(round(level, 0)), "%"))
+  ) +
   scale_y_continuous(label = percent) +
   theme_minimal() +
-  ylab("TB infection prevalence at age 30 years") +
-  xlab("Age") +
+  ylab("Tuberculosis infection prevalence at age 30 years") +
+  xlab("Age (years)") +
   theme(legend.position = "none")
 
 ggsave(here("graphs/PR_by_LTBI_age_cor.png"), h = 5, w = 9)
