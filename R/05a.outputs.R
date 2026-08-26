@@ -99,7 +99,7 @@ LY <- LY[, .(
 # load(here('data/IV.Rdata'))
 load(here("data/FRF.Rdata"))
 ## load(here('data/GDP.Rdata'))
-load(here("data/gdp.Rdata"))
+load(here("data/GDP1.RData")) # NOTE this is the new GDP data from utils/TB_care_costs.R
 WK <- fread(here("data/TB_notifications_2020-10-15.csv"))
 WK <- unique(WK[, .(iso3, g_whoregion, country)]) # key!
 setkey(WK, iso3)
@@ -108,20 +108,20 @@ WB <- fread(here("data/WBIL.csv")) # income
 
 # A few countries do not have most recent GDP data
 # so we will fill forward to get a complete series for all countries
-gdp <- melt(gdp, id = c("Country Name", "Country Code", "Indicator Name", "Indicator Code"))
-setorder(gdp, `Country Code`, variable)
-
-gdp[, value := nafill(value, type = "locf"), by = `Country Code`]
-
-names(gdp)
-gdp <- dcast(
-  gdp,
-  `Country Name` + `Country Code` + `Indicator Name`+ `Indicator Code` ~ variable,
-  value.var = "value"
-) 
+# gdp <- melt(gdp, id = c("Country Name", "Country Code", "Indicator Name", "Indicator Code"))
+# setorder(gdp, `Country Code`, variable)
+# 
+# gdp[, value := nafill(value, type = "locf"), by = `Country Code`]
+# 
+# names(gdp)
+# gdp <- dcast(
+#   gdp,
+#   `Country Name` + `Country Code` + `Indicator Name`+ `Indicator Code` ~ variable,
+#   value.var = "value"
+# ) 
 
 ## NOTE creating from object in GDP.Rdata
-GDP <- gdp[, .(iso3 = `Country Code`, gdp = `2023`)]
+# GDP <- gdp[, .(iso3 = `Country Code`, gdp = `2023`)]
 
 ## ## parameters for AE outdata only
 ## PZ <- HEdtree::parse.parmtable(

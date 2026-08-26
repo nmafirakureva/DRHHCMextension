@@ -400,6 +400,7 @@ PSA <- merge(PSA, concord, by = c("iso3", "repn"))
 ## checks
 PSA[iso3 == "USA"]
 PSA[iso3 == "IND"]
+PSA[iso3 == "PRK"&  repn == 1]
 PSA[, summary(hhc)]
 PSA[repn == 1, sum(rrmdr_15plus_tx) / 6e5] # 170K
 PSA[repn == 1 & az == 1, sum(rrmdr_15plus_tx)] # 170K
