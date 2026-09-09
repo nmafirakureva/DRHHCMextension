@@ -166,10 +166,10 @@ paneldat <- data.table(
   ),
   ttl = c(
     "Household contacts",
-    "Preventive therapy courses",
-    "Rifampicin-sensitive ATT courses",
+    "Preventive treatment courses",
+    "Rifampicin-susceptible ATT courses",
     "Rifampicin-resistant ATT courses",
-    "Rifampicin-sensitive incident tuberculosis",
+    "Rifampicin-susceptible incident tuberculosis",
     "Rifampicin-resistant incident tuberculosis",
     "Incidence tuberculosis deaths",
     "Prevalence tuberculosis deaths"
@@ -287,10 +287,10 @@ paneldat <- data.table(
   ),
   ttl = c(
     "Household contacts",
-    "Preventive therapy courses",
-    "Rifampicin-sensitive ATT courses",
+    "Preventive treatment courses",
+    "Rifampicin-susceptible ATT courses",
     "Rifampicin-resistant ATT courses",
-    "Rifampicin-sensitive incident tuberculosis",
+    "Rifampicin-susceptible incident tuberculosis",
     "Rifampicin-resistant incident tuberculosis",
     "Incidence tuberculosis deaths",
     "Prevalence tuberculosis deaths",
