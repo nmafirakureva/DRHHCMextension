@@ -24,7 +24,7 @@ N <- N[year > 2018]
 load(here("data/HBC.Rdata"))
 N |>
   pivot_longer(
-    cols = c(c_newinc, conf_rrmdr_tx, unconf_rrmdr_tx, rrmdr_014_tx),
+    cols = c(c_newinc, conf_rrmdr, conf_rrmdr_tx, unconf_rrmdr_tx, rrmdr_014_tx),
     names_to = "indicator",
     values_to = "value"
   ) |> 

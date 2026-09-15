@@ -32,19 +32,19 @@ check <- N |>
   filter(year > 2018) |>
   select(iso3, year, conf_rrmdr_tx, unconf_rrmdr_tx, rrmdr_014_tx)
 
-names(PSA)
-PSA |> 
-  filter(iso3 %in% no_result$iso3) |> 
-  group_by(iso3) |> 
-  summarise(value = sum(value), .groups = "drop") |> 
-  arrange(desc(value))
-
-PSA |> 
-  filter(iso3 %in% no_result$iso3) |>
-  group_by(iso3) |> 
-  summarise(value = sum(value), .groups = "drop") |> 
-  pull(iso3)
-
+mpd |> 
+  ungroup() |>
+  select(iso3, cpda_cat) |>
+  left_join(N |> select(iso3, c_newinc)) |> 
+  group_by(cpda_cat) |>
+  summarise(
+    inc = sum(c_newinc, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  mutate(
+    prop = 100*(inc / sum(inc))
+  ) 
+  
 source(here("R/utils/packages_and_commonfuns.R")) # tree structure & functions
 
 source(here("R/utils/maketree.R")) # tree structure & functions

@@ -1023,6 +1023,57 @@ if (drx == "") {
   fwrite(outcomes, file = gh("outdata/table_outcomes_{ACAT}.csv"))
 }
 
+out11 <- IVS[,.(repn, acat, intervention, `PT regimen`, incdeaths, prevdeaths, inctb)]
+rstmp1 <- rsIVS[,.(repn, acat, intervention, `PT regimen`, inctb)]
+rrtmp1 <- rrIVS[,.(repn, acat, intervention, `PT regimen`, inctb)]
+drstmp1 <- rsDIVS[,.(repn, acat, intervention, `PT regimen`, Dinctb)]
+drrtmp1 <- rrDIVS[,.(repn, acat, intervention, `PT regimen`, Dinctb)]
+
+out11[, rtype := "total"] 
+
+out21 <- DIVS[,.(repn, acat, intervention, `PT regimen`, Dincdeaths, Dprevdeaths, Dinctb)]
+out21[, rtype := "incremental"]
+setnames(out21, old = dvrs, new = vrs)
+
+## extra data splitting RR/RS inctb
+tmp11 <- merge(
+  rstmp1[, .(repn, `PT regimen`, intervention, rsinctb = inctb)],
+  rrtmp1[, .(repn, `PT regimen`, intervention, rrinctb = inctb)],
+  by = c("repn", "PT regimen", "intervention")
+) # split in inctb
+
+tmp21 <- merge(
+  drstmp1[, .(repn, `PT regimen`, intervention, rsinctb = Dinctb)],
+  drrtmp1[, .(repn, `PT regimen`, intervention, rrinctb = Dinctb)],
+  by = c("repn", "PT regimen", "intervention")
+) # split in inctb (incremental)
+
+tmp11[, rtype := "total"]
+tmp21[, rtype := "incremental"]
+tmp1 <- rbind(tmp11, tmp21)
+
+## combine & relevel
+out1 <- rbind(out11, out21)
+out1 <- merge(out1, tmp1, all = TRUE) # dropped no HHCM here
+
+out1$rtype <- factor(out1$rtype, levels = c("total", "incremental"))
+
+ilvls <- c(
+  "No HHCM",
+  "HHCM, no PT",
+  "TPT for eligible (w/ test)",
+  "TPT for eligible (w/o test)"
+)
+
+unique(out$intervention)
+out1$intervention <- factor(out1$intervention, levels = ilvls)
+out1$`PT regimen` <- factor(out1$`PT regimen`, levels = c("None", "Lfx"))
+
+if (drx == "") {
+  # SA exclusion
+  fwrite(out1, file = gh("outdata/table_outcomes_cum_{ACAT}.csv"))
+}
+
 ## === resources table
 rzn <- c("hhc", "ptc", "rsatt", "rratt")
 rznl <- c("repn", "intervention", "PT regimen", rzn)
