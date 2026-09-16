@@ -651,7 +651,7 @@ setCosts <- function(
           ifelse(
             acat == "[5,15)",
             c_mdrtb_tx1.514 * FQR + c_mdrtb_tx2.514 * (1 - FQR),
-            c_mdrtb_txO15
+            c_mdrtb_tx1O15 * FQR + c_mdrtb_tx2O15 * (1 - FQR)
           ) # adult costs currently not FQR dependent
         )
     ]
@@ -673,7 +673,7 @@ setCosts <- function(
         ifelse(
           acat == "[5,15)",
           c_mdrtb_tx1.514 * FQR + c_mdrtb_tx2.514 * (1 - FQR),
-          c_mdrtb_txO15
+          c_mdrtb_tx1O15 * FQR + c_mdrtb_tx2O15 * (1 - FQR)
         )
       ) +
         (c_cxr_exam + c_opd_visit) +
@@ -745,7 +745,7 @@ setCosts <- function(
           ifelse(
             acat == "[5,15)",
             c_mdrtb_tx1.514 * FQR + c_mdrtb_tx2.514 * (1 - FQR),
-            c_mdrtb_txO15
+            c_mdrtb_tx1O15 * FQR + c_mdrtb_tx2O15 * (1 - FQR)
           ) # adult costs currently not FQR dependent
         )
     ]
@@ -768,7 +768,7 @@ setCosts <- function(
         ifelse(
           acat == "[5,15)",
           c_mdrtb_tx1.514 * FQR + c_mdrtb_tx2.514 * (1 - FQR),
-          c_mdrtb_txO15
+          c_mdrtb_tx1O15 * FQR + c_mdrtb_tx2O15 * (1 - FQR)
         )
       ) +
         (c_cxr_exam + c_opd_visit) +

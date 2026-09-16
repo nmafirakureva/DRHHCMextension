@@ -7,6 +7,7 @@ library(viridis)
 library(readxl)
 library(httr)
 library(broom)
+library(ggrepel)
 # set_here('~/Dropbox/MDR HHCM')
 
 # Download relevant data from https://www.who.int/teams/global-tuberculosis-programme/data
