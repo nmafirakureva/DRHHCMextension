@@ -11,7 +11,7 @@ source(here("R/utils/packages_and_commonfuns.R"))
 load(here("data/HBC.Rdata"))
 
 ## read in
-F3_ICERdata <- table_resources <- table_outcomes <- AEests <- etable_NN <- tabzHE <- list()
+F3_ICERdata <- table_resources <- table_outcomes <- table_outcomes_cum <- AEests <- etable_NN <- tabzHE <- list()
 HED <- list()
 for (ag in agz) {
   ## NOTE this includes no HHCM as baseline
@@ -28,6 +28,9 @@ for (ag in agz) {
   tmp <- fread(gh("outdata/table_outcomes_{ag}.csv"))
   table_outcomes[[ag]] <- tmp
   ## NOTE this data includes no HHCM
+  tmp <- fread(gh("outdata/table_outcomes_cum_{ag}.csv"))
+  table_outcomes_cum[[ag]] <- tmp
+  ## NOTE this data includes no HHCM
   tmp <- fread(gh("outdata/table_resources_{ag}.csv"))
   table_resources[[ag]] <- tmp
   ## NOTE these data include ICERs for HHCM relative to no HHCM
@@ -41,6 +44,7 @@ tabzHE <- rbindlist(tabzHE)
 etable_NN <- rbindlist(etable_NN)
 AEests <- rbindlist(AEests)
 table_outcomes <- rbindlist(table_outcomes)
+table_outcomes_cum <- rbindlist(table_outcomes_cum)
 table_resources <- rbindlist(table_resources)
 F3_ICERdata <- rbindlist(F3_ICERdata)
 tabzHE$acat <- factor(tabzHE$acat, levels = agz, ordered = TRUE)
@@ -48,6 +52,7 @@ etable_NN$acat <- factor(etable_NN$acat, levels = agz, ordered = TRUE)
 names(AEests)[2] <- "acat"
 AEests$acat <- factor(AEests$acat, levels = agz, ordered = TRUE)
 table_outcomes$acat <- factor(table_outcomes$acat, levels = agz, ordered = TRUE)
+table_outcomes_cum$acat <- factor(table_outcomes_cum$acat, levels = agz, ordered = TRUE)
 table_resources$acat <- factor(
   table_resources$acat,
   levels = agz,
@@ -1089,3 +1094,50 @@ names(count_tab) <- gsub("pc_", "%, ", names(count_tab))
 fwrite(count_tab, file = gh("outdata/upload/txto_map_ICER_counts.csv"))
 
 
+## === cumulative RS/RR outcomes
+names(table_outcomes_cum)
+cum_outcome_inc <- table_outcomes_cum[ 
+  rtype == "incremental", .(
+    inctb  = cumsum(inctb),
+    rsinctb  = cumsum(rsinctb),
+    rrinctb  = cumsum(rrinctb),
+    incdeaths  = cumsum(incdeaths),
+    prevdeaths  = cumsum(prevdeaths)
+  ),
+  by = .(repn, intervention)
+]
+cum_outcome_inc[, acat := rep(agz, nrow(cum_outcome_inc) / length(agz))]
+cum_outcome_inc$acat <- factor(cum_outcome_inc$acat, levels = agz, ordered = TRUE)
+
+## summarize
+cum_outcome_incs <- cum_outcome_inc[, .(
+  inctb_m = mean(inctb), inctb_l = lo(inctb), inctb_h = hi(inctb),
+  rsinctb_m = mean(rsinctb), rsinctb_l = lo(rsinctb), rsinctb_h = hi(rsinctb),
+  rrinctb_m = mean(rrinctb), rrinctb_l = lo(rrinctb), rrinctb_h = hi(rrinctb),
+  incdeaths_m = mean(incdeaths),
+  incdeaths_l = lo(incdeaths), incdeaths_h = hi(incdeaths),
+  prevdeaths_m = mean(prevdeaths),
+  prevdeaths_l = lo(prevdeaths), prevdeaths_h = hi(prevdeaths)
+),
+by = .(intervention, acat)
+]
+cum_outcome_incs$acat <- factor(cum_outcome_incs$acat, levels = agz, ordered = TRUE)
+cum_outcome_incs[intervention == "TPT for eligible (w/o test)"]
+
+
+## make into table
+tmp <- melt(cum_outcome_incs,
+            id.vars = c("intervention", "acat")
+)
+tmp[, c("metric", "stat") := tstrsplit(variable, "_", fixed = TRUE)]
+tmp <- dcast(tmp, intervention + acat + metric ~ stat, value.var = "value")
+tmp[, txt := paste0(see(m), " (", see(l), " to ", see(h), ")")]
+TRR <- dcast(tmp, intervention + acat ~ metric, value.var = "txt")
+
+nmz <- intersect(vkey$variable, names(TRR))
+nmz2 <- vkey$varname[match(nmz, vkey$variable)]
+nmz <- c("intervention", "acat", nmz)
+nmz2 <- c("Intervention", "Age", nmz2)
+
+setcolorder(TRR, nmz)
+setnames(TRR, nmz2)

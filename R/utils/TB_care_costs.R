@@ -6,6 +6,8 @@ library(scales)
 library(viridis)
 library(readxl)
 library(httr)
+library(broom)
+library(ggrepel)
 # set_here('~/Dropbox/MDR HHCM')
 
 # Download relevant data from https://www.who.int/teams/global-tuberculosis-programme/data
@@ -112,9 +114,14 @@ indicators <- c(
   '2020',
   '2021',
   '2022',
-  '2023'
+  '2023',
+  '2024'
 )
 r.gdp <- r.gdp %>% select(indicators)
+
+r.gdp |>  
+  group_by(`Country Name`) |> 
+  filter(n() > 1)
 
 # World Bank GDP per capita data & Country and Lending Groups
 if (!file.exists(here::here('data/gdp.Rdata'))) {
@@ -136,6 +143,9 @@ if (!file.exists(here::here('data/gdp.Rdata'))) {
 names(gdp)
 gdp <- gdp %>% select(all_of(indicators))
 
+gdp |>  
+  group_by(`Country Name`) |> 
+  filter(n() > 1)
 
 # World Bank Exchange rates
 if (!file.exists(here::here('data/exch.Rdata'))) {
@@ -149,6 +159,10 @@ if (!file.exists(here::here('data/exch.Rdata'))) {
 
 names(exch)
 exch <- exch %>% select(indicators)
+
+exch |>  
+  group_by(`Country Name`) |> 
+  filter(n() > 1)
 
 # World Bank Price level ratio of PPP conversion factor (GDP) to market exchange rate
 if (!file.exists(here::here('data/exch_ppp.Rdata'))) {
@@ -164,6 +178,10 @@ if (!file.exists(here::here('data/exch_ppp.Rdata'))) {
 names(exch_ppp)
 exch_ppp <- exch_ppp %>% select(indicators)
 
+exch_ppp |>  
+  group_by(`Country Name`) |> 
+  filter(n() > 1)
+
 # World Bank Purchasing power parity conversion factors
 if (!file.exists(here::here('data/ppp.Rdata'))) {
   url <- 'https://api.worldbank.org/v2/en/indicator/PA.NUS.PPPC.RF?downloadformat=excel'
@@ -177,6 +195,24 @@ if (!file.exists(here::here('data/ppp.Rdata'))) {
 
 names(ppp)
 ppp <- ppp %>% select(indicators)
+
+ppp |>  
+  group_by(`Country Name`) |> 
+  filter(n() > 1)
+
+ppp <- ppp |> 
+  group_by(`Country Name`) |> 
+  # Keep row with fewest NAs (with_ties = FALSE ensures exactly 1 row is kept if both are NA)
+  slice_min(
+    order_by = rowSums(is.na(across(`2016`:`2024`))), 
+    n = 1, 
+    with_ties = FALSE
+  ) |> 
+  ungroup()
+
+ppp |>  
+  group_by(`Country Name`) |> 
+  filter(n() > 1)
 
 # World Bank GDP deflators
 if (!file.exists(here::here('data/defl.Rdata'))) {
@@ -207,53 +243,123 @@ defl <- defl %>%
     `2020`,
     `2021`,
     `2022`,
-    `2023`
+    `2023`,
+    `2024`
   )
 
-un_gdp <- setDT(read_csv(here('data', 'ungdppc.csv')))
+defl |>  
+  group_by(`Country Name`) |> 
+  filter(n() > 1)
+
+# un_gdp1 <- setDT(read_csv(here('data', 'ungdppc.csv')))
+un_gdp <- setDT(read_csv(here('data', 'UNdata_Export_20260710_090816241.csv')))
+un_gdp <- un_gdp |> 
+  filter(Year %in% c(2019, 2024)) 
+
 # un_gdppp <- setDT(read_csv(here('data', 'ungdppcpp.csv')))
 tb_budget <- setDT(df_bdg)
 df_exp <- setDT(df_exp)
 
+tb_budget |>  
+  filter(year %in% c(2019, 2024)) |>
+  group_by(iso3, year) |> 
+  filter(n() > 2)
+
 #  Replace Missing Values with previous year data
 # setnames(income_group, 'Economy', 'Country Name'); setnames(income_group, 'Code', 'Country Code');
 r.gdp <- r.gdp %>%
-  gather(year, r.gdp, 3:10) %>%
-  arrange(`Country Name`, `Country Code`) %>%
-  fill(r.gdp)
+  pivot_longer(
+    cols = matches("^\\d{4}$"),
+    names_to = "year",
+    values_to = "r.gdp"
+  ) %>%
+  mutate(year = as.integer(year)) %>%
+  group_by(`Country Name`, `Country Code`) %>%
+  fill(r.gdp) |> 
+  ungroup()
+
 gdp <- gdp %>%
-  gather(year, gdp, 3:10) %>%
-  arrange(`Country Name`, `Country Code`) %>%
-  fill(gdp)
+  pivot_longer(
+    cols = matches("^\\d{4}$"),
+    names_to = "year",
+    values_to = "gdp"
+  ) %>%
+  mutate(year = as.integer(year)) %>%
+  group_by(`Country Name`, `Country Code`) %>%
+  fill(gdp) |> 
+  ungroup()
+
+gdp |> filter(is.na(gdp)) |> 
+  distinct(`Country Name`, `Country Code`)
+
 exch <- exch %>%
-  gather(year, exch, 3:10) %>%
-  arrange(`Country Name`, `Country Code`) %>%
-  fill(exch)
+  pivot_longer(
+    cols = matches("^\\d{4}$"),
+    names_to = "year",
+    values_to = "exch"
+  ) %>%
+  mutate(year = as.integer(year)) %>%
+  group_by(`Country Name`, `Country Code`) %>%
+  fill(exch) |> 
+  ungroup()
+
 ppp <- ppp %>%
-  gather(year, ppp, 3:10) %>%
-  arrange(`Country Name`, `Country Code`) %>%
-  fill(ppp)
+  pivot_longer(
+    cols = matches("^\\d{4}$"),
+    names_to = "year",
+    values_to = "ppp"
+  ) %>%
+  mutate(year = as.integer(year)) %>%
+  group_by(`Country Name`, `Country Code`) %>%
+  fill(ppp) |> 
+  ungroup()
+
 exch_ppp <- exch_ppp %>%
-  gather(year, exch_ppp, 3:10) %>%
-  arrange(`Country Name`, `Country Code`) %>%
-  fill(exch_ppp)
+  pivot_longer(
+    cols = matches("^\\d{4}$"),
+    names_to = "year",
+    values_to = "exch_ppp"
+  ) %>%
+  mutate(year = as.integer(year)) %>%
+  group_by(`Country Name`, `Country Code`) %>%
+  fill(exch_ppp) |> 
+  ungroup()
+
 defl <- defl %>%
-  gather(year, defl, 3:16) %>%
-  arrange(`Country Name`, `Country Code`) %>%
+  pivot_longer(
+    cols = matches("^\\d{4}$"),
+    names_to = "year",
+    values_to = "defl"
+  ) %>%
+  mutate(year = as.integer(year)) %>%
+  group_by(`Country Name`, `Country Code`) %>%
   fill(defl)
 
+gdp |> 
+  filter(year %in% c(2019, 2024)) |> 
+  group_by(`Country Name`, year) |> 
+  filter(n() > 1)
+
 gdp <- r.gdp %>%
-  select(c('Country Name', 'Country Code', year, r.gdp)) %>%
-  left_join(gdp, by = c('Country Name', 'Country Code', 'year'))
+  select(c('Country Code', year, r.gdp)) %>%
+  left_join(gdp, by = c('Country Code', 'year'))
+
 gdp <- exch %>%
-  select(c('Country Name', 'Country Code', year, exch)) %>%
-  left_join(gdp, by = c('Country Name', 'Country Code', 'year'))
+  select(c('Country Code', year, exch)) %>%
+  left_join(gdp, by = c('Country Code', 'year'))
+
+ppp |> 
+  filter(year %in% c(2019, 2024)) |> 
+  group_by(`Country Name`, year) |> 
+  filter(n() > 1)
+
 gdp <- ppp %>%
-  select(c('Country Name', 'Country Code', year, ppp)) %>%
-  left_join(gdp, by = c('Country Name', 'Country Code', 'year'))
+  select(c('Country Code', year, ppp)) %>%
+  left_join(gdp, by = c('Country Code', 'year'))
+
 gdp <- exch_ppp %>%
-  select(c('Country Name', 'Country Code', year, exch_ppp)) %>%
-  left_join(gdp, by = c('Country Name', 'Country Code', 'year'))
+  select(c('Country Code', year, exch_ppp)) %>%
+  left_join(gdp, by = c('Country Code', 'year'))
 # gdp <- gdp %>% select(`Country Name`, `Country Code`, year, r.gdp, gdp, exch, ppp)
 
 # TODO: Use UN GDP per capita - looks more complete
@@ -273,6 +379,8 @@ gdp <- gdp %>%
         "Channel Islands",
         "Early-demographic dividend",
         "East Asia & Pacific",
+        "Africa Eastern and Southern",
+        "Africa Western and Central",
         "East Asia & Pacific (excluding high income)",
         "East Asia & Pacific (IDA & IBRD countries)",
         "Euro area",
@@ -304,6 +412,7 @@ gdp <- gdp %>%
         "Middle East & North Africa",
         "Middle East & North Africa (excluding high income)",
         "Middle East & North Africa (IDA & IBRD countries)",
+        "Middle East, North Africa, Afghanistan & Pakistan (excluding high income)",
         "Middle income",
         "North America",
         "Not classified",
@@ -400,10 +509,18 @@ gdp$`Country Name` <- (plyr::mapvalues(
   )
 ))
 
+gdp |> 
+  filter(is.na(gdp)) |> 
+  distinct(`Country Name`, `Country Code`)
+
+gdp |> 
+  filter(`Country Code` == "PRK") |> 
+  select(contains("Name"))
+
 # GDP <- gdp |>  filter(year==max(year))
 names <- unique(df_exp$country[!df_exp$iso3 %in% gdp$`Country Code`])
 codes <- unique(df_exp$iso3[!df_exp$iso3 %in% gdp$`Country Code`])
-years <- max(gdp$year)
+years <- c(2019, 2024)
 # r.gdp <- un_gdp$Value[un_gdp$`Country or Area` %in% names]
 
 gdps <- un_gdp$Value[un_gdp$`Country or Area` %in% names]
@@ -428,6 +545,54 @@ gdp <- rbind(gdp, missing_gdp)
 
 gdp <- gdp %>% mutate(ppp = ifelse(is.na(ppp), 1, ppp))
 
+gdp |> 
+  filter(is.na(gdp)) |> 
+  distinct(`Country Name`, `Country Code`)
+
+exch_ppp |> filter(`Country Code` == "INX")
+
+# just drop this
+gdp <- gdp %>%
+  filter(!is.na(`Country Name`))
+
+mis_gdp <- gdp |> 
+  filter(is.na(gdp)) |> 
+  distinct(`Country Name`, `Country Code`) |> 
+  mutate(
+    cntry = countrycode::countrycode(
+      `Country Code`,
+      origin = "iso3c",
+      destination = "country.name"
+    )
+  ) |> 
+  left_join(
+    un_gdp |> 
+      mutate(
+        cntry = countrycode::countrycode(
+          `Country or Area`,
+          origin = "country.name",
+          destination = "country.name"
+        )
+      ) |> 
+      # filter(Year %in% c(2019, 2024)) |> 
+      select(cntry, Year, Value),
+    by = "cntry"
+  )
+
+gdp <- gdp |> 
+  left_join(
+    mis_gdp |> select(`Country Code`, year = Year, Value),
+    by = c("Country Code", "year")
+  ) |> 
+  mutate(
+    gdp = coalesce(gdp, Value)
+  ) |> 
+  select(-Value)
+
+gdp |> 
+  filter(is.na(gdp), year %in% c(2019, 2024)) |> 
+  distinct(`Country Name`, `Country Code`, year)
+
 # a <- !(df_exp$country %in% gdp$`Country Name`)
 # df_2 <- df_exp %>% dplyr::filter(!country %in% gdp$`Country Name`)
 # df_3 <- df_exp %>% dplyr::filter(!iso3 %in% gdp$`Country Code`)
@@ -436,7 +601,7 @@ GDP <- gdp |>
   select(iso3 = `Country Code`, gdp) |>
   distinct()
 
-save(GDP, file = here("data/GDP1.RData"))
+save(GDP, file = here("data/GDP1.RData")) 
 names(tb_budget)
 # budget data currently not being used in this analysis
 tb_budget <- tb_budget[, c(
@@ -462,17 +627,15 @@ tb_budget <- tb_budget[, c(
   "tx_xdr"
 )]
 
-tb_budget[,
-  bdstb := rowSums(.SD),
-  .SDcols = c(
-    "budget_fld",
-    "budget_lab",
-    "budget_mdrmgt",
-    "budget_orsrvy",
-    "budget_oth",
-    "budget_patsup"
-  )
-]
+tb_budget <- tb_budget %>%
+  mutate(bdstb = rowSums(across(c(
+    budget_fld, 
+    budget_lab, 
+    budget_mdrmgt, 
+    budget_orsrvy, 
+    budget_oth, 
+    budget_patsup
+  )), na.rm = TRUE))
 
 budget <- c(
   'budget_cpp_dstb',
@@ -507,41 +670,70 @@ expend <- c(
 # take a look at variable definitions using the package getTBinR which can be installed using devtools::install_github("seabbs/getTBinR")
 # getTBinR::search_data_dict(var = expend)
 
-tb_exp <- df_exp[, .(
-  country,
-  iso2,
-  iso3,
-  iso_numeric,
-  g_whoregion,
-  year,
-  hcfvisit_dstb,
-  hcfvisit_mdr,
-  hosp_type_mdr,
-  hospd_dstb_dur,
-  hospd_dstb_prct,
-  hospd_mdr_dur,
-  hospd_mdr_prct,
-  exp_fld,
-  exp_lab,
-  exp_mdrmgt,
-  exp_prog,
-  exp_sld,
-  exp_staff,
-  exp_orsrvy,
-  exp_patsup,
-  exp_cpp_dstb,
-  exp_cpp_mdr,
-  exp_cpp_xdr,
-  exp_cpp_tpt
-)]
+df_exp |> 
+  filter(year %in% c(2019, 2024)) |> 
+  group_by(iso3, year) |> 
+  filter(n() > 1)
 
-tb_budget <- tb_budget[year == 2019]
-tb_exp <- tb_exp[year == 2019]
+df_exp |> 
+  filter(iso3 %in% c("MNE", "SRB"), year %in% c(2019, 2024)) |> 
+  distinct()
+
+df_exp |> 
+  filter(iso3 %in% c("MNE", "SRB"), year %in% c(2019, 2024)) |> 
+  # Drop columns where ALL values are NA for these 8 rows
+  select(where(~ !all(is.na(.)))) |> 
+  arrange(iso3, year)
+
+# drop duplicates
+df_exp <- df_exp |> 
+  distinct(iso3, year, .keep_all = TRUE) 
+
+tb_exp <- df_exp |> 
+  select(
+    country,
+    iso2,
+    iso3,
+    iso_numeric,
+    g_whoregion,
+    year,
+    hcfvisit_dstb,
+    hcfvisit_mdr,
+    hosp_type_mdr,
+    hospd_dstb_dur,
+    hospd_dstb_prct,
+    hospd_mdr_dur,
+    hospd_mdr_prct,
+    exp_fld,
+    exp_lab,
+    exp_mdrmgt,
+    exp_prog,
+    exp_sld,
+    exp_staff,
+    exp_orsrvy,
+    exp_patsup,
+    exp_cpp_dstb,
+    exp_cpp_mdr,
+    exp_cpp_xdr,
+    exp_cpp_tpt)
+
+tb_budget <- tb_budget[year %in% c(2019, 2024)] 
+
+tb_budget |> 
+  filter(year %in% c(2019, 2024)) |> 
+  summarise(n = n(), .by = c(iso3, year)) |> 
+  filter(n > 1)
+
+# drop duplicates
+tb_budget <- tb_budget |> 
+  distinct(iso3, year, .keep_all = TRUE) 
+
+tb_exp <- tb_exp[year %in% c(2019, 2024)]
 gdp <- data.table(gdp)
-gdp <- gdp[year == 2020, ]
+gdp <- gdp[year %in% c(2019, 2024), ]
 tb_exp <- tb_budget %>%
-  select(iso3, tx_dstb, tx_mdr, tx_xdr) %>%
-  left_join(tb_exp, by = "iso3")
+  select(iso3, year, tx_dstb, tx_mdr, tx_xdr) %>%
+  left_join(tb_exp, by = c("iso3", "year"))
 gdp$iso3 <- gdp$`Country Code`
 
 income_group$`Country Name`[
@@ -552,30 +744,354 @@ gdp <- income_group %>%
   filter(`Country Code` %in% gdp$`Country Code`) %>%
   right_join(gdp, by = c('Country Name', 'Country Code'))
 
+isos <- c("IDN", "MEA", "TMN", "NLD", "TUR", "PSE",
+          "BES", "ANT", "SCG", "VIR", "WLF")
+
+gdp |> 
+  filter(`Country Code` %in% isos) 
+
+# these countries do not have expenditure data in the WHO TB database
+tb_exp |> 
+  filter(iso3 %in% isos)
+
 # gdp$gdp <- gdp$'2019'
-tb_exp <- gdp %>%
-  select(iso3, r.gdp, gdp, ppp, exch_ppp) %>%
-  left_join(tb_exp, by = "iso3")
+length(unique(tb_exp$iso3))
+length(unique(df$iso3))
+setdiff(df$iso3, tb_exp$iso3)
+setdiff(tb_exp$iso3, df$iso3)
 tb_exp <- df %>%
-  filter(year == 2019) %>%
-  select(iso3, e_inc_num) %>%
-  left_join(tb_exp, by = "iso3")
+  filter(year %in% c(2019, 2024)) %>%
+  select(iso3, g_whoregion, year, e_inc_num, c_cdr) %>%
+  left_join(tb_exp |> select(-g_whoregion), by = c("iso3", "year"))
 tb_exp <- df_mdr %>%
-  filter(year == 2019) %>%
-  select(iso3, e_inc_rr_num) %>%
-  left_join(tb_exp, by = "iso3")
+  filter(year %in% c(2019, 2024)) %>%
+  select(iso3, year, e_inc_rr_num) %>%
+  left_join(tb_exp, by = c("iso3", "year"))
+tb_exp <- gdp %>%
+  select(iso3, year, r.gdp, gdp, ppp, exch_ppp) %>%
+  left_join(tb_exp, by = c("iso3", "year"))
 
-# search_data_dict(var = c("e_inc_num", "e_inc_rr_num"))
-tb_exp[,
-  e_inc_ds_num := ifelse(
-    is.na(e_inc_num) & is.na(e_inc_rr_num),
-    NA_real_,
-    rowSums(.SD, na.rm = T)
-  ),
-  .SDcols = c("e_inc_num", "e_inc_rr_num")
-]
+tb_exp |> 
+  filter(is.na(g_whoregion)) |> 
+  distinct(iso3, country)
 
-names(tb_exp)
+isos_missing <- tb_exp |>
+  filter(is.na(g_whoregion)) |>
+  distinct(iso3, country) |>
+  pull(iso3)
+
+gdp |>
+  filter(`Country Code` %in% isos_missing)|> 
+  distinct(`Country Code`, `Country Name`)
+
+# no recent incidence data for these countries in the WHO TB database
+df |> 
+  filter(iso3 %in% isos_missing) |>
+  distinct(iso3, country, g_whoregion,
+           year, e_inc_num, c_cdr)
+
+tb_exp <- tb_exp |> 
+  mutate(
+    g_whoregion = case_when(
+      iso3 == "ANT" ~ "AMR",
+      iso3 == "SCG" ~ "EUR",
+      TRUE ~ g_whoregion
+    )
+  )
+
+tb_exp |> 
+  filter(is.na(g_whoregion)) |> 
+  distinct(iso3, country)
+
+# search_data_dict(var = c("e_inc_num", "e_inc_rr_num"))#
+
+df_dic |> filter(variable_name %in% c("e_inc_num", "e_inc_ds_num", "e_inc_rr_num"))
+df_dic |> filter(grepl("e_inc", variable_name),
+                 grepl("num", variable_name))
+
+tb_exp |> 
+  select(iso3, year, e_inc_num, e_inc_rr_num)
+tb_exp <- tb_exp |> 
+  mutate(
+    e_inc_ds_num := ifelse(
+      is.na(e_inc_num) & is.na(e_inc_rr_num),
+      NA_real_,
+      e_inc_num - e_inc_rr_num)
+  )
+
+tb_exp |> 
+  select(iso3, year, e_inc_num, e_inc_ds_num, e_inc_rr_num)
+
+# should probably use notifications data to calculate unit costs instead of incidence data
+N <- fread(here("data/whotb/TB_notifications_2026-06-18.csv"))
+load(here("data/HBC.Rdata"))
+names(N)
+
+nots <- N |> 
+  filter(year >= 2018) |>
+  select(iso3, g_whoregion, year, notifications=c_newinc, conf_rrmdr_tx, unconf_rrmdr_tx)
+
+
+nots |>
+  # filter(year %in% c(2019, 2024)) |>
+  pivot_longer(
+    cols = c(notifications, conf_rrmdr_tx, unconf_rrmdr_tx),
+    names_to = "indicator",
+    values_to = "value"
+  ) |> 
+  mutate(
+    indicator = factor(indicator,
+                       levels = c("notifications",
+                                  "conf_rrmdr_tx",
+                                  "unconf_rrmdr_tx")
+                       )
+    ) |>
+  left_join(HBC, by = "iso3") |>
+  filter(g.hbmdr == TRUE) |> 
+  ggplot(aes(x = year, y = value, colour = indicator)) +
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 1.5) +
+  facet_wrap(~ iso3, scales = "free_y") +
+  scale_x_continuous(breaks = unique(nots$year)) +
+  scale_y_continuous(trans = "log10", labels = scales::comma) +
+  labs(
+    x = NULL,
+    y = "Number treated (log scale)",
+    colour = NULL
+  ) +
+  theme_bw() +
+  theme(
+    legend.position = "bottom",
+    strip.text = element_text(face = "bold"),
+    axis.text.x = element_text(angle = 90, vjust = 0.5, hjust=1)
+  )
+
+ggsave(here("figures/tests", "notifications_hbmdr.png"), 
+       width = 10,
+       height = 8, 
+       units = "in", 
+       dpi = 300)
+
+nots |>
+  filter(year %in% c(2019, 2024)) |>
+  pivot_longer(
+    cols = c(notifications, conf_rrmdr_tx, unconf_rrmdr_tx),
+    names_to = "indicator",
+    values_to = "value"
+  ) |> 
+  mutate(
+    indicator = factor(indicator,
+                       levels = c("notifications",
+                                  "conf_rrmdr_tx",
+                                  "unconf_rrmdr_tx")
+    )
+  ) |>
+  left_join(HBC, by = "iso3") |>
+  filter(g.hbmdr == TRUE) |> 
+  ggplot(aes(x = year, y = value, colour = indicator)) +
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 1.5) +
+  facet_wrap(~ iso3, scales = "free_y") +
+  scale_x_continuous(breaks = c(2019, 2024)) +
+  scale_y_continuous(trans = "log10", labels = scales::comma) +
+  labs(
+    x = NULL,
+    y = "Number treated (log scale)",
+    colour = NULL
+  ) +
+  theme_bw() +
+  theme(
+    legend.position = "bottom",
+    strip.text = element_text(face = "bold"),
+    axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1)
+  )
+
+ggsave(here("figures/tests", "2019_2024_notifications_hbmdr.png"), 
+       width = 10,
+       height = 8, 
+       units = "in", 
+       dpi = 300)
+
+nots |>
+  filter(year >= 2019) |>
+  pivot_longer(
+    cols = c(notifications),
+    names_to = "indicator",
+    values_to = "value"
+  ) |> 
+  group_by(g_whoregion, year, indicator) |> 
+  summarise(value = mean(value, na.rm = TRUE), .groups = "drop") |>
+  ggplot(aes(x = year, y = value, colour = indicator)) +
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 1.5) +
+  facet_wrap(~ g_whoregion, scales = "free_y") +
+  # scale_x_continuous(breaks = c(2019, 2024)) +
+  scale_y_continuous(trans = "log10", labels = scales::comma) +
+  labs(
+    x = NULL,
+    y = "Number treated (log scale)",
+    colour = NULL
+  ) +
+  theme_bw() +
+  theme(
+    legend.position = "none",
+    strip.text = element_text(face = "bold"),
+    axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1)
+  )
+
+ggsave(here("figures/tests", "g_whoregion_notifications.png"), 
+       width = 10,
+       height = 8, 
+       units = "in", 
+       dpi = 300)
+
+cntry_nots <- nots |> 
+  filter(year %in% c(2019, 2024)) |> 
+  select(iso3, year, g_whoregion, notifications) |>
+  pivot_wider(names_from = year, values_from = notifications) |>
+  select(iso3, g_whoregion, old = `2019`, new = `2024`) |>
+  mutate(
+    diff = new - old,
+    perc_diff = 100 * (new - old) / old,
+    change = case_when(
+      is.na(perc_diff) ~ NA_character_,
+      abs(perc_diff) < 5  ~ "Minimal",
+      abs(perc_diff) < 10 ~ "Small",
+      abs(perc_diff) < 20 ~ "Moderate",
+      abs(perc_diff) < 50 ~ "Large",
+      TRUE ~ "Very large"
+    )
+  )
+
+plot_data <- cntry_nots |>
+  filter(is.finite(perc_diff)) |>
+  group_by(g_whoregion) |>
+  mutate(
+    q1 = quantile(perc_diff, 0.25),
+    q3 = quantile(perc_diff, 0.75),
+    iqr = q3 - q1,
+    lower = q1 - 1.5 * iqr,
+    upper = q3 + 1.5 * iqr,
+    outlier = perc_diff < lower | perc_diff > upper
+  ) |>
+  ungroup()
+
+plot_data |>
+  ggplot(aes(x = g_whoregion, y = perc_diff)) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  geom_boxplot(outlier.shape = NA) +
+  geom_jitter(width = 0.15, alpha = 0.4) +
+  geom_text_repel(
+    data = filter(plot_data, outlier),
+    aes(label = iso3),
+    size = 3,
+    max.overlaps = Inf
+  ) +
+  labs(
+    x = "WHO region",
+    y = "% change in notifications",
+    title = ""
+  ) +
+  theme_minimal()
+
+ggsave(
+  here("figures/tests/perc_change_nots_by_region.png"),
+  width = 10,
+  height = 6
+)
+
+cntry_nots |>
+  filter(is.finite(perc_diff)) |>
+  ggplot(aes(x = reorder(iso3, perc_diff), y = perc_diff, group = g_whoregion)) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  geom_col() +
+  facet_wrap(~ g_whoregion, scales = "free_x") +
+  labs(
+    x = "",
+    y = "% change in notifications",
+    title = ""
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 90, hjust = 1)
+  )
+
+ggsave(
+  here("figures/tests/perc_change_nots_by_country.png"),
+  width = 10,
+  height = 6
+)
+
+# Missing rr data after 2019, fill with last observation carried forward
+nots <- N |> 
+  filter(year %in% c(2019, 2024)) |>
+  select(iso3, year, notifications=c_newinc, conf_rrmdr_tx, unconf_rrmdr_tx) |> 
+  arrange(iso3, year) |>
+  group_by(iso3, year) |>
+  mutate(
+    prop_conf_rrmdr_tx = conf_rrmdr_tx / notifications,
+    prop_unconf_rrmdr_tx = unconf_rrmdr_tx / notifications
+  ) |>
+  group_by(iso3) |>
+  fill(prop_conf_rrmdr_tx, prop_unconf_rrmdr_tx, .direction = "down") |>
+  mutate(
+    rrmdr_tx = notifications * prop_conf_rrmdr_tx + notifications * prop_unconf_rrmdr_tx,
+    dstb_tx = notifications - rrmdr_tx
+  )  
+
+nots |>
+  pivot_longer(
+    cols = c(notifications, dstb_tx, rrmdr_tx),
+    names_to = "indicator",
+    values_to = "value"
+  ) |> 
+  left_join(HBC, by = "iso3") |>
+  filter(g.hbmdr == TRUE) |> 
+  mutate(
+    indicator = factor(indicator,
+                       levels = c("notifications",
+                                  "dstb_tx",
+                                  "rrmdr_tx")
+    )
+    ) |>
+  ggplot(aes(
+    x = year,
+    y = value,
+    colour = indicator,
+    group = indicator
+  )) +
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 1.5) +
+  facet_wrap(~ iso3, scales = "free_y") +
+  scale_x_continuous(breaks = c(2019, 2024)) +
+  labs(
+    x = NULL,
+    y = "Notifications",
+    colour = NULL
+  ) +
+  theme_bw() +
+  theme(
+    legend.position = "bottom",
+    strip.text = element_text(face = "bold"),
+    axis.text.x = element_text(angle = 90, vjust = 0.5, hjust=1)
+  )
+
+ggsave(here("figures/tests", "2019_2024_notifications_hbmdr_imputed.png"), 
+       width = 10,
+       height = 8, 
+       units = "in", 
+       dpi = 300)
+nots |> 
+  select(iso3, year, notifications, dstb_tx, rrmdr_tx) |>
+  summary()
+
+nots |> 
+  filter(any(dstb_tx < 0))
+
+tb_exp <- tb_exp |> 
+  left_join(nots, by = c("iso3", "year"))
+
+names(tb_exp)[grepl("exp_", names(tb_exp))]
 expenditures <- c(
   'exp_lab',
   'exp_staff',
@@ -593,8 +1109,137 @@ resource.use <- c(
   'hospd_mdr_dur',
   'hosp_type_mdr'
 )
-patients <- c('tx_dstb', 'tx_mdr', 'tx_xdr', 'e_inc_ds_num', 'e_inc_rr_num')
+
+df_dic |> filter(grepl("e_inc", variable_name),
+                 grepl("num", variable_name))
+incidence <- c('e_inc_ds_num', 'e_inc_rr_num')
+# notifications <- c('nots_dstb', 'nots_mdrtb')
+notifications <- c('notifications', 'dstb_tx', 'rrmdr_tx')
+patients <- c('tx_dstb', 'tx_mdr', 'tx_xdr')
 drugs <- c('exp_cpp_dstb', 'exp_cpp_mdr', 'exp_cpp_xdr', 'exp_cpp_tpt')
+economics <- c("gdp", "ppp", "exch_ppp")
+
+exp <- names(tb_exp)[grepl("exp_", names(tb_exp))]
+exp <- exp[!grepl("_cpp", exp)]
+# changes in epi, resource use and expenditure data for 2019 vs 2024 
+# Combine variable vectors with category metadata
+var_lookup <- tibble(
+  metric = c(economics, notifications, incidence, 
+             expenditures, resource.use, patients, drugs),
+  category = c(
+    rep("Economics", length(economics)),
+    rep("Notifications", length(notifications)),
+    rep("Incidence", length(incidence)),
+    rep("Expenditures", length(expenditures)),
+    rep("Resource Use", length(resource.use)),
+    rep("Patients", length(patients)),
+    rep("Drug Cost per Patient", length(drugs))
+  )
+)
+
+# Reshape and compare 2019 vs 2024
+names(tb_exp)
+tb_exp |> 
+  filter(year %in% c(2019, 2024)) |> 
+  summarise(n = n(), .by = c(iso3, year)) |> 
+  filter(n > 1)
+
+comp_19_24 <- tb_exp |> 
+  filter(year %in% c(2019, 2024)) |> 
+  select(iso3, g_whoregion, year, any_of(var_lookup$metric)) |> 
+  # 1. Pivot metrics to long format
+  pivot_longer(
+    cols = -c(iso3, g_whoregion, year),
+    names_to = "metric",
+    values_to = "val"
+  ) |> 
+  # 2. Convert character strings to numeric safely
+  mutate(val = suppressWarnings(as.numeric(val))) |> 
+  # 3. Collapse duplicate entries per iso3, year, metric (takes mean/sum)
+  group_by(iso3, g_whoregion, year, metric) |> 
+  summarise(val = mean(val, na.rm = TRUE), .groups = "drop") |> 
+  # 4. Pivot years cleanly into separate columns
+  pivot_wider(
+    names_from = year,
+    values_from = val,
+    names_prefix = "yr_"
+  ) |> 
+  # 5. Calculate differences safely
+  mutate(
+    diff = yr_2024 - yr_2019,
+    perc_diff = if_else(!is.na(yr_2019) & yr_2019 > 0, (yr_2024 - yr_2019) / yr_2019 * 100, NA_real_)
+  ) |> 
+  left_join(var_lookup, by = "metric") |> 
+  mutate(
+    category = factor(category, 
+                      levels = c("Incidence","Notifications", "Economics",
+                                 "Patients", "Resource Use", 
+                                 "Expenditures", "Drug Cost per Patient"))
+  )
+
+# Aggregated global or regional median comparison by metric
+comp_summary <- comp_19_24 |> 
+  group_by(g_whoregion, category, metric) |> 
+  summarise(
+    median_2019 = median(yr_2019, na.rm = TRUE),
+    median_2024 = median(yr_2024, na.rm = TRUE),
+    pct_change  = (median_2024 - median_2019) / median_2019 * 100,
+    .groups = "drop"
+  )
+
+# Plot median percentage changes across metric categories
+ggplot(
+  comp_summary |> filter(!category %in% c("Incidence", "Economics", "Patients") & !is.na(g_whoregion)), 
+  aes(x = pct_change, y = reorder(metric, pct_change), fill = category)
+) +
+  geom_col(width = 0.7) + # Optional: adjust width for cleaner padding
+  geom_vline(xintercept = 0, linetype = "dashed", color = "black") +
+  # scales = "free_y" frees the axis levels; space = "free_y" adjusts facet panel heights proportionally
+  facet_grid(category ~ g_whoregion, scales = "free_y", space = "free_y") +
+  scale_x_continuous(labels = label_percent(scale = 1)) +
+  # theme_minimal() +
+  theme(
+    legend.position = "none",
+    strip.text.y = element_text(angle = 0) # Keeps category labels horizontal for readability
+  ) +
+  labs(
+    title = "",
+    subtitle = "",
+    x = "Percentage Difference (%)",
+    y = NULL
+  )
+
+ggsave(
+  filename = here("figures/tests", "Median_Percentage_Change_TB_Metrics_2019_vs_2024.png"),
+  width = 12, height = 8, dpi = 300
+)
+
+ggplot(
+  comp_summary |> filter(!category %in% c("Incidence", "Economics", "Patients") & !is.na(g_whoregion)), 
+  aes(x = pct_change, y = reorder(metric, pct_change), fill = category)
+) +
+  geom_col(width = 0.7) + # Optional: adjust width for cleaner padding
+  geom_vline(xintercept = 0, linetype = "dashed", color = "black") +
+  # scales = "free_y" frees the axis levels; space = "free_y" adjusts facet panel heights proportionally
+  facet_grid(category ~ g_whoregion, scales = "free", space = "free_y") +
+  scale_x_continuous(labels = label_percent(scale = 1)) +
+  # theme_minimal() +
+  theme(
+    legend.position = "none",
+    axis.text.x = element_text(angle = 45, hjust = 1), 
+    strip.text.y = element_text(angle = 0) # Keeps category labels horizontal for readability
+  ) +
+  labs(
+    title = "",
+    subtitle = "",
+    x = "Percentage Difference (%)",
+    y = NULL
+  )
+
+ggsave(
+  filename = here("figures/tests", "Median_Percentage_Change_TB_Metrics_2019_vs_20242.png"),
+  width = 12, height = 6, dpi = 300
+)
 
 # explore data
 # missing.exp <- tb_exp %>% select(exp_lab,exp_staff, exp_prog, exp_orsrvy, exp_patsup, exp_mdrmgt)  %>%
@@ -696,7 +1341,34 @@ exp_complete <- setDT(exp_complete)
 
 # impute resource use - impute missing data with mean by WHO Region
 names(tb_exp)
-resources_complete <- tb_exp
+# summary(tb_exp %>% select(expenditures))
+summary(tb_exp %>% select(all_of(resource.use)))
+
+tb_exp |> 
+  filter(hcfvisit_dstb > 200) |>
+  select(iso3, all_of(resource.use))
+
+tb_exp |> 
+  group_by(g_whoregion) |>
+  summarise(across(all_of(resource.use), ~mean(.x, na.rm = TRUE)))
+
+tb_exp |> 
+  filter(is.na(g_whoregion)) |> 
+  distinct(iso3, country)
+
+tb_exp <- tb_exp %>%
+  mutate(
+    hcfvisit_dstb = ifelse(hcfvisit_dstb > 500, 180, hcfvisit_dstb),
+  )
+
+summary(tb_exp %>% select(all_of(patients)))
+
+# tb_exp |> filter(tx_dstb > 100000) |> select(iso3, country, all_of(patients))
+
+summary(tb_exp %>% select(all_of(drugs)))
+
+resources_complete <- tb_exp %>%
+filter(year == max(year))
 resources_complete <- resources_complete %>%
   group_by(g_whoregion) %>%
   mutate(across(
@@ -705,7 +1377,6 @@ resources_complete <- resources_complete %>%
   )) %>%
   ungroup()
 
-# summary(tb_exp %>% select(resource.use))
 # summary(tb_exp %>% drop_na(hcfvisit_dstb, hospd_dstb_prct, hospd_dstb_dur, hcfvisit_mdr, hospd_mdr_prct, hospd_mdr_dur, hosp_type_mdr) %>% select(resource.use))
 # summary(resources_complete %>% select(resource.use))
 
@@ -791,35 +1462,35 @@ constant.opd <- -4.534
 constant.opd.lo <- -4.797
 constant.opd.hi <- -4.271
 
-# OPD visit unit costs
-resources_complete[,
-  c_opd.m := exp(
+# Calculate OPD visit unit costs (Mean, Low, High, and SD)
+resources_complete[, `:=`(
+  # 1. Mean Cost
+  c_opd.m = exp(
     constant.opd +
       gdppc.opd * log(gdp) +
       visits * log(opd.vsts.l1) +
       vsts.per.provider * log(vsts.per.provider.fl1) +
       public.opd
-  )
-]
-resources_complete[,
-  c_opd.lo := exp(
-    constant.opd.lo +
-      gdppc.opd.lo * log(gdp) +
-      visits.lo * log(opd.vsts.l1) +
-      vsts.per.provider.lo * log(vsts.per.provider.fl1) +
+  ),
+  
+  # 2. Low Estimate
+  c_opd.lo = exp(
+    constant.opd.lo + 
+      gdppc.opd.lo * log(gdp) + 
+      visits.lo * log(opd.vsts.l1) + 
+      vsts.per.provider.lo * log(vsts.per.provider.fl1) + 
       public.opd.lo
-  )
-]
-resources_complete[,
-  c_opd.hi := exp(
+  ),
+  
+  # 3. High Estimate
+  c_opd.hi = exp(
     constant.opd.hi +
       gdppc.opd.hi * log(gdp) +
       visits.hi * log(opd.vsts.l1) +
       vsts.per.provider.hi * log(vsts.per.provider.fl1) +
       public.opd.hi
   )
-]
-resources_complete[, c_opd.sd := (c_opd.hi - c_opd.lo) / 4]
+)]
 
 # Inpatient care
 
@@ -872,43 +1543,48 @@ constant.ipd.hi <- -3.519
 # table(tb_exp$g_whoregion,tb_exp$hosp_type_mdr)
 
 # IPD stay unit costs
-resources_complete[,
-  c_ipd.m := exp(
-    constant.ipd +
-      gdppc.ipd * log(gdp) +
-      occupancy * log(occupancy.l3) +
-      a.los * log(a.los.l3) +
-      admissions * log(admission.l3) +
-      district +
-      public.ipd +
-      Brazil.ipd
+# Calculate IPD admission unit costs (Mean, Low, High, and SD)
+resources_complete <- resources_complete %>%
+  mutate(
+    # 1. Mean Cost
+    c_ipd.m = exp(
+      constant.ipd +
+        gdppc.ipd * log(gdp) +
+        occupancy * log(occupancy.l3) +
+        a.los * log(a.los.l3) +
+        admissions * log(admission.l3) +
+        district +
+        public.ipd +
+        Brazil.ipd
+    ),
+    
+    # 2. Low Estimate
+    c_ipd.lo = exp(
+      constant.ipd.lo +
+        gdppc.ipd.lo * log(gdp) +
+        occupancy.lo * log(occupancy.l3) +
+        a.los.lo * log(a.los.l3) +
+        admissions.lo * log(admission.l3) +
+        district.lo +
+        public.ipd.lo +
+        Brazil.ipd.lo
+    ),
+    
+    # 3. High Estimate
+    c_ipd.hi = exp(
+      constant.ipd.hi +
+        gdppc.ipd.hi * log(gdp) +
+        occupancy.hi * log(occupancy.l3) +
+        a.los.hi * log(a.los.l3) +
+        admissions.hi * log(admission.l3) +
+        district.hi +
+        public.ipd.hi +
+        Brazil.ipd.hi
+    ),
+    
+    # 4. Standard Deviation
+    c_ipd.sd = (c_ipd.hi - c_ipd.lo) / 4
   )
-]
-resources_complete[,
-  c_ipd.lo := exp(
-    constant.ipd.lo +
-      gdppc.ipd.lo * log(gdp) +
-      occupancy.lo * log(occupancy.l3) +
-      a.los.lo * log(a.los.l3) +
-      admissions.lo * log(admission.l3) +
-      district.lo +
-      public.ipd.lo +
-      Brazil.ipd.lo
-  )
-]
-resources_complete[,
-  c_ipd.hi := exp(
-    constant.ipd.hi +
-      gdppc.ipd.hi * log(gdp) +
-      occupancy.hi * log(occupancy.l3) +
-      a.los.hi * log(a.los.l3) +
-      admissions.hi * log(admission.l3) +
-      district.hi +
-      public.ipd.hi +
-      Brazil.ipd.hi
-  )
-]
-resources_complete[, c_ipd.sd := (c_ipd.hi - c_ipd.lo) / 4]
 
 # OPD visit costs for DSTB
 resources_complete[, c.opd_dstb.m := hcfvisit_dstb * c_opd.m]
@@ -924,25 +1600,25 @@ resources_complete[, c.opd_mdrtb.sd := (c.opd_mdrtb.hi - c.opd_mdrtb.lo) / 4]
 
 # IPD stay costs for DSTB
 resources_complete[,
-  c.ipd_dstb.m := hospd_dstb_prct / 100 * hospd_dstb_dur * c_ipd.m
+                   c.ipd_dstb.m := hospd_dstb_prct / 100 * hospd_dstb_dur * c_ipd.m
 ]
 resources_complete[,
-  c.ipd_dstb.lo := hospd_dstb_prct / 100 * hospd_dstb_dur * c_ipd.lo
+                   c.ipd_dstb.lo := hospd_dstb_prct / 100 * hospd_dstb_dur * c_ipd.lo
 ]
 resources_complete[,
-  c.ipd_dstb.hi := hospd_dstb_prct / 100 * hospd_dstb_dur * c_ipd.hi
+                   c.ipd_dstb.hi := hospd_dstb_prct / 100 * hospd_dstb_dur * c_ipd.hi
 ]
 resources_complete[, c.ipd_dstb.sd := (c.ipd_dstb.hi - c.ipd_dstb.lo) / 4]
 
 # IPD stay costs for MDRTB
 resources_complete[,
-  c.ipd_mdrtb.m := hospd_mdr_prct / 100 * hospd_mdr_dur * c_ipd.m
+                   c.ipd_mdrtb.m := hospd_mdr_prct / 100 * hospd_mdr_dur * c_ipd.m
 ]
 resources_complete[,
-  c.ipd_mdrtb.lo := hospd_mdr_prct / 100 * hospd_mdr_dur * c_ipd.lo
+                   c.ipd_mdrtb.lo := hospd_mdr_prct / 100 * hospd_mdr_dur * c_ipd.lo
 ]
 resources_complete[,
-  c.ipd_mdrtb.hi := hospd_mdr_prct / 100 * hospd_mdr_dur * c_ipd.hi
+                   c.ipd_mdrtb.hi := hospd_mdr_prct / 100 * hospd_mdr_dur * c_ipd.hi
 ]
 resources_complete[, c.ipd_mdrtb.sd := (c.ipd_mdrtb.hi - c.ipd_mdrtb.lo) / 4]
 
@@ -950,12 +1626,12 @@ summary(resources_complete)
 
 # Drug costs
 resources_complete[,
-  c('cpp_dstb', 'cpp_mdr', 'cpp_xdr', 'cpp_tpt') := .(
-    exp_cpp_dstb,
-    exp_cpp_mdr,
-    exp_cpp_xdr,
-    exp_cpp_tpt
-  )
+                   c('cpp_dstb', 'cpp_mdr', 'cpp_xdr', 'cpp_tpt') := .(
+                     exp_cpp_dstb,
+                     exp_cpp_mdr,
+                     exp_cpp_xdr,
+                     exp_cpp_tpt
+                   )
 ]
 resources_complete[
   cpp_mdr > 50000,
@@ -1015,7 +1691,7 @@ tb_exp |>
   )
 
 # Define the threshold for extreme values (e.g., 20000)
-extreme_threshold <- 20000
+extreme_threshold <- 100000 # not doing anything for now
 
 # First replace extreme values with NA, then replace NAs with regional mean
 resources_complete <- resources_complete %>%
@@ -1043,39 +1719,104 @@ resources_complete %>%
 # NTP programme costs
 
 # Correction for Russia as described in the Global TB report 2019
-exp_complete[,
-  exp_lab := ifelse(
-    country == 'Russian Federation',
-    exp_lab * 29 / 100,
-    exp_lab
+exp_complete <- exp_complete %>%
+  filter(year == max(year)) %>%
+  mutate(
+    # 1. Update exp_mdrmgt FIRST using original lab/staff values for Russian Federation
+    exp_mdrmgt = ifelse(
+      country == 'Russian Federation',
+      exp_mdrmgt + (exp_lab * 71 / 100) + (exp_staff * 71 / 100),
+      exp_mdrmgt
+    ),
+    
+    # 2. Now safely scale down exp_lab and exp_staff
+    exp_lab = ifelse(
+      country == 'Russian Federation',
+      exp_lab * 29 / 100,
+      exp_lab
+    ),
+    exp_staff = ifelse(
+      country == 'Russian Federation',
+      exp_staff * 29 / 100,
+      exp_staff
+    ),
+    
+    # 3. Calculate DSTB program costs across specific columns
+    exp_dstb = rowSums(across(c(exp_lab, exp_prog, exp_staff, exp_orsrvy, exp_patsup)), na.rm = TRUE),
+    
+    # 4. Calculate MDRTB program costs
+    exp_mdrtb = rowSums(across(c(exp_mdrmgt)), na.rm = TRUE)
   )
-]
-exp_complete[,
-  exp_staff := ifelse(
-    country == 'Russian Federation',
-    exp_staff * 29 / 100,
-    exp_staff
-  )
-]
-exp_complete[,
-  exp_mdrmgt := ifelse(
-    country == 'Russian Federation',
-    (exp_mdrmgt + exp_lab * 71 / 100 + exp_staff * 71 / 100),
-    exp_mdrmgt
-  )
-]
-
-# DSTB & MDRTB programme costs
-exp_complete[,
-  exp_dstb := rowSums(.SD),
-  .SDcol = c('exp_lab', 'exp_prog', 'exp_staff', 'exp_orsrvy', 'exp_patsup')
-]
-exp_complete[, exp_mdrtb := rowSums(.SD), .SDcol = c('exp_mdrmgt')]
 
 # DSTB & MDRTB programme unit costs (dividing total costs by number of patients treated)
 # Currently using Number of patients expected to start drug-susceptible TB treatment
-exp_complete[, exp_dstb := exp_dstb / e_inc_ds_num]
-exp_complete[, exp_mdrtb := exp_mdrtb / e_inc_rr_num]
+# exp_complete[, exp_dstb := exp_dstb / e_inc_ds_num]
+# exp_complete[, exp_mdrtb := exp_mdrtb / e_inc_rr_num]
+
+# plot estimate vs notifications
+tb_exp |>
+  ggplot(aes(x = notifications, y = e_inc_num)) +
+  geom_point() +
+  geom_abline(slope = 1, intercept = 0, color = "red") +
+  facet_grid(. ~ year, scales = "free") +
+  # scale_x_log10() +
+  # scale_y_log10() +
+  labs(x = "WHO notifications (new and relapse cases)",
+       y = "WHO estimates (new and relapse cases)",
+       title = "Comparison of WHO TB notifications and estimates (2024)",
+       subtitle = "Log-log scale") +
+  theme_minimal()
+
+tb_exp |>
+  pivot_longer(c(notifications, e_inc_num),
+               names_to = "version",
+               values_to = "value") |>
+  filter(value < 200000) |> 
+  ggplot(aes(value, fct_reorder(iso3, value, max))) +
+  geom_line(aes(group = iso3), colour = "grey70") +
+  geom_point(aes(colour = version), size = 2.5) +
+  labs(
+    x = "Notifications / estimates",
+    y = NULL,
+    colour = NULL
+  ) +
+  theme_minimal()
+
+tb_exp |>
+  ggplot(aes(x = notifications, y = e_inc_num*(c_cdr/100))) +
+  geom_point() +
+  geom_abline(slope = 1, intercept = 0, color = "red") +
+  facet_grid(. ~ year, scales = "free") +
+  # scale_x_log10() +
+  # scale_y_log10() +
+  labs(x = "WHO notifications (new and relapse cases)",
+       y = "WHO estimates (new and relapse cases)",
+       title = "Comparison of WHO TB notifications and estimates (2024)",
+       subtitle = "Log-log scale") +
+  theme_minimal()
+
+tb_exp |>
+  mutate(
+    nots = e_inc_num*(c_cdr/100)
+  ) |> 
+  pivot_longer(c(notifications, nots),
+               names_to = "version",
+               values_to = "value") |>
+  filter(value < 200000) |> 
+  ggplot(aes(value, fct_reorder(iso3, value, max))) +
+  geom_line(aes(group = iso3), colour = "grey70") +
+  geom_point(aes(colour = version), size = 2.5) +
+  labs(
+    x = "Notifications / estimates",
+    y = NULL,
+    colour = NULL
+  ) +
+  theme_minimal()
+
+# correction for cases detected and reported (c_cdr) 
+exp_complete[, exp_dstb := exp_dstb / e_inc_ds_num*(c_cdr/100)]
+exp_complete[, exp_mdrtb := exp_mdrtb / e_inc_rr_num*(c_cdr/100)]
+
 
 # Drugs are excluded
 # exp_complete[,dstb_drugs:=exp_fld]
@@ -1085,58 +1826,69 @@ exp_complete[, exp_mdrtb := exp_mdrtb / e_inc_rr_num]
 
 names(exp_complete)
 length(unique(exp_complete$iso3))
-drugs <- exp_complete[, .(
-  country,
-  iso3,
-  g_whoregion,
-  gdp,
-  year,
-  dstb = exp_cpp_dstb,
-  mdrtb = exp_cpp_mdr,
-  xdr = exp_cpp_xdr,
-  tpt = exp_cpp_tpt
-)]
-length(unique(drugs$iso3))
-drugs <- unique(drugs)
+# 1. Isolate drug tracking metrics
+drugs <- exp_complete %>%
+  filter(year == max(year)) %>%
+  select(
+    country,
+    iso3,
+    g_whoregion,
+    gdp,
+    year,
+    dstb = exp_cpp_dstb,
+    mdrtb = exp_cpp_mdr,
+    xdr = exp_cpp_xdr,
+    tpt = exp_cpp_tpt
+  ) %>%
+  distinct()
 
-prog_costs <- exp_complete[, .(
-  country,
-  iso3,
-  g_whoregion,
-  gdp,
-  tx_dstb,
-  tx_mdr,
-  tx_xdr,
-  exp_dstb,
-  exp_mdrtb,
-  e_inc_ds_num,
-  e_inc_rr_num
-)]
-prog_costs <- prog_costs %>%
-  mutate_all(function(x) ifelse(is.infinite(x), 0, x))
-prog_costs <- prog_costs %>% mutate_all(function(x) ifelse(is.nan(x), 0, x))
-summary(prog_costs %>% select(exp_dstb, exp_mdrtb))
+# Print out unique country count for verification
+print(n_distinct(drugs$iso3))
 
-resources_complete <- data.table(resources_complete)
-care_costs <- resources_complete[, .(
-  country,
-  iso3,
-  g_whoregion,
-  gdp,
-  tx_dstb,
-  tx_mdr,
-  tx_xdr,
-  c.opd_dstb.m,
-  c.ipd_dstb.m,
-  c.opd_mdrtb.m,
-  c.ipd_mdrtb.m,
-  cpp_dstb,
-  cpp_mdr,
-  cpp_xdr,
-  cpp_tpt,
-  e_inc_ds_num,
-  e_inc_rr_num
-)]
+# 2. Isolate program costs and safely scrub numeric anomalies (Infinite / NaN values)
+prog_costs <- exp_complete %>%
+  filter(year == max(year)) %>%
+  select(
+    country,
+    iso3,
+    g_whoregion,
+    gdp,
+    tx_dstb,
+    tx_mdr,
+    tx_xdr,
+    exp_dstb,
+    exp_mdrtb,
+    e_inc_ds_num,
+    e_inc_rr_num
+  ) %>%
+  mutate(across(where(is.numeric), ~ ifelse(is.infinite(.x) | is.nan(.x), 0, .x)))
+
+# View summary of program costs
+prog_costs %>% 
+  select(exp_dstb, exp_mdrtb) %>% 
+  summary()
+
+# 3. Extract infrastructure and care component tracking metrics
+care_costs <- resources_complete %>%
+  select(
+    country,
+    iso3,
+    g_whoregion,
+    gdp,
+    tx_dstb,
+    tx_mdr,
+    tx_xdr,
+    c.opd_dstb.m,
+    c.ipd_dstb.m,
+    c.opd_mdrtb.m,
+    c.ipd_mdrtb.m,
+    cpp_dstb,
+    cpp_mdr,
+    cpp_xdr,
+    cpp_tpt,
+    e_inc_ds_num,
+    e_inc_rr_num
+  )
 
 summary(
   care_costs %>%
@@ -1197,29 +1949,65 @@ llr.ntpcst.mdrtb <- lm(log.ntpcst ~ log.gdp, subset(ntpcst, tb == 'mdrtb'))
 # summary(llr.ntpcst.mdrtb)
 
 # Ploting the log-log regression model results in the original scales
-ntp.data = data.table(
-  x = exp(llr.ntpcst$model$log.gdp),
-  y = exp(predict(llr.ntpcst)),
-  lwr = exp(predict(llr.ntpcst, interval = "confidence")[, 2]),
-  upr = exp(predict(llr.ntpcst, interval = "confidence")[, 3])
-)
+# ==========================================
+# 1. DATA PREPARATION & PREDICTIONS BY TYPE
+# ==========================================
 
-names(ntp.data) <- c("gdp1", "cstntp", 'lwr', 'upr')
-ntp.data <- cbind(ntpcst, ntp.data)
+# Assuming you have two models: llr.ntpcst.dstb and llr.ntpcst.mdrtb
+# We split ntpcst, map them to their respective models via augment(), and bind them back.
+
+ntp_dstb <- ntpcst %>%
+  filter(tb == "dstb") %>%
+  augment(llr.ntpcst.dstb, data = ., interval = "confidence") %>%
+  mutate(
+    gdp1   = exp(log.gdp), # original scale x from model
+    cstntp = exp(.fitted), # predicted y
+    lwr    = exp(.lower),  # confidence intervals
+    upr    = exp(.upper)
+  )
+
+ntp_mdrtb <- ntpcst %>%
+  filter(tb == "mdrtb") %>%
+  augment(llr.ntpcst.mdrtb, data = ., interval = "confidence") %>%
+  mutate(
+    gdp1   = exp(log.gdp), 
+    cstntp = exp(.fitted), 
+    lwr    = exp(.lower),  
+    upr    = exp(.upper)
+  )
+
+# Combine the stratified datasets back together
+ntp.data <- bind_rows(ntp_dstb, ntp_mdrtb)
+
+
+# ==========================================
+# 2. PLOTTING THE RESULTS
+# ==========================================
 
 plot <- ggplot(ntp.data, aes(x = gdp, y = ntpexp)) +
-  geom_jitter() +
-  # geom_point(aes(size=tx_mdr+tx_xdr, fill=g_whoregion), alpha = 0.75, shape = 21) +
-  # geom_smooth(span   = 1,    color = viridis(1, begin = 0.6), se = FALSE, linetype =
-  #               "dashed")  +
+  geom_jitter(alpha = 0.5) +
+  
+  # Regression Line (using local aesthetics to override master y = ntpexp)
   geom_line(
-    data = ntp.data,
-    aes(x = gdp, y = cstntp),
+    aes(y = cstntp),
     color = viridis::viridis(1, end = 0),
-    size = 0.7
+    linewidth = 0.7
   ) +
-  geom_ribbon(data = ntp.data, aes(ymin = lwr, ymax = upr), alpha = .15) +
-  facet_wrap(~tb, scales = "free", labeller = labeller(tb = plot.labels)) +
+  
+  # Confidence Interval Ribbon
+  geom_ribbon(
+    aes(ymin = lwr, ymax = upr), 
+    alpha = 0.15
+  ) +
+  
+  # Facet by TB type with independent scales
+  facet_wrap(
+    ~tb, 
+    scales = "free", 
+    labeller = labeller(tb = plot.labels)
+  ) +
+  
+  # Log Scales and Formatting
   scale_x_continuous(
     trans = 'log2',
     labels = comma,
@@ -1230,14 +2018,17 @@ plot <- ggplot(ntp.data, aes(x = gdp, y = ntpexp)) +
     labels = comma,
     breaks = c(100, 500, 1000, 5000, 10000, 20000)
   ) +
+  
+  # Styling
   ggthemes::theme_base() +
-  # ggthemes::theme_economist_white() +
   labs(
     x = "GDP per capita (2020 US$, log scale)",
     y = "Cost per patient treated (2020 US$, log scale)"
   )
 
-# plot
+# Display the plot
+print(plot)
+
 # ggsave(plot=plot, filename = here('output','NTP prog costs.png'), w=10,h=5, dpi = 600)
 
 # Health care cost regression fitting - to be used for countries with missing opd/ipd data
@@ -1429,3 +2220,6 @@ plot <- ggplot(care.data, aes(x = gdp, y = exp(log.cost))) +
   )
 # plot
 # ggsave(plot=plot, filename = here('output','TB care costs1.png'), w=10,h=5, dpi = 600)
+
+write.csv(resources_complete, here('outdata','resources_complete_new.csv'), row.names = FALSE)
+write.csv(prog_costs, here('outdata','prog_costs_new.csv'), row.names = FALSE)

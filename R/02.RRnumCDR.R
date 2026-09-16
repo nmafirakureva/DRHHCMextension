@@ -15,11 +15,70 @@ library(here)
 
 ## read in and restrict data
 ## rr/mdr surveillance & estimates
-G <- fread(here("data/MDR_RR_TB_burden_estimates_2020-10-15.csv"))
-G <- G[year == 2019]
-N <- fread(here("data/TB_notifications_2020-10-15.csv"))
-N <- N[year == 2019] # restrict to most recent for onward use
+G <- fread(here("data/whotb/MDR_RR_TB_burden_estimates_2026-06-18.csv"))
+G <- G[year == 2024]
+N <- fread(here("data/whotb/TB_notifications_2026-06-18.csv"))
+N <- N[year > 2018]
+
+# check
+load(here("data/HBC.Rdata"))
+N |>
+  pivot_longer(
+    cols = c(c_newinc, conf_rrmdr, conf_rrmdr_tx, unconf_rrmdr_tx, rrmdr_014_tx),
+    names_to = "indicator",
+    values_to = "value"
+  ) |> 
+  left_join(HBC, by = "iso3") |>
+  filter(g.hbmdr == TRUE) |> 
+  ggplot(aes(x = year, y = value, colour = indicator)) +
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 1.5) +
+  facet_wrap(~ iso3, scales = "free_y") +
+  scale_x_continuous(breaks = unique(N$year)) +
+  scale_y_continuous(trans = "log10", labels = scales::comma) +
+  labs(
+    x = NULL,
+    y = "Number treated (log scale)",
+    colour = NULL
+  ) +
+  theme_bw() +
+  theme(
+    legend.position = "bottom",
+    strip.text = element_text(face = "bold"),
+    axis.text.x = element_text(angle = 90, vjust = 0.5, hjust=1)
+  )
+
+# Restrict to 2019 and 2024 and
+# use 2019 proportions to calculate notifications for MDR-TB and DS-TB in 2024
+N <- N[year %in% c(2019, 2024)]
+
+# Order by country and year
+setorder(N, iso3, year)
+
+# Calculate proportions
+N[, prop_conf_rrmdr_tx := conf_rrmdr_tx / c_newinc]
+N[, prop_unconf_rrmdr_tx := unconf_rrmdr_tx / c_newinc]
+N[, prop_rrmdr_014_tx := rrmdr_014_tx / c_newinc]
+
+# Fill missing values down within country
+N[, prop_conf_rrmdr_tx := nafill(prop_conf_rrmdr_tx, type = "locf"), by = iso3]
+N[, prop_unconf_rrmdr_tx := nafill(prop_unconf_rrmdr_tx, type = "locf"), by = iso3]
+N[, prop_rrmdr_014_tx := nafill(prop_rrmdr_014_tx, type = "locf"), by = iso3]
+
+# Calculate notifications
+N[, conf_rrmdr_tx := ifelse(year == 2024, c_newinc * prop_conf_rrmdr_tx, conf_rrmdr_tx)]
+N[, unconf_rrmdr_tx := ifelse(year == 2024, c_newinc * prop_unconf_rrmdr_tx, unconf_rrmdr_tx)]
+N[, rrmdr_014_tx := ifelse(year == 2024, c_newinc * prop_rrmdr_014_tx, rrmdr_014_tx)]
+
+# drop proportions
+N[, c("prop_conf_rrmdr_tx", "prop_unconf_rrmdr_tx", "prop_rrmdr_014_tx") := NULL]
+
+N |> 
+  select(iso3, year, c_newinc, conf_rrmdr_tx, unconf_rrmdr_tx, rrmdr_014_tx)
+
+N <- N[year == 2024] # restrict to most recent for onward use
 Eage <- fread(here("data/TB_burden_age_sex_2020-10-15.csv"))
+# Eage <- fread(here("data/whotb/TB_burden_age_sex_2026-06-18.csv"))
 Eage <- Eage[risk_factor == "all"]
 
 
@@ -107,6 +166,7 @@ NR <- N[, .(
   rrmdr_15plus_tx = conf_rrmdr_tx + unconf_rrmdr_tx - rrmdr_014_tx
 )]
 
+NR[,.(iso3, rrmdr_014_tx, rrmdr_15plus_tx)]
 ## PNG & USA are missing unconf_rrmdr_tx so have NA for rrmdr_15plus_tx
 (missing <- NR[is.na(rrmdr_15plus_tx),])
 N[
@@ -145,6 +205,8 @@ NR <- N[, .(
   rrmdr_014_tx,
   rrmdr_15plus_tx = conf_rrmdr_tx + unconf_rrmdr_tx - rrmdr_014_tx
 )]
+
+NR[,.(iso3, rrmdr_014_tx, rrmdr_15plus_tx)]
 
 ## RR notifications by age
 rrn_by_age <- merge(

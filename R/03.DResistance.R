@@ -67,7 +67,7 @@ RRest[, c("cdr65plus", "cdr65plusab") := NULL]
 
 
 ## use regional averages where missing
-K <- fread(here("data/TB_notifications_2020-10-15.csv"))
+K <- fread(here("data/whotb/TB_notifications_2026-06-18.csv"))
 K <- unique(K[, .(iso3, g_whoregion)])
 RRest <- merge(RRest, K)
 
@@ -400,6 +400,7 @@ PSA <- merge(PSA, concord, by = c("iso3", "repn"))
 ## checks
 PSA[iso3 == "USA"]
 PSA[iso3 == "IND"]
+PSA[iso3 == "PRK"&  repn == 1]
 PSA[, summary(hhc)]
 PSA[repn == 1, sum(rrmdr_15plus_tx) / 6e5] # 170K
 PSA[repn == 1 & az == 1, sum(rrmdr_15plus_tx)] # 170K
@@ -410,11 +411,11 @@ load(file = here("tmpdata/PSA.Rdata"))
 
 
 ## === HIV splits
-H <- fread(here("data/TB_burden_countries_2020-10-15.csv")) # for HIV in TB
+H <- fread(here("data/whotb/TB_burden_countries_2026-06-18.csv")) # for HIV in TB
 mxyr <- max(H$year)
 H <- H[year == mxyr] # most recent
 H <- H[, .(iso3, e_tbhiv_prct)]
-D <- fread(here("data/TB_notifications_2020-10-15.csv")) # for ART coverage
+D <- fread(here("data/whotb/TB_notifications_2026-06-18.csv")) # for ART coverage
 D <- D[year == mxyr]
 D <- D[, .(iso3, artprop = newrel_art / newrel_hivpos)]
 H <- merge(H[, .(iso3, hivprop = e_tbhiv_prct / 1e2)], D, by = "iso3")
