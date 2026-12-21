@@ -9,6 +9,7 @@
 rm(list = ls())
 library(data.table)
 library(ggplot2)
+set.seed(1234)
 load(here('data/AM.Rdata'))
 
 ## variance in log-transformed space:
@@ -129,6 +130,7 @@ out <- mvregerrGS(
   EPS,
   XX2,
   nchain = 5 * 4 * 50,
+  burnin = 200,
   init = list(Psi = diag(ncol(ZZ)) * 5e-2, nu = 5, B = BP),
   every = 20,
   record = c('Y', 'beta'),
@@ -258,6 +260,7 @@ out <- mvregerrGS(
   EPS,
   XX2,
   nchain = 5 * 4 * 50,
+  burnin = 200,
   init = list(Psi = diag(ncol(ZZ)) * 5e-2, nu = 5, B = BP),
   every = 5 * 20,
   record = c('Y', 'beta'),
@@ -271,7 +274,7 @@ y0 <- do.call('rbind', tmpp)
 colnames(y0) <- colnames(ZZ)
 y0df <- as.data.table(y0)
 # y0df[,iso3:=XP$iso3]
-y0df[, iso3 := rep(XP$iso3, each = 1000)]
+y0df[, iso3 := rep(XP$iso3, times = length(tmpp))] # rows are iteration x country
 y0df[, rep := rep <- rep(1:length(tmpp), each = nrow(tmpp[[1]]))]
 ## y0df[,]
 
@@ -334,6 +337,7 @@ out <- mvregerrGS(
   EPS,
   XX2,
   nchain = 5 * 4 * 50,
+  burnin = 200,
   init = list(Psi = diag(ncol(ZZ)) * 5e-2, nu = 5, B = BP),
   every = 20,
   record = c('Y', 'beta'),
@@ -463,6 +467,7 @@ out <- mvregerrGS(
   EPS,
   XX2,
   nchain = 5 * 4 * 50,
+  burnin = 200,
   init = list(Psi = diag(ncol(ZZ)) * 5e-2, nu = 5, B = BP),
   every = 5 * 20,
   record = c('Y', 'beta'),
@@ -475,7 +480,7 @@ y0 <- do.call('rbind', tmpp)
 colnames(y0) <- colnames(ZZ)
 y0df <- as.data.table(y0)
 # y0df[,iso3:=XP$iso3]
-y0df[, iso3 := rep(XP$iso3, each = 1000)]
+y0df[, iso3 := rep(XP$iso3, times = length(tmpp))] # rows are iteration x country
 y0df[, rep := rep <- rep(1:length(tmpp), each = nrow(tmpp[[1]]))]
 
 y0df <- melt(y0df, id = c('iso3', 'rep'))
@@ -535,6 +540,7 @@ out <- mvregerrGS(
   EPS,
   XX2,
   nchain = 5 * 4 * 50,
+  burnin = 200,
   init = list(Psi = diag(ncol(ZZ)) * 5e-2, nu = 5, B = BP),
   every = 20,
   record = c('Y', 'beta'),
@@ -664,6 +670,7 @@ out <- mvregerrGS(
   EPS,
   XX2,
   nchain = 5 * 4 * 50,
+  burnin = 200,
   init = list(Psi = diag(ncol(ZZ)) * 5e-2, nu = 5, B = BP),
   every = 5 * 20,
   record = c('Y', 'beta'),
@@ -676,7 +683,7 @@ y0 <- do.call('rbind', tmpp)
 colnames(y0) <- colnames(ZZ)
 y0df <- as.data.table(y0)
 # y0df[,iso3:=XP$iso3]
-y0df[, iso3 := rep(XP$iso3, each = 1000)]
+y0df[, iso3 := rep(XP$iso3, times = length(tmpp))] # rows are iteration x country
 y0df[, rep := rep <- rep(1:length(tmpp), each = nrow(tmpp[[1]]))]
 
 y0df <- melt(y0df, id = c('iso3', 'rep'))
@@ -736,6 +743,7 @@ out <- mvregerrGS(
   EPS,
   XX2,
   nchain = 5 * 4 * 50,
+  burnin = 200,
   init = list(Psi = diag(ncol(ZZ)) * 5e-2, nu = 5, B = BP),
   every = 20,
   record = c('Y', 'beta'),
@@ -865,6 +873,7 @@ out <- mvregerrGS(
   EPS,
   XX2,
   nchain = 5 * 4 * 50,
+  burnin = 200,
   init = list(Psi = diag(ncol(ZZ)) * 5e-2, nu = 5, B = BP),
   every = 5 * 20,
   record = c('Y', 'beta'),
@@ -877,7 +886,7 @@ y0 <- do.call('rbind', tmpp)
 colnames(y0) <- colnames(ZZ)
 y0df <- as.data.table(y0)
 # y0df[,iso3:=XP$iso3]
-y0df[, iso3 := rep(XP$iso3, each = 1000)]
+y0df[, iso3 := rep(XP$iso3, times = length(tmpp))] # rows are iteration x country
 y0df[, rep := rep <- rep(1:length(tmpp), each = nrow(tmpp[[1]]))]
 
 y0df <- melt(y0df, id = c('iso3', 'rep'))
@@ -937,6 +946,7 @@ out <- mvregerrGS(
   EPS,
   XX2,
   nchain = 5 * 4 * 50,
+  burnin = 200,
   init = list(Psi = diag(ncol(ZZ)) * 5e-2, nu = 5, B = BP),
   every = 20,
   record = c('Y', 'beta'),
@@ -1066,6 +1076,7 @@ out <- mvregerrGS(
   EPS,
   XX2,
   nchain = 5 * 4 * 50,
+  burnin = 200,
   init = list(Psi = diag(ncol(ZZ)) * 5e-2, nu = 5, B = BP),
   every = 5 * 20,
   record = c('Y', 'beta'),
@@ -1078,7 +1089,7 @@ y0 <- do.call('rbind', tmpp)
 colnames(y0) <- colnames(ZZ)
 y0df <- as.data.table(y0)
 # y0df[,iso3:=XP$iso3]
-y0df[, iso3 := rep(XP$iso3, each = 1000)]
+y0df[, iso3 := rep(XP$iso3, times = length(tmpp))] # rows are iteration x country
 y0df[, rep := rep <- rep(1:length(tmpp), each = nrow(tmpp[[1]]))]
 
 y0df <- melt(y0df, id = c('iso3', 'rep'))
@@ -1138,6 +1149,7 @@ out <- mvregerrGS(
   EPS,
   XX2,
   nchain = 5 * 4 * 50,
+  burnin = 200,
   init = list(Psi = diag(ncol(ZZ)) * 5e-2, nu = 5, B = BP),
   every = 20,
   record = c('Y', 'beta'),
@@ -1267,6 +1279,7 @@ out <- mvregerrGS(
   EPS,
   XX2,
   nchain = 5 * 4 * 50,
+  burnin = 200,
   init = list(Psi = diag(ncol(ZZ)) * 5e-2, nu = 5, B = BP),
   every = 5 * 20,
   record = c('Y', 'beta'),
@@ -1279,7 +1292,7 @@ y0 <- do.call('rbind', tmpp)
 colnames(y0) <- colnames(ZZ)
 y0df <- as.data.table(y0)
 # y0df[,iso3:=XP$iso3]
-y0df[, iso3 := rep(XP$iso3, each = 1000)]
+y0df[, iso3 := rep(XP$iso3, times = length(tmpp))] # rows are iteration x country
 y0df[, rep := rep <- rep(1:length(tmpp), each = nrow(tmpp[[1]]))]
 
 y0df <- melt(y0df, id = c('iso3', 'rep'))
@@ -1339,6 +1352,7 @@ out <- mvregerrGS(
   EPS,
   XX2,
   nchain = 5 * 4 * 50,
+  burnin = 200,
   init = list(Psi = diag(ncol(ZZ)) * 5e-2, nu = 5, B = BP),
   every = 20,
   record = c('Y', 'beta'),
@@ -1468,6 +1482,7 @@ out <- mvregerrGS(
   EPS,
   XX2,
   nchain = 5 * 4 * 50,
+  burnin = 200,
   init = list(Psi = diag(ncol(ZZ)) * 5e-2, nu = 5, B = BP),
   every = 5 * 20,
   record = c('Y', 'beta'),
@@ -1480,7 +1495,7 @@ y0 <- do.call('rbind', tmpp)
 colnames(y0) <- colnames(ZZ)
 y0df <- as.data.table(y0)
 # y0df[,iso3:=XP$iso3]
-y0df[, iso3 := rep(XP$iso3, each = 1000)]
+y0df[, iso3 := rep(XP$iso3, times = length(tmpp))] # rows are iteration x country
 y0df[, rep := rep <- rep(1:length(tmpp), each = nrow(tmpp[[1]]))]
 
 y0df <- melt(y0df, id = c('iso3', 'rep'))
@@ -1540,6 +1555,7 @@ out <- mvregerrGS(
   EPS,
   XX2,
   nchain = 5 * 4 * 50,
+  burnin = 200,
   init = list(Psi = diag(ncol(ZZ)) * 5e-2, nu = 5, B = BP),
   every = 20,
   record = c('Y', 'beta'),
@@ -1675,6 +1691,7 @@ out <- mvregerrGS(
   EPS,
   XX2,
   nchain = 5 * 4 * 50,
+  burnin = 200,
   init = list(Psi = diag(ncol(ZZ)) * 5e-2, nu = 5, B = BP),
   every = 5 * 20,
   record = c('Y', 'beta'),
@@ -1687,7 +1704,7 @@ y0 <- do.call('rbind', tmpp)
 colnames(y0) <- colnames(ZZ)
 y0df <- as.data.table(y0)
 # y0df[,iso3:=XP$iso3]
-y0df[, iso3 := rep(XP$iso3, each = 1000)]
+y0df[, iso3 := rep(XP$iso3, times = length(tmpp))] # rows are iteration x country
 y0df[, rep := rep <- rep(1:length(tmpp), each = nrow(tmpp[[1]]))]
 
 y0df <- melt(y0df, id = c('iso3', 'rep'))
