@@ -220,7 +220,7 @@ FRF <- rbindlist(list(A, B, C))
 FRF[, fqr := rbeta(nrow(FRF), 1 + f_n, 1 + rr_N - f_n)] # flat prior (beta/binom)
 FRF[, c("rr_N", "f_n") := NULL] # remove unneeded cols
 # FRF[, id := rep(1:N, length(unique(iso3)))] # add a rep count
-FRF[, id := 1:.N, by = iso3]
+FRF[, id := sample(.N), by = iso3] # shuffled: after merges rows are grouped by neighbour
 
 save(FRF, file = here("data/FRF.Rdata"))
 
