@@ -378,7 +378,9 @@ PSA[,
   ) := NULL
 ]
 
-PSA[cdr.a + cdr.b == 0, c("cdr.a", "cdr.b") := .(1e-3, 1e-3)] # safety
+## CDR betas should all be proper now (a+b >= 2 set in 01 & 02)
+stopifnot(PSA[, all(is.finite(cdr.a + cdr.b) & cdr.a + cdr.b > 0)])
+stopifnot(PSA[, all(is.finite(rrcdr.a + rrcdr.b) & rrcdr.a + rrcdr.b > 0)])
 
 ## checks
 PSA[, summary(hhc)]

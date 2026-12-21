@@ -180,7 +180,7 @@ D[, .(
 ## 04 CDR
 D[, cdr04 := (n_m_0_4 + n_f_0_4) / (`best_f_0-4` + `best_m_0-4`)]
 D[!is.finite(cdr04), .(iso3, n_m_0_4, n_f_0_4)] #check
-D[!is.finite(cdr04), cdr04 := 0]
+D[!is.finite(cdr04), cdr04 := NA_real_] # incidence missing: imputed from region below
 D[cdr04 > 1, cdr04 := 1] #next, var=
 D[,
   V := (cdr04 / 3.92)^2 *
@@ -188,13 +188,13 @@ D[,
     (`best_f_0-4` + `best_m_0-4`)^2
 ]
 D[, cdr04ab := (cdr04 * (1 - cdr04)) / V - 1] #a+b
-D[!is.finite(cdr04ab) | cdr04ab < 0, cdr04ab := 0] #NB CDR sampling needs to handle 0s
+D[!is.finite(cdr04ab) | cdr04ab < 2, cdr04ab := 2] # floor a+b >= 2: avoids U-shaped beta
 
 
 ## 514 CDR
 D[, cdr514 := (n_m_5_14 + n_f_5_14) / (`best_f_5-14` + `best_m_5-14`)]
 D[!is.finite(cdr514), .(iso3, n_m_5_14, n_f_5_14)] #check
-D[!is.finite(cdr514), cdr514 := 0]
+D[!is.finite(cdr514), cdr514 := NA_real_] # incidence missing: imputed from region below
 D[cdr514 > 1, cdr514 := 1] #next, var=
 D[,
   V := (cdr514 / 3.92)^2 *
@@ -202,12 +202,12 @@ D[,
     (`best_f_5-14` + `best_m_5-14`)^2
 ]
 D[, cdr514ab := (cdr514 * (1 - cdr514)) / V - 1] #a+b
-D[!is.finite(cdr514ab) | cdr514ab < 0, cdr514ab := 0] #NB CDR sampling needs to handle 0s
+D[!is.finite(cdr514ab) | cdr514ab < 2, cdr514ab := 2] # floor a+b >= 2: avoids U-shaped beta
 
 ## 1524 CDR
 D[, cdr1524 := (n_m_15_24 + n_f_15_24) / (`best_f_15-24` + `best_m_15-24`)]
 D[!is.finite(cdr1524), .(iso3, n_m_15_24, n_f_15_24)] #check
-D[!is.finite(cdr1524), cdr1524 := 0]
+D[!is.finite(cdr1524), cdr1524 := NA_real_] # incidence missing: imputed from region below
 D[cdr1524 > 1, cdr1524 := 1] #next, var=
 D[,
   V := (cdr1524 / 3.92)^2 *
@@ -215,12 +215,12 @@ D[,
     (`best_f_15-24` + `best_m_15-24`)^2
 ]
 D[, cdr1524ab := (cdr1524 * (1 - cdr1524)) / V - 1] #a+b
-D[!is.finite(cdr1524ab) | cdr1524ab < 0, cdr1524ab := 0] #NB CDR sampling needs to handle 0s
+D[!is.finite(cdr1524ab) | cdr1524ab < 2, cdr1524ab := 2] # floor a+b >= 2: avoids U-shaped beta
 
 ## 2534 CDR
 D[, cdr2534 := (n_m_25_34 + n_f_25_34) / (`best_f_25-34` + `best_m_25-34`)]
 D[!is.finite(cdr2534), .(iso3, n_m_25_34, n_f_25_34)] #check
-D[!is.finite(cdr2534), cdr2534 := 0]
+D[!is.finite(cdr2534), cdr2534 := NA_real_] # incidence missing: imputed from region below
 D[cdr2534 > 1, cdr2534 := 1] #next, var=
 D[,
   V := (cdr2534 / 3.92)^2 *
@@ -228,12 +228,12 @@ D[,
     (`best_f_25-34` + `best_m_25-34`)^2
 ]
 D[, cdr2534ab := (cdr2534 * (1 - cdr2534)) / V - 1] #a+b
-D[!is.finite(cdr2534ab) | cdr2534ab < 0, cdr2534ab := 0] #NB CDR sampling needs to handle 0s
+D[!is.finite(cdr2534ab) | cdr2534ab < 2, cdr2534ab := 2] # floor a+b >= 2: avoids U-shaped beta
 
 ## 3544 CDR
 D[, cdr3544 := (n_m_35_44 + n_f_35_44) / (`best_f_35-44` + `best_m_35-44`)]
 D[!is.finite(cdr3544), .(iso3, n_m_35_44, n_f_35_44)] #check
-D[!is.finite(cdr3544), cdr3544 := 0]
+D[!is.finite(cdr3544), cdr3544 := NA_real_] # incidence missing: imputed from region below
 D[cdr3544 > 1, cdr3544 := 1] #next, var=
 D[,
   V := (cdr3544 / 3.92)^2 *
@@ -241,12 +241,12 @@ D[,
     (`best_f_35-44` + `best_m_35-44`)^2
 ]
 D[, cdr3544ab := (cdr3544 * (1 - cdr3544)) / V - 1] #a+b
-D[!is.finite(cdr3544ab) | cdr3544ab < 0, cdr3544ab := 0] #NB CDR sampling needs to handle 0s
+D[!is.finite(cdr3544ab) | cdr3544ab < 2, cdr3544ab := 2] # floor a+b >= 2: avoids U-shaped beta
 
 ## 4554 CDR
 D[, cdr4554 := (n_m_45_54 + n_f_45_54) / (`best_f_45-54` + `best_m_45-54`)]
 D[!is.finite(cdr4554), .(iso3, n_m_45_54, n_f_45_54)] #check
-D[!is.finite(cdr4554), cdr4554 := 0]
+D[!is.finite(cdr4554), cdr4554 := NA_real_] # incidence missing: imputed from region below
 D[cdr4554 > 1, cdr4554 := 1] #next, var=
 D[,
   V := (cdr4554 / 3.92)^2 *
@@ -254,12 +254,12 @@ D[,
     (`best_f_45-54` + `best_m_45-54`)^2
 ]
 D[, cdr4554ab := (cdr4554 * (1 - cdr4554)) / V - 1] #a+b
-D[!is.finite(cdr4554ab) | cdr4554ab < 0, cdr4554ab := 0] #NB CDR sampling needs to handle 0s
+D[!is.finite(cdr4554ab) | cdr4554ab < 2, cdr4554ab := 2] # floor a+b >= 2: avoids U-shaped beta
 
 ## 5564 CDR
 D[, cdr5564 := (n_m_55_64 + n_f_55_64) / (`best_f_55-64` + `best_m_55-64`)]
 D[!is.finite(cdr5564), .(iso3, n_m_55_64, n_f_55_64)] #check
-D[!is.finite(cdr5564), cdr5564 := 0]
+D[!is.finite(cdr5564), cdr5564 := NA_real_] # incidence missing: imputed from region below
 D[cdr5564 > 1, cdr5564 := 1] #next, var=
 D[,
   V := (cdr5564 / 3.92)^2 *
@@ -267,14 +267,14 @@ D[,
     (`best_f_55-64` + `best_m_55-64`)^2
 ]
 D[, cdr5564ab := (cdr5564 * (1 - cdr5564)) / V - 1] #a+b
-D[!is.finite(cdr5564ab) | cdr5564ab < 0, cdr5564ab := 0] #NB CDR sampling needs to handle 0s
+D[!is.finite(cdr5564ab) | cdr5564ab < 2, cdr5564ab := 2] # floor a+b >= 2: avoids U-shaped beta
 
 ## 65+ CDR
 D[,
   cdr65_Inf := (n_m_65_Inf + n_f_65_Inf) / (`best_f_65plus` + `best_m_65plus`)
 ]
 D[!is.finite(cdr65_Inf), .(iso3, n_m_65_Inf, n_f_65_Inf)] #check
-D[!is.finite(cdr65_Inf), cdr65_Inf := 0]
+D[!is.finite(cdr65_Inf), cdr65_Inf := NA_real_] # incidence missing: imputed from region below
 D[cdr65_Inf > 1, cdr65_Inf := 1] #next, var=
 D[,
   V := (cdr65_Inf / 3.92)^2 *
@@ -282,7 +282,27 @@ D[,
     (`best_f_65plus` + `best_m_65plus`)^2
 ]
 D[, cdr65_Infab := (cdr65_Inf * (1 - cdr65_Inf)) / V - 1] #a+b
-D[!is.finite(cdr65_Infab) | cdr65_Infab < 0, cdr65_Infab := 0] #NB CDR sampling needs to handle 0s
+D[!is.finite(cdr65_Infab) | cdr65_Infab < 2, cdr65_Infab := 2] # floor a+b >= 2: avoids U-shaped beta
+
+## where incidence estimates are missing, use WHO-region mean CDR and a+b
+cdrnmz <- c(
+  "cdr04", "cdr514", "cdr1524", "cdr2534",
+  "cdr3544", "cdr4554", "cdr5564", "cdr65_Inf"
+)
+for (nm in cdrnmz) {
+  nmab <- paste0(nm, "ab")
+  D[, miss := is.na(get(nm))]
+  print(D[miss == TRUE, .(agegp = nm, iso3, g_whoregion)]) #check
+  D[,
+    c(nm, nmab) := .(
+      fifelse(miss, mean(get(nm)[!miss]), get(nm)),
+      fifelse(miss, mean(get(nmab)[!miss]), get(nmab))
+    ),
+    by = g_whoregion
+  ]
+}
+D[, miss := NULL]
+stopifnot(all(is.finite(as.matrix(D[, c(cdrnmz, paste0(cdrnmz, "ab")), with = FALSE]))))
 
 ## drop temp variable
 D[, V := NULL]

@@ -244,10 +244,11 @@ cdr_by_age[,
     ((e_inc_rr_num_hi - e_inc_rr_num_lo) / 3.92) /
     (e_inc_rr_num + 1e-10)
 ]
-cdr_by_age[, cdrab := cdr * (1 - cdr) / (cdr_sd^2 + 1e-10)]
+cdr_by_age[, cdrab := cdr * (1 - cdr) / (cdr_sd^2 + 1e-10) - 1] #a+b by moments
 cdr_by_age[is.na(cdr), c("cdr", "cdrab") := .(0.5, 2)] #typically no cases
 cdr_by_age[cdr > 1, c("cdr", "cdrab") := .(0.9, 5)] #typically <1 case
-cdr_by_age[cdrab == 0, cdrab := 5] #no lack of certainty
+cdr_by_age[cdr %in% c(0, 1), cdrab := 5] #no lack of certainty
+cdr_by_age[!is.finite(cdrab) | cdrab < 2, cdrab := 2] # floor a+b >= 2: avoids U-shaped beta
 
 
 summary(cdr_by_age[, .(cdr, cdrab)])
