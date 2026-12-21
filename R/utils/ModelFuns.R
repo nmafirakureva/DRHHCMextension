@@ -285,21 +285,35 @@ LTBIbyage_country[list(rep("[5,15)", 3), rep("ZAF", 3))]
 
 # setdiff(PSA[,unique(iso3)],LTBIbyage_country[,unique(iso3)]) #OK
 
+## household infection probability p_H (u5 contact LTBI prevalence)
+## drawn once per row and shared by ltbi.prev() and progprob()
+draw.pH <- function(n, hinco = FALSE) {
+  if (length(hinco) == 1) {
+    hinco <- rep(hinco, n)
+  }
+  pH <- PZ$LTBI04$r(n) # LINC
+  if (any(hinco)) {
+    pH[hinco] <- PZ$LTBI04hi$r(sum(hinco))
+  } # HINC
+  pH
+}
+
 ## NB this is LTBI given not active: it is taken to be max(0,LTBI-coprev)
-ltbi.prev <- function(acat, coprev, hinco = TRUE, iso = "ZAF") {
+## pH: household infection prob.; drawn here if not supplied
+ltbi.prev <- function(acat, coprev, hinco = TRUE, iso = "ZAF", pH = NULL) {
   if (length(acat) > 1 & length(hinco) == 1) {
     hinco <- rep(hinco, length(acat))
   }
   if (length(acat) > 1 & length(iso) == 1) {
     iso <- rep(iso, length(acat))
   }
-  tmp0 <- tmp <- rep(0, length(acat)) # length of age determines length of output
+  tmp <- rep(0, length(acat)) # length of age determines length of output
   aa <- acat # can't be called same as key
   LTBI <- LTBIbyage_country[.(aa, iso)] # look up country base LTBI estimate
-  tmp0 <- PZ$LTBI04$r(length(acat)) # LINC
-  if (any(hinco)) {
-    tmp0[hinco] <- PZ$LTBI04hi$r(sum(hinco))
-  } # HINC
+  if (is.null(pH)) {
+    pH <- draw.pH(length(acat), hinco)
+  }
+  tmp0 <- pH
   ## children:
   ## 0-4
   sel <- acat == "[0,5)" # u5
@@ -388,19 +402,23 @@ acat2agemid <- function(acat) {
 acat2agemid(rep("[0,5)", 10))
 
 ## progression probability
-progprob <- function(acat, iso, hiv = 0, art = 0, hinco = FALSE) {
+## pH: household infection prob.; drawn here if not supplied
+progprob <- function(acat, iso, hiv = 0, art = 0, hinco = FALSE, pH = NULL) {
   if (length(acat) > 1 & length(hiv) == 1) {
     hiv <- rep(hiv, length(acat))
   }
   if (length(acat) > 1 & length(art) == 1) {
     art <- rep(art, length(acat))
   }
+  if (length(acat) > 1 & length(iso) == 1) {
+    iso <- rep(iso, length(acat))
+  }
   ans <- rep(0, length(acat)) # length of age determines length of output
   ## baseline exposure
-  tmp0 <- PZ$LTBI04$r(length(acat)) # LINC
-  if (any(hinco)) {
-    tmp0[hinco] <- PZ$LTBI04hi$r(sum(hinco))
-  } # HINC
+  if (is.null(pH)) {
+    pH <- draw.pH(length(acat), hinco)
+  }
+  tmp0 <- pH
   ## 0-4
   sel <- acat == "[0,5)" # u5
   if (any(sel)) {
@@ -414,10 +432,9 @@ progprob <- function(acat, iso, hiv = 0, art = 0, hinco = FALSE) {
   ## adults:
   sel <- !(acat %in% c("[0,5)", "[5,15)"))
   if (any(sel)) {
-    foi <- FOI[iso]$foi
-    pH <- tmp0[sel]
+    foi <- FOI[iso[sel]]$foi # subset to match a & pH (was full length)
     a <- acat2agemid(acat[sel])
-    prop.recent <- PR2(a, foi, pH)
+    prop.recent <- PR2(a, foi, tmp0[sel])
     prog15plus <- PZ$prog15plus$r(sum(sel))
     ans[sel] <- prog15plus * prop.recent
   }
@@ -523,10 +540,11 @@ addVariables <- function(D) {
   D[, RR := RR0] # default
   print("PT variables added!")
   D[, coprev := coprev(age)] # coprevalent TB
-  D[, ltbi.prev := ltbi.prev(acat, coprev, hinc, iso3)] # LTBI prevalence
+  D[, pH := draw.pH(.N, hinc)] # household infection prob., shared below
+  D[, ltbi.prev := ltbi.prev(acat, coprev, hinc, iso3, pH = pH)] # LTBI prevalence
   ## HIV
   print("Prevalences added!")
-  D[, pprogn := progprob(acat, iso3, hiv, art, hinc)] # prgn in LTBI+
+  D[, pprogn := progprob(acat, iso3, hiv, art, hinc, pH = pH)] # prgn in LTBI+
   D[, progn := ltbi.prev * pprogn] # TB incidence, total
   ## inc = progn * RR: only TBI+ folk generate incidence
   print("Progression added!")
