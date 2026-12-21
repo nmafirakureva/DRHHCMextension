@@ -322,7 +322,7 @@ ltbi.prev <- function(acat, coprev, hinco = TRUE, iso = "ZAF") {
     tmp[sel] <- rnorm(sum(sel), mean = LTBI$P[sel], sd = LTBI$P.sd[sel])
     tmp[sel] <- pmax(0, pmin(tmp[sel], 1)) # safety
     ## additional exposure in HH: B in appendix
-    tmp[sel] <- tmp[sel] + (1 - tmp[sel]) * (1 - tmp0[sel])
+    tmp[sel] <- tmp[sel] + (1 - tmp[sel]) * tmp0[sel]
   }
   tmp
 }
