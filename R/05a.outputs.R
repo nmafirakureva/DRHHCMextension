@@ -536,6 +536,10 @@ if (drx == "") {
 CECR <- CEC[cpda > 0 & iso3 %in% unique(tmp$iso3)]
 CECR <- CECR[iso3 %in% HBC[g.hbmdr == 1, iso3]]
 CECR$iso3 <- factor(CECR$iso3)
+## strategies dropped by cpda > 0: cost-saving or dominated (noted in subtitle)
+CECX <- CEC[cpda <= 0 & iso3 %in% unique(tmp$iso3)]
+CECX <- CECX[iso3 %in% HBC[g.hbmdr == 1, iso3]]
+cs.iso <- sort(unique(as.character(CECX[cost <= cost0, iso3])))
 
 tmp <- unique(CEC[!is.na(gdp), .(gdp, iso3)])
 tmp <- tmp[iso3 %in% HBC[g.hbmdr == 1, iso3]]
@@ -568,6 +572,13 @@ CECR$intervention2 <- as.factor(CECR$intervention2)
 
 ## make plot
 tp <- 5e3
+subt <- glue(
+  "Not shown: {CECX[cost <= cost0, .N]} cost-saving strategies",
+  "{if (length(cs.iso)) paste0(' (', paste(cs.iso, collapse = ', '), ')') else ''}",
+  "; {CECX[cost > cost0, .N]} dominated strategies",
+  "; {CECR[cpda > tp, .N]} with ICER above {format(tp, big.mark = ',')} USD/DALY"
+)
+subt <- paste(strwrap(subt, width = 110), collapse = "\n")
 GP <- ggplot(
   CECR,
   aes(iso3, cpda, shape = intervention, group = iso3, col = `PT regimen`)
@@ -592,6 +603,7 @@ GP <- ggplot(
   scale_y_continuous(label = absspace, limits = c(0, tp)) +
   xlab("Country ISO3 code") +
   ylab(xlb) +
+  labs(subtitle = subt) +
   theme_classic() +
   ggpubr::grids() +
   theme(legend.position = c(0.8, 0.2))
