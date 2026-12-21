@@ -505,8 +505,9 @@ addVariables <- function(D) {
   ## (1-p)CDR = RRCDR; p=1-RRCDR/CDR
   D[DST == "RS", pRSATT := 1.0]
   D[DST == "RS", pRSATTi := 1.0] # no FP
-  D[DST != "RS", pRSATT := 1 - rrCDR / CDR]
-  D[DST != "RS", pRSATTi := 1 - rrCDRi / CDRi]
+  ## guard CDR = 0 (then rrCDR = 0 too, 0/0); value irrelevant as tree uses CDR*pRSATT
+  D[DST != "RS", pRSATT := fifelse(CDR > 0, 1 - rrCDR / CDR, 0)]
+  D[DST != "RS", pRSATTi := fifelse(CDRi > 0, 1 - rrCDRi / CDRi, 0)]
   print("CDRs added!")
   ## CFR on RS-ATT
   D[, CFRnotx := CFRtxN(acat, hiv, art)] # CFR not on ATT NOTE HIV
