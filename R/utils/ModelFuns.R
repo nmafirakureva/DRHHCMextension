@@ -505,8 +505,12 @@ addVariables <- function(D) {
   ## (1-p)CDR = RRCDR; p=1-RRCDR/CDR
   D[DST == "RS", pRSATT := 1.0]
   D[DST == "RS", pRSATTi := 1.0] # no FP
-  D[DST != "RS", pRSATT := 1 - rrCDR / CDR]
-  D[DST != "RS", pRSATTi := 1 - rrCDRi / CDRi]
+  # D[DST != "RS", pRSATT := 1 - rrCDR / CDR]
+  # D[DST != "RS", pRSATTi := 1 - rrCDRi / CDRi]
+  # guard against 0/0: for very concentrated beta(cdr.a, cdr.b) draws (e.g. TGO <5)
+  # CDR can be exactly 0; with no detection, pRSATT is irrelevant, so set to 0
+  D[DST != "RS", pRSATT  := fifelse(CDR  > 0, 1 - rrCDR  / CDR,  0)]
+  D[DST != "RS", pRSATTi := fifelse(CDRi > 0, 1 - rrCDRi / CDRi, 0)]
   print("CDRs added!")
   ## CFR on RS-ATT
   D[, CFRnotx := CFRtxN(acat, hiv, art)] # CFR not on ATT NOTE HIV

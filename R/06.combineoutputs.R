@@ -349,6 +349,10 @@ ggsave(GP,
   w = 10, h = 16
 )
 
+ggsave(GP,
+       filename = gh("outdata/upload/Figure5.png"),
+       w = 10, h = 16
+)
 
 ## NOTE this can only be about maximal PT in group
 AEL <- AEests
