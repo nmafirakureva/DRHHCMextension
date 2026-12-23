@@ -11,6 +11,7 @@ rm(list = ls())
 library(data.table)
 library(ggplot2)
 library(dplyr)
+library(tidyr) # pivot_longer()
 library(here)
 
 ## read in and restrict data
